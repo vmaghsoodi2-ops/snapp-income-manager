@@ -1,106 +1,373 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حساب و کتاب اسنپ</title>
-
+<title>مدیریت درآمد راننده</title>
 <style>
 body {
   font-family: Tahoma, sans-serif;
-  background: #eef2f7;
+  background: #f2f4f7;
+  margin: 0;
   padding: 15px;
-  text-align: center;
+  color: #222;
 }
-
-.box {
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-  max-width: 420px;
+.container {
+  max-width: 600px;
   margin: auto;
 }
-
-h2 {
-  color: #159653;
+h2 { text-align: center; color: #176b45; }
+.card {
+  background: white;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px #ddd;
 }
-
-input, button {
+input, select, button {
   box-sizing: border-box;
   width: 100%;
-  padding: 14px;
-  margin: 8px 0;
-  border-radius: 9px;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
   border: 1px solid #ccc;
-  font-size: 16px;
+  font-family: inherit;
 }
-
 button {
-  background: #159653;
+  background: #16834d;
   color: white;
   border: none;
   cursor: pointer;
 }
-
+button.stop { background: #b83232; }
+button.secondary { background: #555; }
 .result {
-  background: #e1f5e8;
-  padding: 15px;
-  border-radius: 10px;
-  margin-top: 15px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #16834d;
 }
+small { color: #666; }
 </style>
 </head>
-
 <body>
+<div class="container">
 
-<div class="box">
+<h2>🚕 مدیریت درآمد راننده</h2>
 
-<h2>🚕 حساب و کتاب اسنپ</h2>
+<div class="card">
+<h3>اطلاعات شیفت</h3>
+<select id="carSelect"></select>
+<button onclick="startShift()">شروع شیفت</button>
+<button class="secondary" onclick="pauseShift()">توقف موقت</button>
+<button class="secondary" onclick="resumeShift()">ادامه شیفت</button>
+<button class="stop" onclick="endShift()">پایان شیفت</button>
+<p id="shiftStatus">شیفت شروع نشده است.</p>
+</div>
 
-<input id="income" type="number"
-placeholder="درآمد امروز (تومان)">
+<div class="card">
+<h3>ثبت درآمد و هزینه</h3>
+<input id="income" type="number" placeholder="درآمد به تومان">
+<input id="expense" type="number" placeholder="هزینه به تومان">
+<button onclick="addRecord()">ثبت اطلاعات</button>
+<p>مجموع درآمد: <span id="totalIncome">۰</span> تومان</p>
+<p>مجموع هزینه: <span id="totalExpense">۰</span> تومان</p>
+<p class="result">سود: <span id="profit">۰</span> تومان</p>
+</div>
 
-<input id="fuel" type="number"
-placeholder="هزینه بنزین (تومان)">
+<div class="card">
+<h3>مدیریت خودروها</h3>
+<input id="newCar" placeholder="نام خودروی جدید">
+<button onclick="addCar()">اضافه کردن خودرو</button>
+<ul id="carList"></ul>
+</div>
 
-<input id="other" type="number"
-placeholder="سایر هزینه‌ها (تومان)">
+<div class="card">
+<h3>پنل مدیریت اشتراک و معرفی</h3>
+<label>درصد تخفیف فعلی:</label>
+<input id="discount" type="number" min="0" max="100">
+<label>تعداد معرفی لازم برای دریافت پاداش:</label>
+<input id="referralLimit" type="number" min="1">
+<label>نوع پاداش:</label>
+<select id="reward">
+<option value="discount">تخفیف اشتراک</option>
+<option value="free">اشتراک رایگان</option>
+</select>
+<button onclick="saveSettings()">ذخیره تنظیمات</button>
+<p id="settingsStatus"></p>
+<small>این تنظیمات فعلاً فقط روی همین گوشی ذخیره می‌شوند.</small>
+</div>
 
-<button onclick="calculate()">
-محاسبه سود امروز
-</button>
-
-<div class="result">
-<h3 id="profit">سود خالص: ۰ تومان</h3>
+<div class="card">
+<h3>گزارش ثبت‌ها</h3>
+<ul id="records"></ul>
+<button class="secondary" onclick="clearRecords()">پاک کردن گزارش‌ها</button>
 </div>
 
 </div>
 
 <script>
-function calculate() {
+const defaults = {
+  cars: [
+    "پراید معمولی",
+    "پراید دوگانه‌سوز",
+    "پژو ۴۰۵",
+    "پژو ۲۰۶",
+    "پژو ۲۰۷",
+    "سمند",
+    "سمند EF7",
+    "کوییک",
+    "ساینا"
+  ],
+  records: [],
+  settings: {
+    discount: 10,
+    referralLimit: 10,
+    reward: "discount"
+  },
+  shift: {
+    active: false,
+    paused: false,
+    start: null
+  }
+};
 
-  let income = Number(
-    document.getElementById("income").value
-  );
-
-  let fuel = Number(
-    document.getElementById("fuel").value
-  );
-
-  let other = Number(
-    document.getElementById("other").value
-  );
-
-  let profit = income - fuel - other;
-
-  document.getElementById("profit").innerText =
-    "سود خالص: " +
-    profit.toLocaleString("fa-IR") +
-    " تومان";
+let data;
+try {
+  data = JSON.parse(localStorage.getItem("driverAppData")) || defaults;
+} catch (e) {
+  data = defaults;
 }
-</script>
 
+function save() {
+  localStorage.setItem("driverAppData", JSON.stringify(data));
+}
+
+function money(number) {
+  return Number(number || 0).toLocaleString("fa-IR");
+}
+
+function renderCars() {
+  const select = document.getElementById("carSelect");
+  const list = document.getElementById("carList");
+
+  select.innerHTML = "";
+  list.innerHTML = "";
+
+  data.cars.forEach((car, index) => {
+    const option = document.createElement("option");
+    option.textContent = car;
+    option.value = car;
+    select.appendChild(option);
+
+    const li = document.createElement("li");
+    li.textContent = car + " ";
+
+    const del = document.createElement("button");
+    del.textContent = "حذف";
+    del.className = "stop";
+    del.style.width = "65px";
+    del.onclick = () => {
+      data.cars.splice(index, 1);
+      save();
+      renderCars();
+    };
+
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+function addCar() {
+  const input = document.getElementById("newCar");
+  const name = input.value.trim();
+
+  if (!name) {
+    alert("نام خودرو را وارد کن.");
+    return;
+  }
+
+  if (data.cars.includes(name)) {
+    alert("این خودرو قبلاً ثبت شده است.");
+    return;
+  }
+
+  data.cars.push(name);
+  input.value = "";
+  save();
+  renderCars();
+}
+
+function startShift() {
+  if (data.shift.active) {
+    alert("شیفت از قبل شروع شده است.");
+    return;
+  }
+
+  data.shift = {
+    active: true,
+    paused: false,
+    start: Date.now()
+  };
+
+  save();
+  renderShift();
+}
+
+function pauseShift() {
+  if (!data.shift.active || data.shift.paused) return;
+
+  data.shift.paused = true;
+  save();
+  renderShift();
+}
+
+function resumeShift() {
+  if (!data.shift.active || !data.shift.paused) return;
+
+  data.shift.paused = false;
+  save();
+  renderShift();
+}
+
+function endShift() {
+  if (!data.shift.active) {
+    alert("شیفت فعالی وجود ندارد.");
+    return;
+  }
+
+  const duration = Date.now() - data.shift.start;
+
+  data.records.push({
+    type: "shift",
+    car: document.getElementById("carSelect").value,
+    duration: Math.max(0, duration),
+    date: new Date().toLocaleString("fa-IR")
+  });
+
+  data.shift = {
+    active: false,
+    paused: false,
+    start: null
+  };
+
+  save();
+  renderShift();
+  renderRecords();
+}
+
+function renderShift() {
+  const status = document.getElementById("shiftStatus");
+
+  if (!data.shift.active) {
+    status.textContent = "شیفت شروع نشده است.";
+  } else if (data.shift.paused) {
+    status.textContent = "شیفت متوقف شده است.";
+  } else {
+    status.textContent =
+      "شیفت در حال اجراست. زمان شروع: " +
+      new Date(data.shift.start).toLocaleTimeString("fa-IR");
+  }
+}
+
+function addRecord() {
+  const income = Number(document.getElementById("income").value || 0);
+  const expense = Number(document.getElementById("expense").value || 0);
+
+  if (income < 0 || expense < 0 || (!income && !expense)) {
+    alert("مبلغ درآمد یا هزینه را درست وارد کن.");
+    return;
+  }
+
+  data.records.push({
+    type: "money",
+    income,
+    expense,
+    date: new Date().toLocaleString("fa-IR")
+  });
+
+  document.getElementById("income").value = "";
+  document.getElementById("expense").value = "";
+
+  save();
+  renderRecords();
+}
+
+function renderRecords() {
+  let income = 0;
+  let expense = 0;
+
+  const list = document.getElementById("records");
+  list.innerHTML = "";
+
+  data.records.forEach(record => {
+    if (record.type === "money") {
+      income += record.income;
+      expense += record.expense;
+
+      const li = document.createElement("li");
+      li.textContent =
+        record.date + " | درآمد: " + money(record.income) +
+        " | هزینه: " + money(record.expense);
+
+      list.appendChild(li);
+    } else if (record.type === "shift") {
+      const li = document.createElement("li");
+      li.textContent =
+        "پایان شیفت " + record.car + " | " + record.date;
+      list.appendChild(li);
+    }
+  });
+
+  document.getElementById("totalIncome").textContent = money(income);
+  document.getElementById("totalExpense").textContent = money(expense);
+  document.getElementById("profit").textContent = money(income - expense);
+}
+
+function saveSettings() {
+  const discount = Number(document.getElementById("discount").value);
+  const limit = Number(document.getElementById("referralLimit").value);
+  const reward = document.getElementById("reward").value;
+
+  if (discount < 0 || discount > 100 || limit < 1) {
+    alert("مقادیر واردشده معتبر نیستند.");
+    return;
+  }
+
+  data.settings = {
+    discount,
+    referralLimit: limit,
+    reward
+  };
+
+  save();
+  document.getElementById("settingsStatus").textContent =
+    "تنظیمات ذخیره شد.";
+}
+
+function loadSettings() {
+  document.getElementById("discount").value =
+    data.settings.discount;
+
+  document.getElementById("referralLimit").value =
+    data.settings.referralLimit;
+
+  document.getElementById("reward").value =
+    data.settings.reward;
+}
+
+function clearRecords() {
+  if (!confirm("همه گزارش‌ها پاک شوند؟")) return;
+
+  data.records = [];
+  save();
+  renderRecords();
+}
+
+renderCars();
+renderShift();
+renderRecords();
+loadSettings();
+</script>
 </body>
 </html>
-
-HTML
