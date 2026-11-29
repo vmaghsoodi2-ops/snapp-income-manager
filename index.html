@@ -10,6 +10,7 @@
 body{margin:0;background:#f1f5fb;color:#202938;font-family:Tahoma,Arial}
 header{background:#123f7a;color:white;padding:22px 15px;text-align:center;border-radius:0 0 22px 22px}
 header h2{margin:5px}
+#todayDate{font-size:14px;margin:12px 0 0;color:#e3efff}
 main{max-width:760px;margin:18px auto;padding:0 12px}
 .card{background:white;border-radius:16px;padding:17px;margin-bottom:14px;box-shadow:0 3px 12px #0000000c}
 h3{color:#174b78;margin-top:0}
@@ -42,16 +43,19 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;text-align:center}
 .summary div{background:#f7f9fc;padding:12px 5px;border-radius:10px}
 .summary b{display:block;margin-top:8px;font-size:14px}
-@media(max-width:420px){.summary{grid-template-columns:1fr}.service-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.summary{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+
 <header>
 <h2>🚕 حساب و کتاب راننده</h2>
 مدیریت درآمد، هزینه، خودرو و شیفت
+<p id="todayDate"></p>
 </header>
 
 <main>
+
 <section id="home">
 <div class="card">
 <h3>فعالیت‌های راننده</h3>
@@ -94,6 +98,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="stat"><span>هزینه این فعالیت</span><b id="serviceExpense">۰</b></div>
 <div class="stat"><span>سود این فعالیت</span><b id="serviceProfit">۰</b></div>
 </div>
+
 <div class="card">
 <h3>ثبت درآمد و هزینه</h3>
 <label>نوع ثبت</label>
@@ -111,6 +116,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <select id="entryVehicle"></select>
 <button class="primary" onclick="addEntry()">ثبت اطلاعات</button>
 </div>
+
 <div class="card">
 <h3>سوابق این فعالیت</h3>
 <div id="serviceEntries"></div>
@@ -206,12 +212,17 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <p class="small">اطلاعات در حافظه همین مرورگر و همین دستگاه ذخیره می‌شود. برای جلوگیری از پاک شدن اطلاعات، مرتب نسخه پشتیبان بگیر.</p>
 </div>
 </section>
+
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const serviceNames={snap:"اسنپ",tapsi:"تپسی",taxi:"تاکسی شهری"};
-const serviceIcons={snap:"🚕",tapsi:"🚘",taxi:"🚖"};
+
+const serviceNames={
+ snap:"اسنپ",
+ tapsi:"تپسی",
+ taxi:"تاکسی شهری"
+};
 
 function load(key,fallback){
  try{return JSON.parse(localStorage.getItem(key))??fallback}
@@ -225,22 +236,35 @@ let current=load("driverCurrentShift",null);
 let vehicles=load("driverVehicles",[]);
 
 if(!vehicles.length){
- vehicles=[{id:Date.now(),name:profile.car||"خودروی من",createdAt:Date.now()}];
+ vehicles=[{
+  id:Date.now(),
+  name:profile.car||"خودروی من",
+  createdAt:Date.now()
+ }];
 }
+
 let currentVehicleId=load("driverCurrentVehicleId",vehicles[0].id);
-if(!vehicles.some(v=>String(v.id)===String(currentVehicleId)))currentVehicleId=vehicles[0].id;
+
+if(!vehicles.some(v=>String(v.id)===String(currentVehicleId))){
+ currentVehicleId=vehicles[0].id;
+}
 
 entries.forEach(e=>{
  if(e.vehicleId===undefined)e.vehicleId=vehicles[0].id;
  if(!e.service)e.service="snap";
 });
+
 shifts.forEach(s=>{
  if(s.vehicleId===undefined)s.vehicleId=vehicles[0].id;
 });
-if(current&&current.vehicleId===undefined)current.vehicleId=vehicles[0].id;
+
+if(current&&current.vehicleId===undefined){
+ current.vehicleId=vehicles[0].id;
+}
 
 let activeService="snap";
 let enabled=load("driverServices",null);
+
 if(!enabled){
  const old=profile.service;
  enabled=old==="هر دو"?["snap","tapsi"]:["snap"];
@@ -249,6 +273,7 @@ if(!enabled){
 function activeVehicle(){
  return vehicles.find(v=>String(v.id)===String(currentVehicleId));
 }
+
 function saveAll(){
  localStorage.setItem("driverProfile",JSON.stringify(profile));
  localStorage.setItem("driverEntries",JSON.stringify(entries));
@@ -258,32 +283,106 @@ function saveAll(){
  localStorage.setItem("driverCurrentVehicleId",JSON.stringify(currentVehicleId));
  localStorage.setItem("driverServices",JSON.stringify(enabled));
 }
+
 function escapeText(s){
  return String(s??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
  })[c]);
 }
+
+/* تبدیل ارقام فارسی و عربی به انگلیسی */
+function toEnglishDigits(value){
+ return String(value)
+ .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+ .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+
+/* دریافت اجزای تاریخ شمسی */
+function persianParts(time){
+ const parts=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{
+  day:"numeric",
+  month:"long",
+  year:"numeric"
+ }).formatToParts(new Date(time));
+
+ const get=t=>parts.find(p=>p.type===t)?.value||"";
+ const day=Number(toEnglishDigits(get("day")));
+
+ return {
+  day:day,
+  month:get("month"),
+  year:toEnglishDigits(get("year"))
+ };
+}
+
+const dayWords=[
+ "",
+ "اول","دوم","سوم","چهارم","پنجم","ششم","هفتم",
+ "هشتم","نهم","دهم","یازدهم","دوازدهم","سیزدهم",
+ "چهاردهم","پانزدهم","شانزدهم","هفدهم","هجدهم",
+ "نوزدهم","بیستم","بیست‌ویکم","بیست‌ودوم",
+ "بیست‌وسوم","بیست‌وچهارم","بیست‌وپنجم",
+ "بیست‌وششم","بیست‌وهفتم","بیست‌وهشتم",
+ "بیست‌ونهم","سی‌ام","سی‌ویکم"
+];
+
+function dateText(time){
+ const p=persianParts(time);
+ return (dayWords[p.day]||String(p.day))+" "+p.month+" ماه "+p.year;
+}
+
+/* نمایش تاریخ کامل امروز */
+function updateTodayDate(){
+ $("todayDate").textContent=new Intl.DateTimeFormat(
+  "fa-IR-u-ca-persian",{
+   weekday:"long",
+   day:"numeric",
+   month:"long",
+   year:"numeric"
+  }
+ ).format(new Date());
+}
+
 function showPage(id){
- ["home","servicePage","profilePage","vehiclePage","shiftPage","reportPage","backupPage"]
- .forEach(x=>$(x).classList.toggle("hidden",x!==id));
+ [
+  "home","servicePage","profilePage","vehiclePage",
+  "shiftPage","reportPage","backupPage"
+ ].forEach(x=>{
+  $(x).classList.toggle("hidden",x!==id);
+ });
+
  if(id==="reportPage")renderReport();
  if(id==="shiftPage")renderShift();
  if(id==="vehiclePage")renderVehicles();
 }
+
 function saveProfile(){
  profile.name=$("driverName").value.trim();
  profile.phone=$("phone").value.trim();
+
  enabled=[];
+
  if($("activeSnap").checked)enabled.push("snap");
  if($("activeTapsi").checked)enabled.push("tapsi");
  if($("activeTaxi").checked)enabled.push("taxi");
- if(!enabled.length){alert("حداقل یک فعالیت را انتخاب کن.");return;}
+
+ if(!enabled.length){
+  alert("حداقل یک فعالیت را انتخاب کن.");
+  return;
+ }
+
  profile.service=enabled.join(",");
  profile.car=activeVehicle()?.name||"";
+
  saveAll();
  $("profileMessage").textContent="مشخصات ذخیره شد.";
  renderHome();
 }
+
 function renderProfile(){
  $("driverName").value=profile.name||"";
  $("phone").value=profile.phone||"";
@@ -291,245 +390,448 @@ function renderProfile(){
  $("activeTapsi").checked=enabled.includes("tapsi");
  $("activeTaxi").checked=enabled.includes("taxi");
 }
+
 function renderHome(){
  ["snap","tapsi","taxi"].forEach(s=>{
   $("btn-"+s).classList.toggle("active",enabled.includes(s));
   $("btn-"+s).disabled=!enabled.includes(s);
  });
- const income=entries.filter(e=>e.type==="income").reduce((a,e)=>a+Number(e.amount),0);
- const expense=entries.filter(e=>e.type==="expense").reduce((a,e)=>a+Number(e.amount),0);
+
+ const income=entries.filter(e=>e.type==="income")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
+ const expense=entries.filter(e=>e.type==="expense")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
  $("homeIncome").textContent=money(income);
  $("homeExpense").textContent=money(expense);
  $("homeProfit").textContent=money(income-expense);
 }
+
 function openService(service){
- if(!enabled.includes(service)){alert("این فعالیت در مشخصات راننده فعال نیست.");return;}
+ if(!enabled.includes(service)){
+  alert("این فعالیت در مشخصات راننده فعال نیست.");
+  return;
+ }
+
  activeService=service;
  $("serviceTitle").textContent=serviceNames[service];
  $("serviceBadge").textContent=serviceNames[service];
+
  updateCategories();
  renderVehicleOptions();
  renderServicePage();
  showPage("servicePage");
 }
+
 function updateCategories(){
  const list=$("entryType").value==="income"
  ?["کرایه مسافر","سایر درآمدها"]
- :["بنزین","تعمیرات","روغن و لوازم","کارواش","بیمه","جریمه","خرید قطعات","سایر هزینه‌ها"];
+ :[
+  "بنزین","تعمیرات","روغن و لوازم","کارواش",
+  "بیمه","جریمه","خرید قطعات","سایر هزینه‌ها"
+ ];
+
  $("category").innerHTML=list.map(x=>`<option>${x}</option>`).join("");
 }
+
 function renderVehicleOptions(){
  $("entryVehicle").innerHTML=vehicles.map(v=>
- `<option value="${v.id}">${escapeText(v.name)}</option>`).join("");
+  `<option value="${v.id}">${escapeText(v.name)}</option>`
+ ).join("");
+
  $("entryVehicle").value=String(currentVehicleId);
 }
+
 function addEntry(){
  const amount=Number($("amount").value);
- if(!Number.isFinite(amount)||amount<=0){alert("مبلغ معتبر وارد کن.");return;}
+
+ if(!Number.isFinite(amount)||amount<=0){
+  alert("مبلغ معتبر وارد کن.");
+  return;
+ }
+
  entries.unshift({
-  id:Date.now(),type:$("entryType").value,amount,
-  category:$("category").value,note:$("note").value.trim(),
-  date:Date.now(),vehicleId:Number($("entryVehicle").value),
-  service:activeService,shiftId:current?current.id:null
+  id:Date.now(),
+  type:$("entryType").value,
+  amount:amount,
+  category:$("category").value,
+  note:$("note").value.trim(),
+  date:Date.now(),
+  vehicleId:Number($("entryVehicle").value),
+  service:activeService,
+  shiftId:current?current.id:null
  });
+
  $("amount").value="";
  $("note").value="";
+
  saveAll();
  renderServicePage();
  renderHome();
 }
+
 function serviceTotals(service){
  const list=entries.filter(e=>e.service===service);
- const income=list.filter(e=>e.type==="income").reduce((a,e)=>a+Number(e.amount),0);
- const expense=list.filter(e=>e.type==="expense").reduce((a,e)=>a+Number(e.amount),0);
- return {income,expense,profit:income-expense};
+
+ const income=list.filter(e=>e.type==="income")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
+ const expense=list.filter(e=>e.type==="expense")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
+ return {
+  income:income,
+  expense:expense,
+  profit:income-expense
+ };
 }
+
 function renderServicePage(){
  const t=serviceTotals(activeService);
+
  $("serviceIncome").textContent=money(t.income);
  $("serviceExpense").textContent=money(t.expense);
  $("serviceProfit").textContent=money(t.profit);
+
  const list=entries.filter(e=>e.service===activeService);
- $("serviceEntries").innerHTML=list.length?list.map(entryHTML).join(""):"هنوز اطلاعاتی برای این فعالیت ثبت نشده است.";
+
+ $("serviceEntries").innerHTML=list.length
+ ?list.map(entryHTML).join("")
+ :"هنوز اطلاعاتی برای این فعالیت ثبت نشده است.";
 }
+
 function addVehicle(){
  const name=$("newVehicleName").value.trim();
- if(!name){alert("نام خودرو را وارد کن.");return;}
+
+ if(!name){
+  alert("نام خودرو را وارد کن.");
+  return;
+ }
+
  if(!confirm("خودروی "+name+" اضافه شود و خودروی فعال شود؟"))return;
- const v={id:Date.now(),name,createdAt:Date.now()};
+
+ const v={
+  id:Date.now(),
+  name:name,
+  createdAt:Date.now()
+ };
+
  vehicles.push(v);
  currentVehicleId=v.id;
  profile.car=name;
+
  $("newVehicleName").value="";
+
  saveAll();
  renderVehicles();
  renderVehicleOptions();
 }
+
 function switchVehicle(id){
  const v=vehicles.find(x=>String(x.id)===String(id));
+
  if(!v||String(id)===String(currentVehicleId))return;
+
  if(!confirm("خودرو به "+v.name+" تغییر کند؟"))return;
+
  currentVehicleId=v.id;
  profile.car=v.name;
+
  saveAll();
  renderVehicles();
  renderVehicleOptions();
 }
+
 function renderVehicles(){
  $("activeVehicleName").textContent=activeVehicle()?.name||"-";
+
  $("vehiclesList").innerHTML=vehicles.map(v=>`
  <div class="vehicle">
  <b>${escapeText(v.name)}</b>
- ${String(v.id)===String(currentVehicleId)
- ?"<span class='small'> (خودروی فعال)</span>"
- :`<button class="primary" onclick="switchVehicle('${v.id}')">انتخاب خودرو</button>`}
- </div>`).join("");
+ ${
+  String(v.id)===String(currentVehicleId)
+  ?"<span class='small'> (خودروی فعال)</span>"
+  :`<button class="primary" onclick="switchVehicle('${v.id}')">انتخاب خودرو</button>`
+ }
+ </div>
+ `).join("");
+
  const filter=$("vehicleFilter");
+
  if(filter){
   const old=filter.value||"all";
+
   filter.innerHTML='<option value="all">همه خودروها</option>'+
-  vehicles.map(v=>`<option value="${v.id}">${escapeText(v.name)}</option>`).join("");
+  vehicles.map(v=>
+   `<option value="${v.id}">${escapeText(v.name)}</option>`
+  ).join("");
+
   filter.value=[...filter.options].some(o=>o.value===old)?old:"all";
  }
 }
+
 function startShift(){
- if(current){alert("یک شیفت در حال اجراست.");return;}
- current={id:Date.now(),start:Date.now(),pausedAt:null,pauses:[],vehicleId:currentVehicleId};
- saveAll();renderShift();
+ if(current){
+  alert("یک شیفت در حال اجراست.");
+  return;
+ }
+
+ current={
+  id:Date.now(),
+  start:Date.now(),
+  pausedAt:null,
+  pauses:[],
+  vehicleId:currentVehicleId
+ };
+
+ saveAll();
+ renderShift();
 }
+
 function pauseShift(){
  if(!current||current.pausedAt)return;
- current.pausedAt=Date.now();saveAll();renderShift();
+
+ current.pausedAt=Date.now();
+ saveAll();
+ renderShift();
 }
+
 function resumeShift(){
  if(!current||!current.pausedAt)return;
+
  current.pauses.push(Date.now()-current.pausedAt);
- current.pausedAt=null;saveAll();renderShift();
+ current.pausedAt=null;
+
+ saveAll();
+ renderShift();
 }
+
 function durationOf(s,now=Date.now()){
  let paused=(s.pauses||[]).reduce((a,b)=>a+b,0);
+
  if(s.pausedAt)paused+=now-s.pausedAt;
+
  return Math.max(0,now-s.start-paused);
 }
+
 function formatDuration(ms){
- let sec=Math.floor(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+ let sec=Math.floor(ms/1000);
+ let h=Math.floor(sec/3600);
+ let m=Math.floor(sec%3600/60);
+ let s=sec%60;
+
  return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
 }
+
 function endShift(){
  if(!current)return;
+
  if(!confirm("شیفت پایان یابد؟"))return;
+
  const end=Date.now();
- shifts.unshift({id:current.id,start:current.start,end,duration:durationOf(current,end),vehicleId:current.vehicleId});
- current=null;saveAll();renderShift();
+
+ shifts.unshift({
+  id:current.id,
+  start:current.start,
+  end:end,
+  duration:durationOf(current,end),
+  vehicleId:current.vehicleId
+ });
+
+ current=null;
+
+ saveAll();
+ renderShift();
 }
+
 function renderShift(){
  if(current){
-  $("shiftStatus").textContent=current.pausedAt?"شیفت متوقف است":"شیفت فعال است";
+  $("shiftStatus").textContent=current.pausedAt
+  ?"شیفت متوقف است"
+  :"شیفت فعال است";
+
   $("shiftTime").textContent="مدت کار: "+formatDuration(durationOf(current));
  }else{
   $("shiftStatus").textContent="شیفت شروع نشده است";
   $("shiftTime").textContent="مدت کار: ۰۰:۰۰:۰۰";
  }
+
  $("startBtn").disabled=!!current;
  $("pauseBtn").disabled=!current||!!current.pausedAt;
  $("resumeBtn").disabled=!current||!current.pausedAt;
  $("endBtn").disabled=!current;
- $("shiftsList").innerHTML=shifts.length?shifts.map(s=>{
+
+ $("shiftsList").innerHTML=shifts.length
+ ?shifts.map(s=>{
   const v=vehicles.find(x=>String(x.id)===String(s.vehicleId));
-  return `<div class="item">شروع: ${dateText(s.start)}
+
+  return `
+  <div class="item">
+  شروع: ${dateText(s.start)}
   <br>پایان: ${dateText(s.end)}
   <br>مدت کار: ${formatDuration(s.duration)}
-  <br>خودرو: ${escapeText(v?.name||"خودروی قبلی")}</div>`;
- }).join(""):"هنوز شیفتی ثبت نشده است.";
+  <br>خودرو: ${escapeText(v?.name||"خودروی قبلی")}
+  </div>
+  `;
+ }).join("")
+ :"هنوز شیفتی ثبت نشده است.";
 }
-const dayWords=["","اول","دوم","سوم","چهارم","پنجم","ششم","هفتم","هشتم","نهم","دهم","یازدهم","دوازدهم","سیزدهم","چهاردهم","پانزدهم","شانزدهم","هفدهم","هجدهم","نوزدهم","بیستم","بیست‌ویکم","بیست‌ودوم","بیست‌وسوم","بیست‌وچهارم","بیست‌وپنجم","بیست‌وششم","بیست‌وهفتم","بیست‌وهشتم","بیست‌ونهم","سی‌ام","سی‌ویکم"];
-function persianParts(time){
- const parts=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric",month:"long",year:"numeric"}).formatToParts(new Date(time));
- const get=t=>parts.find(p=>p.type===t)?.value||"";
- const day=Number(get("day").replace(/[^\d]/g,""));
- return {day,month:get("month"),year:get("year")};
+
+function money(n){
+ return Math.round(n).toLocaleString("fa-IR")+" تومان";
 }
-function dateText(time){
- const p=persianParts(time);
- return (dayWords[p.day]||p.day)+" "+p.month+" ماه "+p.year;
-}
-function money(n){return Math.round(n).toLocaleString("fa-IR")+" تومان";}
+
 function isInPeriod(time,period){
- const d=new Date(time),now=new Date();
+ const d=new Date(time);
+ const now=new Date();
+
  if(period==="all")return true;
- if(period==="today")return d.toDateString()===now.toDateString();
- if(period==="week")return time>=Date.now()-7*86400000;
+
+ if(period==="today"){
+  return d.toDateString()===now.toDateString();
+ }
+
+ if(period==="week"){
+  return time>=Date.now()-7*86400000;
+ }
+
  if(period==="month"){
-  const a=persianParts(time),b=persianParts(Date.now());
+  const a=persianParts(time);
+  const b=persianParts(Date.now());
+
   return a.month===b.month&&a.year===b.year;
  }
+
  return true;
 }
+
 function editEntry(id){
- const e=entries.find(x=>x.id===id);if(!e)return;
+ const e=entries.find(x=>x.id===id);
+ if(!e)return;
+
  const amount=prompt("مبلغ جدید به تومان:",e.amount);
  if(amount===null)return;
- const n=Number(amount);
- if(!Number.isFinite(n)||n<=0){alert("مبلغ معتبر وارد کن.");return;}
+
+ const n=Number(toEnglishDigits(amount));
+
+ if(!Number.isFinite(n)||n<=0){
+  alert("مبلغ معتبر وارد کن.");
+  return;
+ }
+
  const category=prompt("موضوع ثبت:",e.category);
  if(category===null)return;
+
  const note=prompt("توضیحات:",e.note||"");
  if(note===null)return;
+
  if(!confirm("تغییرات ذخیره شود؟"))return;
- e.amount=n;e.category=category.trim()||e.category;e.note=note.trim();
- saveAll();renderServicePage();renderReport();renderHome();
+
+ e.amount=n;
+ e.category=category.trim()||e.category;
+ e.note=note.trim();
+
+ saveAll();
+ renderServicePage();
+ renderReport();
+ renderHome();
 }
+
 function deleteEntry(id){
  if(!confirm("این ثبت حذف شود؟"))return;
+
  entries=entries.filter(e=>e.id!==id);
- saveAll();renderServicePage();renderReport();renderHome();
+
+ saveAll();
+ renderServicePage();
+ renderReport();
+ renderHome();
 }
+
 function entryHTML(e){
  const vehicle=vehicles.find(v=>String(v.id)===String(e.vehicleId));
- return `<div class="item">
+
+ return `
+ <div class="item">
  <b>${e.type==="income"?"درآمد":"هزینه"} - ${escapeText(e.category)}</b>
  <div>${money(e.amount)}</div>
- <div>${dateText(e.date)}</div>
+ <div>تاریخ: ${dateText(e.date)}</div>
  <div>فعالیت: ${serviceNames[e.service]||"اسنپ"}</div>
  <div>خودرو: ${escapeText(vehicle?.name||"خودروی قبلی")}</div>
  ${e.note?`<div>${escapeText(e.note)}</div>`:""}
  <button class="primary" onclick="editEntry(${e.id})">ویرایش</button>
  <button class="red" onclick="deleteEntry(${e.id})">حذف</button>
- </div>`;
+ </div>
+ `;
 }
+
 function renderReport(){
  const service=$("reportService").value;
  const vehicle=$("vehicleFilter").value||"all";
  const period=$("period").value;
+
  const filtered=entries.filter(e=>
   (service==="all"||e.service===service)&&
   (vehicle==="all"||String(e.vehicleId)===vehicle)&&
   isInPeriod(e.date,period)
  );
- const income=filtered.filter(e=>e.type==="income").reduce((a,e)=>a+Number(e.amount),0);
- const expense=filtered.filter(e=>e.type==="expense").reduce((a,e)=>a+Number(e.amount),0);
+
+ const income=filtered.filter(e=>e.type==="income")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
+ const expense=filtered.filter(e=>e.type==="expense")
+ .reduce((a,e)=>a+Number(e.amount),0);
+
  $("totalIncome").textContent=money(income);
  $("totalExpense").textContent=money(expense);
  $("profit").textContent=money(income-expense);
- $("allEntriesList").innerHTML=filtered.length?filtered.map(entryHTML).join(""):"اطلاعاتی برای این فیلتر پیدا نشد.";
+
+ $("allEntriesList").innerHTML=filtered.length
+ ?filtered.map(entryHTML).join("")
+ :"اطلاعاتی برای این فیلتر پیدا نشد.";
 }
+
 function exportData(){
- const data={profile,enabled,entries,shifts,current,vehicles,currentVehicleId};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const data={
+  profile,enabled,entries,shifts,current,vehicles,currentVehicleId
+ };
+
+ const blob=new Blob(
+  [JSON.stringify(data,null,2)],
+  {type:"application/json"}
+ );
+
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
- a.href=url;a.download="driver-backup.json";a.click();
+
+ a.href=url;
+ a.download="driver-backup.json";
+ a.click();
+
  URL.revokeObjectURL(url);
 }
+
 function render(){
- renderProfile();renderVehicles();renderHome();renderShift();updateCategories();
+ renderProfile();
+ renderVehicles();
+ renderHome();
+ renderShift();
+ updateCategories();
+ updateTodayDate();
 }
+
 render();
+
 setInterval(()=>{
  if(current&&!current.pausedAt){
   $("shiftTime").textContent="مدت کار: "+formatDuration(durationOf(current));
  }
 },1000);
+
+/* به‌روزرسانی تاریخ هنگام باز ماندن صفحه */
+setInterval(updateTodayDate,60000);
+
 saveAll();
 </script>
 </body>
