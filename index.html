@@ -3,371 +3,267 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مدیریت درآمد راننده</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت رانندگان</title>
 <style>
-body {
-  font-family: Tahoma, sans-serif;
-  background: #f2f4f7;
-  margin: 0;
-  padding: 15px;
-  color: #222;
-}
-.container {
-  max-width: 600px;
-  margin: auto;
-}
-h2 { text-align: center; color: #176b45; }
-.card {
-  background: white;
-  padding: 16px;
-  margin: 12px 0;
-  border-radius: 12px;
-  box-shadow: 0 2px 7px #ddd;
-}
-input, select, button {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px;
-  margin: 6px 0;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  font-family: inherit;
-}
-button {
-  background: #16834d;
-  color: white;
-  border: none;
-  cursor: pointer;
-}
-button.stop { background: #b83232; }
-button.secondary { background: #555; }
-.result {
-  font-size: 20px;
-  font-weight: bold;
-  color: #16834d;
-}
-small { color: #666; }
+*{box-sizing:border-box}
+body{font-family:Tahoma,Arial;background:#f1f4f8;margin:0;color:#222}
+header{background:#123b63;color:white;padding:22px;text-align:center}
+main{max-width:850px;margin:auto;padding:14px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #0001}
+h2{font-size:18px;color:#123b63}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccd3dc;border-radius:8px;font-size:15px}
+button{background:#1264a3;color:white;border:0;cursor:pointer}
+button.delete{background:#b83232}
+button.secondary{background:#526779}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.tabs button{margin:0}
+.item{border-bottom:1px solid #eee;padding:10px 0;line-height:2}
+.small{font-size:13px;color:#666}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#eaf3fb;padding:12px;border-radius:9px;text-align:center}
+.stat strong{display:block;font-size:19px;color:#123b63;margin-top:6px}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<div class="container">
+<header>
+<h1>مدیریت رانندگان</h1>
+<p>درآمد، هزینه، خرید و اشتراک</p>
+</header>
 
-<h2>🚕 مدیریت درآمد راننده</h2>
+<main>
+<div class="card">
+<h2>خلاصه حساب‌وکتاب</h2>
+<div class="stats">
+<div class="stat">مجموع درآمد<strong id="totalIncome">۰</strong></div>
+<div class="stat">مجموع هزینه<strong id="totalExpense">۰</strong></div>
+<div class="stat">سود خالص<strong id="totalProfit">۰</strong></div>
+<div class="stat">تعداد رانندگان<strong id="driverCount">۰</strong></div>
+</div>
+</div>
 
 <div class="card">
-<h3>اطلاعات شیفت</h3>
-<select id="carSelect"></select>
+<div class="tabs">
+<button onclick="show('work')">شیفت کاری</button>
+<button onclick="show('money')">درآمد و هزینه</button>
+<button onclick="show('purchases')">ثبت خریدها</button>
+<button onclick="show('drivers')">مدیریت رانندگان</button>
+<button onclick="show('reports')">گزارش ماهانه</button>
+<button onclick="show('cars')">مدیریت خودرو</button>
+</div>
+</div>
+
+<section id="work" class="card">
+<h2>شیفت کاری</h2>
+<p id="shiftStatus">شیفتی شروع نشده است.</p>
 <button onclick="startShift()">شروع شیفت</button>
-<button class="secondary" onclick="pauseShift()">توقف موقت</button>
-<button class="secondary" onclick="resumeShift()">ادامه شیفت</button>
-<button class="stop" onclick="endShift()">پایان شیفت</button>
-<p id="shiftStatus">شیفت شروع نشده است.</p>
-</div>
+<button class="secondary" onclick="endShift()">پایان شیفت</button>
+</section>
 
-<div class="card">
-<h3>ثبت درآمد و هزینه</h3>
-<input id="income" type="number" placeholder="درآمد به تومان">
-<input id="expense" type="number" placeholder="هزینه به تومان">
-<button onclick="addRecord()">ثبت اطلاعات</button>
-<p>مجموع درآمد: <span id="totalIncome">۰</span> تومان</p>
-<p>مجموع هزینه: <span id="totalExpense">۰</span> تومان</p>
-<p class="result">سود: <span id="profit">۰</span> تومان</p>
-</div>
-
-<div class="card">
-<h3>مدیریت خودروها</h3>
-<input id="newCar" placeholder="نام خودروی جدید">
-<button onclick="addCar()">اضافه کردن خودرو</button>
-<ul id="carList"></ul>
-</div>
-
-<div class="card">
-<h3>پنل مدیریت اشتراک و معرفی</h3>
-<label>درصد تخفیف فعلی:</label>
-<input id="discount" type="number" min="0" max="100">
-<label>تعداد معرفی لازم برای دریافت پاداش:</label>
-<input id="referralLimit" type="number" min="1">
-<label>نوع پاداش:</label>
-<select id="reward">
-<option value="discount">تخفیف اشتراک</option>
-<option value="free">اشتراک رایگان</option>
+<section id="money" class="card hidden">
+<h2>ثبت درآمد یا هزینه</h2>
+<select id="moneyType">
+<option value="income">درآمد</option>
+<option value="expense">هزینه</option>
 </select>
-<button onclick="saveSettings()">ذخیره تنظیمات</button>
-<p id="settingsStatus"></p>
-<small>این تنظیمات فعلاً فقط روی همین گوشی ذخیره می‌شوند.</small>
-</div>
+<input id="moneyTitle" placeholder="عنوان، مثلاً کرایه یا تعمیر خودرو">
+<input id="moneyAmount" type="number" placeholder="مبلغ به تومان">
+<button onclick="addMoney()">ثبت اطلاعات</button>
+<div id="moneyList"></div>
+</section>
 
-<div class="card">
-<h3>گزارش ثبت‌ها</h3>
-<ul id="records"></ul>
-<button class="secondary" onclick="clearRecords()">پاک کردن گزارش‌ها</button>
-</div>
+<section id="purchases" class="card hidden">
+<h2>ثبت خریدهای خودرو</h2>
+<select id="purchaseType">
+<option>بنزین</option>
+<option>روغن موتور</option>
+<option>قطعات خودرو</option>
+<option>تعمیرات</option>
+<option>کارواش</option>
+<option>سایر خریدها</option>
+</select>
+<input id="purchaseTitle" placeholder="توضیحات خرید">
+<input id="purchaseAmount" type="number" placeholder="مبلغ خرید به تومان">
+<button onclick="addPurchase()">ثبت خرید</button>
+<div id="purchaseList"></div>
+</section>
 
-</div>
+<section id="drivers" class="card hidden">
+<h2>مدیریت رانندگان و اشتراک</h2>
+<input id="driverName" placeholder="نام راننده">
+<input id="driverPhone" placeholder="شماره تماس">
+<input id="driverCode" placeholder="کد دعوت راننده (اختیاری)">
+<select id="driverSubscription">
+<option value="no">اشتراک خریداری نکرده</option>
+<option value="yes">اشتراک خریداری کرده</option>
+</select>
+<input id="driverPrice" type="number" placeholder="مبلغ اشتراک به تومان (اختیاری)">
+<button onclick="addDriver()">ثبت راننده</button>
+<div id="driverList"></div>
+</section>
+
+<section id="reports" class="card hidden">
+<h2>گزارش ماهانه</h2>
+<input id="reportMonth" type="month">
+<button onclick="monthlyReport()">نمایش گزارش</button>
+<div id="reportResult"></div>
+</section>
+
+<section id="cars" class="card hidden">
+<h2>مدیریت خودروها</h2>
+<input id="carName" placeholder="نام یا مدل خودرو">
+<input id="carPlate" placeholder="شماره پلاک">
+<button onclick="addCar()">اضافه کردن خودرو</button>
+<div id="carList"></div>
+</section>
+</main>
 
 <script>
-const defaults = {
-  cars: [
-    "پراید معمولی",
-    "پراید دوگانه‌سوز",
-    "پژو ۴۰۵",
-    "پژو ۲۰۶",
-    "پژو ۲۰۷",
-    "سمند",
-    "سمند EF7",
-    "کوییک",
-    "ساینا"
-  ],
-  records: [],
-  settings: {
-    discount: 10,
-    referralLimit: 10,
-    reward: "discount"
-  },
-  shift: {
-    active: false,
-    paused: false,
-    start: null
-  }
-};
+const getData = key => JSON.parse(localStorage.getItem(key) || "[]");
+const saveData = (key,data) => localStorage.setItem(key,JSON.stringify(data));
 
-let data;
-try {
-  data = JSON.parse(localStorage.getItem("driverAppData")) || defaults;
-} catch (e) {
-  data = defaults;
+let money = getData("money");
+let purchases = getData("purchases");
+let drivers = getData("drivers");
+let cars = getData("cars");
+let shift = localStorage.getItem("shift") || "";
+
+function show(id){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
 }
 
-function save() {
-  localStorage.setItem("driverAppData", JSON.stringify(data));
+function fmt(n){return Number(n||0).toLocaleString("fa-IR")+" تومان";}
+
+function addMoney(){
+ let title=document.getElementById("moneyTitle").value.trim();
+ let amount=Number(document.getElementById("moneyAmount").value);
+ let type=document.getElementById("moneyType").value;
+ if(!title || amount<=0){alert("عنوان و مبلغ را وارد کنید");return;}
+ money.push({title,amount,type,date:new Date().toISOString()});
+ saveData("money",money);
+ document.getElementById("moneyTitle").value="";
+ document.getElementById("moneyAmount").value="";
+ render();
 }
 
-function money(number) {
-  return Number(number || 0).toLocaleString("fa-IR");
+function addPurchase(){
+ let title=document.getElementById("purchaseTitle").value.trim();
+ let amount=Number(document.getElementById("purchaseAmount").value);
+ let type=document.getElementById("purchaseType").value;
+ if(amount<=0){alert("مبلغ خرید را وارد کنید");return;}
+ purchases.push({title,type,amount,date:new Date().toISOString()});
+ saveData("purchases",purchases);
+ money.push({title:"خرید: "+type+" - "+title,amount,type:"expense",date:new Date().toISOString()});
+ saveData("money",money);
+ document.getElementById("purchaseTitle").value="";
+ document.getElementById("purchaseAmount").value="";
+ render();
 }
 
-function renderCars() {
-  const select = document.getElementById("carSelect");
-  const list = document.getElementById("carList");
-
-  select.innerHTML = "";
-  list.innerHTML = "";
-
-  data.cars.forEach((car, index) => {
-    const option = document.createElement("option");
-    option.textContent = car;
-    option.value = car;
-    select.appendChild(option);
-
-    const li = document.createElement("li");
-    li.textContent = car + " ";
-
-    const del = document.createElement("button");
-    del.textContent = "حذف";
-    del.className = "stop";
-    del.style.width = "65px";
-    del.onclick = () => {
-      data.cars.splice(index, 1);
-      save();
-      renderCars();
-    };
-
-    li.appendChild(del);
-    list.appendChild(li);
-  });
+function addDriver(){
+ let name=document.getElementById("driverName").value.trim();
+ let phone=document.getElementById("driverPhone").value.trim();
+ if(!name){alert("نام راننده را وارد کنید");return;}
+ drivers.push({
+ name,phone,
+ code:document.getElementById("driverCode").value.trim(),
+ subscription:document.getElementById("driverSubscription").value,
+ price:Number(document.getElementById("driverPrice").value)||0,
+ date:new Date().toISOString()
+ });
+ saveData("drivers",drivers);
+ document.getElementById("driverName").value="";
+ document.getElementById("driverPhone").value="";
+ document.getElementById("driverCode").value="";
+ document.getElementById("driverPrice").value="";
+ render();
 }
 
-function addCar() {
-  const input = document.getElementById("newCar");
-  const name = input.value.trim();
-
-  if (!name) {
-    alert("نام خودرو را وارد کن.");
-    return;
-  }
-
-  if (data.cars.includes(name)) {
-    alert("این خودرو قبلاً ثبت شده است.");
-    return;
-  }
-
-  data.cars.push(name);
-  input.value = "";
-  save();
-  renderCars();
+function changeSubscription(i){
+ drivers[i].subscription=drivers[i].subscription==="yes"?"no":"yes";
+ saveData("drivers",drivers);
+ render();
 }
 
-function startShift() {
-  if (data.shift.active) {
-    alert("شیفت از قبل شروع شده است.");
-    return;
-  }
-
-  data.shift = {
-    active: true,
-    paused: false,
-    start: Date.now()
-  };
-
-  save();
-  renderShift();
+function addCar(){
+ let name=document.getElementById("carName").value.trim();
+ let plate=document.getElementById("carPlate").value.trim();
+ if(!name){alert("نام خودرو را وارد کنید");return;}
+ cars.push({name,plate});
+ saveData("cars",cars);
+ document.getElementById("carName").value="";
+ document.getElementById("carPlate").value="";
+ render();
 }
 
-function pauseShift() {
-  if (!data.shift.active || data.shift.paused) return;
-
-  data.shift.paused = true;
-  save();
-  renderShift();
+function startShift(){
+ if(shift){alert("شیفت در حال اجراست");return;}
+ shift=new Date().toISOString();
+ localStorage.setItem("shift",shift);
+ render();
 }
 
-function resumeShift() {
-  if (!data.shift.active || !data.shift.paused) return;
-
-  data.shift.paused = false;
-  save();
-  renderShift();
+function endShift(){
+ if(!shift){alert("شیفتی شروع نشده است");return;}
+ let start=new Date(shift);
+ let end=new Date();
+ let minutes=Math.round((end-start)/60000);
+ alert("مدت شیفت: "+minutes+" دقیقه");
+ shift="";
+ localStorage.removeItem("shift");
+ render();
 }
 
-function endShift() {
-  if (!data.shift.active) {
-    alert("شیفت فعالی وجود ندارد.");
-    return;
-  }
-
-  const duration = Date.now() - data.shift.start;
-
-  data.records.push({
-    type: "shift",
-    car: document.getElementById("carSelect").value,
-    duration: Math.max(0, duration),
-    date: new Date().toLocaleString("fa-IR")
-  });
-
-  data.shift = {
-    active: false,
-    paused: false,
-    start: null
-  };
-
-  save();
-  renderShift();
-  renderRecords();
+function monthlyReport(){
+ let month=document.getElementById("reportMonth").value;
+ if(!month){alert("ماه را انتخاب کنید");return;}
+ let rows=money.filter(x=>x.date.slice(0,7)===month);
+ let income=rows.filter(x=>x.type==="income").reduce((a,b)=>a+b.amount,0);
+ let expense=rows.filter(x=>x.type==="expense").reduce((a,b)=>a+b.amount,0);
+ document.getElementById("reportResult").innerHTML=
+ "<p>درآمد: <b>"+fmt(income)+"</b></p>"+
+ "<p>هزینه: <b>"+fmt(expense)+"</b></p>"+
+ "<p>سود خالص: <b>"+fmt(income-expense)+"</b></p>"+
+ "<p>تعداد ثبت‌ها: "+rows.length+"</p>";
 }
 
-function renderShift() {
-  const status = document.getElementById("shiftStatus");
+function render(){
+ let income=money.filter(x=>x.type==="income").reduce((a,b)=>a+b.amount,0);
+ let expense=money.filter(x=>x.type==="expense").reduce((a,b)=>a+b.amount,0);
+ document.getElementById("totalIncome").textContent=fmt(income);
+ document.getElementById("totalExpense").textContent=fmt(expense);
+ document.getElementById("totalProfit").textContent=fmt(income-expense);
+ document.getElementById("driverCount").textContent=drivers.length.toLocaleString("fa-IR");
 
-  if (!data.shift.active) {
-    status.textContent = "شیفت شروع نشده است.";
-  } else if (data.shift.paused) {
-    status.textContent = "شیفت متوقف شده است.";
-  } else {
-    status.textContent =
-      "شیفت در حال اجراست. زمان شروع: " +
-      new Date(data.shift.start).toLocaleTimeString("fa-IR");
-  }
+ document.getElementById("moneyList").innerHTML=money.slice().reverse().map(x=>
+ `<div class="item">${x.title} — ${fmt(x.amount)}<div class="small">${new Date(x.date).toLocaleString("fa-IR")}</div></div>`
+ ).join("");
+
+ document.getElementById("purchaseList").innerHTML=purchases.slice().reverse().map(x=>
+ `<div class="item">${x.type} — ${x.title} — ${fmt(x.amount)}<div class="small">${new Date(x.date).toLocaleString("fa-IR")}</div></div>`
+ ).join("");
+
+ document.getElementById("driverList").innerHTML=drivers.map((x,i)=>
+ `<div class="item">
+ <b>${x.name}</b><br>
+ تلفن: ${x.phone||"ثبت نشده"}<br>
+ کد دعوت: ${x.code||"ثبت نشده"}<br>
+ مبلغ اشتراک: ${fmt(x.price)}<br>
+ وضعیت: <b>${x.subscription==="yes"?"خریداری کرده":"خریداری نکرده"}</b><br>
+ <button class="secondary" onclick="changeSubscription(${i})">تغییر وضعیت اشتراک</button>
+ </div>`
+ ).join("");
+
+ document.getElementById("carList").innerHTML=cars.map(x=>
+ `<div class="item">${x.name} — پلاک: ${x.plate||"ثبت نشده"}</div>`
+ ).join("");
+
+ document.getElementById("shiftStatus").textContent=
+ shift?"شیفت در حال اجراست؛ شروع: "+new Date(shift).toLocaleString("fa-IR"):"شیفتی شروع نشده است.";
 }
-
-function addRecord() {
-  const income = Number(document.getElementById("income").value || 0);
-  const expense = Number(document.getElementById("expense").value || 0);
-
-  if (income < 0 || expense < 0 || (!income && !expense)) {
-    alert("مبلغ درآمد یا هزینه را درست وارد کن.");
-    return;
-  }
-
-  data.records.push({
-    type: "money",
-    income,
-    expense,
-    date: new Date().toLocaleString("fa-IR")
-  });
-
-  document.getElementById("income").value = "";
-  document.getElementById("expense").value = "";
-
-  save();
-  renderRecords();
-}
-
-function renderRecords() {
-  let income = 0;
-  let expense = 0;
-
-  const list = document.getElementById("records");
-  list.innerHTML = "";
-
-  data.records.forEach(record => {
-    if (record.type === "money") {
-      income += record.income;
-      expense += record.expense;
-
-      const li = document.createElement("li");
-      li.textContent =
-        record.date + " | درآمد: " + money(record.income) +
-        " | هزینه: " + money(record.expense);
-
-      list.appendChild(li);
-    } else if (record.type === "shift") {
-      const li = document.createElement("li");
-      li.textContent =
-        "پایان شیفت " + record.car + " | " + record.date;
-      list.appendChild(li);
-    }
-  });
-
-  document.getElementById("totalIncome").textContent = money(income);
-  document.getElementById("totalExpense").textContent = money(expense);
-  document.getElementById("profit").textContent = money(income - expense);
-}
-
-function saveSettings() {
-  const discount = Number(document.getElementById("discount").value);
-  const limit = Number(document.getElementById("referralLimit").value);
-  const reward = document.getElementById("reward").value;
-
-  if (discount < 0 || discount > 100 || limit < 1) {
-    alert("مقادیر واردشده معتبر نیستند.");
-    return;
-  }
-
-  data.settings = {
-    discount,
-    referralLimit: limit,
-    reward
-  };
-
-  save();
-  document.getElementById("settingsStatus").textContent =
-    "تنظیمات ذخیره شد.";
-}
-
-function loadSettings() {
-  document.getElementById("discount").value =
-    data.settings.discount;
-
-  document.getElementById("referralLimit").value =
-    data.settings.referralLimit;
-
-  document.getElementById("reward").value =
-    data.settings.reward;
-}
-
-function clearRecords() {
-  if (!confirm("همه گزارش‌ها پاک شوند؟")) return;
-
-  data.records = [];
-  save();
-  renderRecords();
-}
-
-renderCars();
-renderShift();
-renderRecords();
-loadSettings();
+render();
 </script>
 </body>
 </html>
