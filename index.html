@@ -128,9 +128,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div class="card">
 <h3>مشخصات راننده</h3>
 <label>نام راننده</label>
-<input id="driverName" placeholder="نام راننده">
+<input id="driverName" autocomplete="name" placeholder="نام راننده">
 <label>شماره تلفن</label>
-<input id="phone" placeholder="شماره تلفن">
+<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="شماره تلفن">
 <h3>فعالیت‌های راننده</h3>
 <p class="small">هر تعداد فعالیت که داری فعال کن.</p>
 <div class="checkrow"><input type="checkbox" id="activeSnap"><label for="activeSnap">اسنپ</label></div>
@@ -225,8 +225,11 @@ const serviceNames={
 };
 
 function load(key,fallback){
- try{return JSON.parse(localStorage.getItem(key))??fallback}
- catch{return fallback}
+ try{
+  return JSON.parse(localStorage.getItem(key))??fallback;
+ }catch{
+  return fallback;
+ }
 }
 
 let profile=load("driverProfile",{});
@@ -294,14 +297,12 @@ function escapeText(s){
  })[c]);
 }
 
-/* تبدیل ارقام فارسی و عربی به انگلیسی */
 function toEnglishDigits(value){
  return String(value)
  .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
  .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
 }
 
-/* دریافت اجزای تاریخ شمسی */
 function persianParts(time){
  const parts=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{
   day:"numeric",
@@ -335,7 +336,6 @@ function dateText(time){
  return (dayWords[p.day]||String(p.day))+" "+p.month+" ماه "+p.year;
 }
 
-/* نمایش تاریخ کامل امروز */
 function updateTodayDate(){
  $("todayDate").textContent=new Intl.DateTimeFormat(
   "fa-IR-u-ca-persian",{
@@ -355,32 +355,73 @@ function showPage(id){
   $(x).classList.toggle("hidden",x!==id);
  });
 
+ if(id==="profilePage")renderProfile();
  if(id==="reportPage")renderReport();
  if(id==="shiftPage")renderShift();
  if(id==="vehiclePage")renderVehicles();
 }
 
+/* اصلاح اصلی ذخیره مشخصات راننده */
 function saveProfile(){
- profile.name=$("driverName").value.trim();
- profile.phone=$("phone").value.trim();
+ const name=$("driverName").value.trim();
+ const phone=$("phone").value.trim();
 
- enabled=[];
+ if(!name){
+  alert("لطفاً نام راننده را وارد کن.");
+  return;
+ }
 
- if($("activeSnap").checked)enabled.push("snap");
- if($("activeTapsi").checked)enabled.push("tapsi");
- if($("activeTaxi").checked)enabled.push("taxi");
+ if(!phone){
+  alert("لطفاً شماره موبایل را وارد کن.");
+  return;
+ }
 
- if(!enabled.length){
+ const services=[];
+
+ if($("activeSnap").checked)services.push("snap");
+ if($("activeTapsi").checked)services.push("tapsi");
+ if($("activeTaxi").checked)services.push("taxi");
+
+ if(services.length===0){
   alert("حداقل یک فعالیت را انتخاب کن.");
   return;
  }
 
- profile.service=enabled.join(",");
+ profile.name=name;
+ profile.phone=phone;
+ profile.service=services.join(",");
  profile.car=activeVehicle()?.name||"";
 
- saveAll();
- $("profileMessage").textContent="مشخصات ذخیره شد.";
- renderHome();
+ enabled=services;
+
+ try{
+  saveAll();
+
+  const saved=JSON.parse(
+   localStorage.getItem("driverProfile")||"{}"
+  );
+
+  const savedServices=JSON.parse(
+   localStorage.getItem("driverServices")||"[]"
+  );
+
+  if(saved.name===name &&
+     saved.phone===phone &&
+     savedServices.join(",")===services.join(",")){
+
+   $("profileMessage").textContent=
+    "مشخصات راننده با موفقیت ذخیره شد.";
+
+   alert("نام، شماره موبایل و فعالیت‌ها ذخیره شدند.");
+  }else{
+   alert("ذخیره اطلاعات انجام نشد. دوباره تلاش کن.");
+  }
+
+  renderHome();
+
+ }catch(error){
+  alert("خطا در ذخیره اطلاعات: "+error.message);
+ }
 }
 
 function renderProfile(){
@@ -444,7 +485,7 @@ function renderVehicleOptions(){
 }
 
 function addEntry(){
- const amount=Number($("amount").value);
+ const amount=Number(toEnglishDigits($("amount").value));
 
  if(!Number.isFinite(amount)||amount<=0){
   alert("مبلغ معتبر وارد کن.");
@@ -821,7 +862,12 @@ function render(){
  updateTodayDate();
 }
 
-render();
+try{
+ render();
+ saveAll();
+}catch(error){
+ alert("خطا در بارگذاری برنامه: "+error.message);
+}
 
 setInterval(()=>{
  if(current&&!current.pausedAt){
@@ -829,10 +875,7 @@ setInterval(()=>{
  }
 },1000);
 
-/* به‌روزرسانی تاریخ هنگام باز ماندن صفحه */
 setInterval(updateTodayDate,60000);
-
-saveAll();
 </script>
 </body>
 </html>
