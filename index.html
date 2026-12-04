@@ -59,7 +59,6 @@ nav button{font-size:12px;padding:10px}
 </style>
 </head>
 <body>
-
 <header>
 <h2>حساب و کتاب راننده</h2>
 <div>نسخه آزمایشی قابل استفاده روی همین گوشی</div>
@@ -75,8 +74,6 @@ nav button{font-size:12px;padding:10px}
 </nav>
 
 <main>
-
-<!-- داشبورد -->
 <section id="home" class="page active">
 <div class="card">
 <h3>خلاصه امروز</h3>
@@ -88,48 +85,39 @@ nav button{font-size:12px;padding:10px}
 </div>
 <p class="muted">درآمد روزانه بعد از ثبت پایان کار روزانه محاسبه می‌شود.</p>
 </div>
-
 <div class="card">
 <h3>وضعیت امروز</h3>
 <div id="todayStatus" class="muted"></div>
 </div>
-
 <div class="card">
 <h3>آخرین شیفت</h3>
 <div id="lastShift" class="muted"></div>
 </div>
-
 <div class="notice">
-اطلاعات این نسخه فقط در همین گوشی و مرورگر ذخیره می‌شود. برای ورود راننده‌ها از گوشی‌های مختلف و مدیریت آنلاین، در مرحله بعد باید سرور اضافه کنیم.
+اطلاعات این نسخه فقط در همین گوشی و مرورگر ذخیره می‌شود.
 </div>
 </section>
 
-<!-- شیفت -->
 <section id="shift" class="page">
 <div class="card">
 <h3>شروع شیفت جدید</h3>
 <div id="activeInfo" class="okbox hidden"></div>
-
 <div id="startForm">
 <label>نوع وسیله</label>
 <div class="choice">
 <button type="button" id="motorChoice" onclick="chooseType('motor')">🛵 موتور</button>
 <button type="button" id="carChoice" onclick="chooseType('car')">🚗 ماشین</button>
 </div>
-
 <div id="activityWrap" class="hidden">
 <label>نوع فعالیت</label>
 <select id="shiftActivity"></select>
 </div>
-
 <div id="vehicleWrap" class="hidden">
 <label>مدل وسیله</label>
 <select id="shiftVehicle"></select>
 </div>
-
 <button class="wide" id="startBtn" onclick="startShift()" disabled>شروع شیفت و ثبت ساعت</button>
 </div>
-
 <div id="runningBox" class="hidden">
 <div class="grid">
 <div class="stat">وسیله<strong id="runningVehicle">—</strong></div>
@@ -137,53 +125,42 @@ nav button{font-size:12px;padding:10px}
 <div class="stat">مدت شیفت<strong id="runningDuration">—</strong></div>
 <div class="stat">مسافت<strong id="kmNow">۰ کیلومتر</strong></div>
 </div>
-
-<p id="gpsMsg" class="muted">برای ثبت مسیر، GPS را فعال کن. ثبت ساعت بدون GPS هم امکان‌پذیر است.</p>
-
+<p id="gpsMsg" class="muted">برای ثبت مسیر، GPS را فعال کن.</p>
 <div class="actions">
 <button class="secondary" onclick="startGps()" id="gpsBtn">فعال‌کردن GPS</button>
 <button class="danger" onclick="endShift()">پایان شیفت</button>
 </div>
-
 <label>ثبت دستی مسافت (کیلومتر)</label>
-<input id="manualKm" type="number" min="0" step="0.1" placeholder="مثلاً ۱۲٫۵">
+<input id="manualKm" type="number" min="0" step="0.1">
 <button class="secondary wide" onclick="saveManualKm()">ثبت مسافت دستی</button>
 </div>
 </div>
 
 <div class="card">
 <h3>پایان کار روزانه</h3>
-<p class="muted">وقتی کار روزانه تمام شد، درآمد و هزینه‌های موتور و ماشین را جداگانه وارد کن. این اطلاعات از سابقه شیفت جدا هستند.</p>
-
 <div class="grid">
 <div><label>درآمد موتور (تومان)</label><input id="incomeMotor" type="number" min="0"></div>
 <div><label>درآمد ماشین (تومان)</label><input id="incomeCar" type="number" min="0"></div>
 <div><label>هزینه‌های موتور (تومان)</label><input id="costMotor" type="number" min="0"></div>
 <div><label>هزینه‌های ماشین (تومان)</label><input id="costCar" type="number" min="0"></div>
 </div>
-
 <button class="wide" onclick="closeDay()">پایان کار روزانه و محاسبه</button>
 <div id="dayResult" class="muted"></div>
 </div>
-
 <div class="card">
 <h3>شیفت‌های امروز</h3>
 <div id="todayShifts"></div>
 </div>
 </section>
 
-<!-- راننده‌ها -->
 <section id="profile" class="page">
 <div class="card">
 <h3>ثبت راننده</h3>
 <input id="driverEditId" type="hidden">
-
 <label>نام و نام خانوادگی</label>
 <input id="name" placeholder="نام راننده">
-
 <label>شماره موبایل</label>
 <input id="phone" inputmode="tel" placeholder="شماره موبایل">
-
 <label>نوع فعالیت</label>
 <select id="activity">
 <option>اسنپ</option>
@@ -193,54 +170,43 @@ nav button{font-size:12px;padding:10px}
 <option>همه موارد</option>
 <option>پیک موتوری</option>
 </select>
-
 <hr>
 <h3>وسایل راننده</h3>
-<p class="muted">راننده می‌تواند موتور، ماشین یا هر دو را داشته باشد. فقط وسیله‌هایی را انتخاب کن که واقعاً دارد.</p>
-
 <div class="checkrow">
 <label><input type="checkbox" id="hasMotor" onchange="updateDriverVehicleOptions()"> 🛵 راننده موتور دارد</label>
 </div>
 <select id="motorVehicleId" disabled>
 <option value="">انتخاب مدل موتور</option>
 </select>
-
 <div class="checkrow">
 <label><input type="checkbox" id="hasCar" onchange="updateDriverVehicleOptions()"> 🚗 راننده ماشین دارد</label>
 </div>
 <select id="carVehicleId" disabled>
 <option value="">انتخاب مدل ماشین</option>
 </select>
-
 <p class="muted">اگر مدل وسیله در فهرست نیست، ابتدا از قسمت موتور و ماشین آن را اضافه کن.</p>
-
 <div class="actions">
 <button onclick="saveDriver()">ذخیره راننده</button>
 <button class="secondary" onclick="clearDriverForm()">پاک‌کردن فرم</button>
 </div>
 <div id="profileMsg" class="muted"></div>
 </div>
-
 <div class="card">
 <h3>فهرست راننده‌ها و وضعیت اشتراک</h3>
 <div id="driversList"></div>
 </div>
 </section>
 
-<!-- وسایل -->
 <section id="vehicles" class="page">
 <div class="card">
 <h3 id="vehicleFormTitle">افزودن موتور جدید</h3>
-
 <label>نوع وسیله</label>
 <select id="newVehicleType" onchange="updateNewVehicleDefaults()">
 <option value="motor">موتور</option>
 <option value="car">ماشین</option>
 </select>
-
 <label>نام یا مدل وسیله</label>
 <input id="newVehicleName" placeholder="مثلاً CG 125 یا پراید ۱۳۱">
-
 <label>نوع سوخت</label>
 <select id="newVehicleFuel">
 <option>بنزینی</option>
@@ -249,21 +215,17 @@ nav button{font-size:12px;padding:10px}
 <option>برقی</option>
 <option>سایر</option>
 </select>
-
 <label>نرخ استهلاک هر کیلومتر (تومان)</label>
 <input id="newVehicleWear" type="number" min="0" value="500">
-
 <button class="wide" onclick="addVehicle()">ذخیره وسیله</button>
 <div id="vehicleMsg" class="muted"></div>
 </div>
-
 <div class="card">
 <h3>فهرست وسایل ثبت‌شده</h3>
 <div id="vehiclesList"></div>
 </div>
 </section>
 
-<!-- گزارش‌ها -->
 <section id="records" class="page">
 <div class="card">
 <h3>گزارش‌های روزانه</h3>
@@ -275,29 +237,22 @@ nav button{font-size:12px;padding:10px}
 </div>
 </section>
 
-<!-- مدیریت -->
 <section id="admin" class="page">
-
 <div class="card">
 <h3>قیمت‌گذاری اشتراک</h3>
-
 <div class="grid">
 <div><label>یک‌ماهه (تومان)</label><input id="priceMonth" type="number" min="0"></div>
 <div><label>دوماهه (تومان)</label><input id="priceTwoMonths" type="number" min="0"></div>
 <div><label>سه‌ماهه (تومان)</label><input id="priceThreeMonths" type="number" min="0"></div>
 <div><label>یک‌ساله (تومان)</label><input id="priceYear" type="number" min="0"></div>
 </div>
-
 <hr>
 <h3>دوره آزمایشی رایگان</h3>
 <label>تعداد روزهای رایگان برای راننده جدید</label>
 <input id="trialDays" type="number" min="0" max="365">
-<p class="muted">مثلاً ۳، ۷، ۱۰ یا ۳۰ روز. تغییر این عدد برای ثبت‌نام‌های جدید اعمال می‌شود.</p>
-
 <button class="wide" onclick="saveAdminSettings()">ذخیره قیمت‌ها و تنظیمات</button>
 <div id="settingsMsg" class="muted"></div>
 </div>
-
 <div class="card">
 <h3>قانون تخفیف معرفی دوستان</h3>
 <label>تعداد ثبت‌نام معتبر لازم</label>
@@ -305,15 +260,11 @@ nav button{font-size:12px;padding:10px}
 <label>درصد تخفیف</label>
 <input id="referralPercent" type="number" min="0" max="100">
 <button class="wide" onclick="saveReferralSettings()">ذخیره قانون تخفیف</button>
-<p class="muted">شمارش واقعی معرف‌ها و خریدهای انجام‌شده به سرور نیاز دارد؛ این بخش فعلاً تنظیمات آزمایشی است.</p>
 </div>
-
 <div class="card">
 <h3>مدیریت اشتراک راننده‌ها</h3>
-<p class="muted">اشتراک هر راننده را مشاهده کن، رایگان کن یا برایش روز اشتراک اضافه کن.</p>
 <div id="subscriptionsList"></div>
 </div>
-
 <div class="card">
 <h3>پیش‌نمایش قیمت اشتراک</h3>
 <label>انتخاب دوره</label>
@@ -321,1117 +272,7 @@ nav button{font-size:12px;padding:10px}
 <button class="wide" onclick="subDemo()">نمایش قیمت</button>
 <div id="subMsg" class="muted"></div>
 </div>
-
-<div class="notice">
-این نسخه پرداخت واقعی ندارد. رایگان کردن و اضافه کردن روز اشتراک در این نسخه فقط در همین گوشی ثبت می‌شود.
-</div>
 </section>
-
 </main>
-
-<script>
-const $ = id => document.getElementById(id);
-const STORE = 'driverLedgerV2';
-
-const emptyState = {
-  shifts: [],
-  drivers: [],
-  vehicles: [],
-  dailyClosures: [],
-  activeShift: null,
-  settings: {
-    prices: {
-      month:30000,
-      twoMonths:60000,
-      threeMonths:90000,
-      year:360000
-    },
-    trialDays:3,
-    referralThreshold:10,
-    referralPercent:10
-  }
-};
-
-let state;
-
-try {
-  state = JSON.parse(localStorage.getItem(STORE) || 'null') || emptyState;
-} catch(e) {
-  state = emptyState;
-}
-
-state.shifts = Array.isArray(state.shifts) ? state.shifts : [];
-state.drivers = Array.isArray(state.drivers) ? state.drivers : [];
-state.vehicles = Array.isArray(state.vehicles) ? state.vehicles : [];
-state.dailyClosures = Array.isArray(state.dailyClosures) ? state.dailyClosures : [];
-state.settings = state.settings || {};
-state.settings.prices = state.settings.prices || {};
-
-const defaultPrices = {
-  month:30000,
-  twoMonths:60000,
-  threeMonths:90000,
-  year:360000
-};
-
-Object.keys(defaultPrices).forEach(k => {
-  if(state.settings.prices[k] === undefined)
-    state.settings.prices[k] = defaultPrices[k];
-});
-
-if(state.settings.trialDays === undefined)
-  state.settings.trialDays = 3;
-
-if(state.settings.referralThreshold === undefined)
-  state.settings.referralThreshold = 10;
-
-if(state.settings.referralPercent === undefined)
-  state.settings.referralPercent = 10;
-
-if(!state.vehicles.length) {
-  ['CG 125','CG 150','CG 200','ویو'].forEach(n => {
-    state.vehicles.push({
-      id:uid(),
-      type:'motor',
-      name:n,
-      fuel:'بنزینی',
-      wear:500
-    });
-  });
-}
-
-/* تبدیل راننده‌های نسخه قبلی */
-state.drivers.forEach(d => {
-  if(!Array.isArray(d.vehicles)) {
-    d.vehicles = [];
-
-    if(d.vehicleId) {
-      d.vehicles.push({
-        type:d.vehicleType,
-        vehicleId:d.vehicleId,
-        vehicleName:d.vehicleName
-      });
-    }
-  }
-
-  if(!d.subscription) {
-    d.subscription = {
-      free:false,
-      trialStart:d.createdAt || new Date().toISOString(),
-      trialDays:state.settings.trialDays,
-      paidUntil:null
-    };
-  }
-});
-
-/* تبدیل اطلاعات وسیله قدیمی */
-if(state.car && state.car.name &&
-   !state.vehicles.some(v => v.name === state.car.name && v.type === 'car')) {
-  state.vehicles.push({
-    id:uid(),
-    type:'car',
-    name:state.car.name,
-    fuel:state.car.fuel || 'بنزینی',
-    wear:+state.car.wear || 1000
-  });
-}
-
-function uid(){
-  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-}
-
-let selectedType = '';
-let activeShift = state.activeShift || null;
-let watch = null;
-let gpsPoints = activeShift && Array.isArray(activeShift.points)
-  ? activeShift.points.slice() : [];
-let gpsKm = activeShift ? (+activeShift.km || 0) : 0;
-
-/* ذخیره اطلاعات */
-function persist(){
-  state.activeShift = activeShift || null;
-  localStorage.setItem(STORE,JSON.stringify(state));
-  render();
-}
-
-/* رفتن به صفحه */
-function page(id,b){
-  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
-  $(id).classList.add('active');
-
-  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-
-  render();
-}
-
-function fmt(n){
-  return Math.round(Number(n)||0).toLocaleString('fa-IR');
-}
-
-function todayKey(d=new Date()){
-  return d.getFullYear()+'-'+
-    String(d.getMonth()+1).padStart(2,'0')+'-'+
-    String(d.getDate()).padStart(2,'0');
-}
-
-function dateText(iso){
-  if(!iso) return '—';
-  try {
-    return new Date(iso).toLocaleString('fa-IR-u-ca-persian');
-  } catch(e) {
-    return '—';
-  }
-}
-
-function escapeHtml(v){
-  return String(v??'').replace(/[&<>"']/g,c=>({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  }[c]));
-}
-
-/* انتخاب موتور یا ماشین برای شیفت */
-function chooseType(type){
-  selectedType = type;
-
-  $('motorChoice').classList.toggle('selected',type==='motor');
-  $('carChoice').classList.toggle('selected',type==='car');
-
-  $('activityWrap').classList.remove('hidden');
-  $('vehicleWrap').classList.remove('hidden');
-
-  $('shiftActivity').innerHTML = type==='motor'
-    ? '<option>پیک موتوری</option>'
-    : '<option>اسنپ</option><option>تپسی</option><option>تاکسی شهری</option><option>فعالیت شخصی</option>';
-
-  fillVehicleSelect();
-}
-
-function fillVehicleSelect(){
-  const list = state.vehicles.filter(v=>v.type===selectedType);
-
-  $('shiftVehicle').innerHTML = list.length
-    ? list.map(v=>`<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('')
-    : '<option value="">وسیله‌ای ثبت نشده است</option>';
-
-  $('startBtn').disabled = !list.length;
-}
-
-/* انتخاب چند وسیله برای راننده */
-function updateDriverVehicleOptions(selected){
-
-  const motor = $('hasMotor');
-  const car = $('hasCar');
-
-  if(selected !== undefined) {
-    selected = Array.isArray(selected) ? selected : [];
-    motor.checked = selected.some(v=>v.type==='motor');
-    car.checked = selected.some(v=>v.type==='car');
-  }
-
-  const motors = state.vehicles.filter(v=>v.type==='motor');
-  const cars = state.vehicles.filter(v=>v.type==='car');
-
-  const oldMotor = $('motorVehicleId').value;
-  const oldCar = $('carVehicleId').value;
-
-  $('motorVehicleId').innerHTML =
-    '<option value="">انتخاب مدل موتور</option>' +
-    motors.map(v=>`<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
-
-  $('carVehicleId').innerHTML =
-    '<option value="">انتخاب مدل ماشین</option>' +
-    cars.map(v=>`<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
-
-  $('motorVehicleId').disabled = !motor.checked || !motors.length;
-  $('carVehicleId').disabled = !car.checked || !cars.length;
-
-  if(motors.some(v=>v.id===oldMotor)) $('motorVehicleId').value=oldMotor;
-  if(cars.some(v=>v.id===oldCar)) $('carVehicleId').value=oldCar;
-
-  if(selected) {
-    const m = selected.find(v=>v.type==='motor');
-    const c = selected.find(v=>v.type==='car');
-
-    if(m) $('motorVehicleId').value=m.vehicleId;
-    if(c) $('carVehicleId').value=c.vehicleId;
-  }
-}
-
-/* تنظیم فرم وسیله */
-function updateNewVehicleDefaults(){
-  const t = $('newVehicleType').value;
-
-  $('newVehicleName').placeholder = t==='motor'
-    ? 'مثلاً CG 125 یا ویو'
-    : 'مثلاً پراید ۱۳۱ یا پژو ۲۰۶';
-
-  $('newVehicleWear').value = t==='motor' ? 500 : 1000;
-
-  $('vehicleFormTitle').textContent =
-    t==='motor' ? 'افزودن موتور جدید' : 'افزودن ماشین جدید';
-}
-
-/* اضافه کردن وسیله */
-function addVehicle(){
-  const type = $('newVehicleType').value;
-  const name = $('newVehicleName').value.trim();
-  const fuel = $('newVehicleFuel').value;
-  const wear = Math.max(0,+$('newVehicleWear').value||0);
-
-  if(!name) return alert('نام یا مدل وسیله را وارد کن.');
-
-  if(state.vehicles.some(v=>v.type===type && v.name.toLowerCase()===name.toLowerCase()))
-    return alert('این مدل قبلاً ثبت شده است.');
-
-  state.vehicles.push({
-    id:uid(),
-    type,
-    name,
-    fuel,
-    wear
-  });
-
-  $('newVehicleName').value='';
-  persist();
-  updateDriverVehicleOptions();
-
-  $('vehicleMsg').textContent='وسیله ذخیره شد.';
-}
-
-/* ویرایش وسیله */
-function editVehicle(id){
-  const v = state.vehicles.find(x=>x.id===id);
-  if(!v) return;
-
-  const name = prompt('نام یا مدل وسیله:',v.name);
-  if(name===null) return;
-
-  const fuel = prompt('نوع سوخت:',v.fuel||'بنزینی');
-  if(fuel===null) return;
-
-  const wear = prompt('استهلاک هر کیلومتر به تومان:',v.wear);
-  if(wear===null) return;
-
-  if(!name.trim()) return alert('نام وسیله خالی است.');
-  if(!Number.isFinite(+wear)||+wear<0) return alert('استهلاک معتبر نیست.');
-
-  v.name=name.trim();
-  v.fuel=fuel.trim()||'سایر';
-  v.wear=+wear;
-
-  state.drivers.forEach(d=>{
-    (d.vehicles||[]).forEach(x=>{
-      if(x.vehicleId===id) x.vehicleName=v.name;
-    });
-  });
-
-  persist();
-}
-
-/* حذف وسیله از فهرست */
-function deleteVehicle(id){
-  const v=state.vehicles.find(x=>x.id===id);
-  if(!v) return;
-
-  if(!confirm('وسیله از فهرست حذف شود؟ سوابق شیفت‌های قبلی باقی می‌مانند.')) return;
-
-  state.vehicles=state.vehicles.filter(x=>x.id!==id);
-
-  state.drivers.forEach(d=>{
-    d.vehicles=(d.vehicles||[]).filter(x=>x.vehicleId!==id);
-  });
-
-  persist();
-  updateDriverVehicleOptions();
-}
-
-/* شروع شیفت */
-function startShift(){
-  if(activeShift) return alert('یک شیفت در حال اجراست.');
-  if(!selectedType) return alert('اول نوع وسیله را انتخاب کن.');
-
-  const v=state.vehicles.find(x=>x.id===$('shiftVehicle').value);
-  if(!v) return alert('مدل وسیله را انتخاب کن.');
-
-  const now=new Date();
-
-  activeShift={
-    id:uid(),
-    day:todayKey(now),
-    type:selectedType,
-    vehicleId:v.id,
-    vehicleName:v.name,
-    activity:$('shiftActivity').value,
-    start:now.toISOString(),
-    end:null,
-    km:0,
-    wear:+v.wear||0,
-    points:[]
-  };
-
-  gpsPoints=[];
-  gpsKm=0;
-
-  $('startForm').classList.add('hidden');
-  $('runningBox').classList.remove('hidden');
-
-  $('runningVehicle').textContent=
-    (selectedType==='motor'?'موتور: ':'ماشین: ')+v.name;
-
-  $('runningStart').textContent=dateText(activeShift.start);
-  $('gpsMsg').textContent='شیفت شروع شد.';
-
-  persist();
-}
-
-/* محاسبه مسافت GPS */
-function distance(a,b){
-  const R=6371000;
-  const rad=x=>x*Math.PI/180;
-
-  const dLat=rad(b.lat-a.lat);
-  const dLon=rad(b.lon-a.lon);
-
-  const x=Math.sin(dLat/2)**2+
-    Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*
-    Math.sin(dLon/2)**2;
-
-  return 2*R*Math.asin(Math.sqrt(x));
-}
-
-function startGps(){
-  if(!activeShift) return alert('اول شیفت را شروع کن.');
-
-  if(!navigator.geolocation)
-    return $('gpsMsg').textContent='GPS در این مرورگر پشتیبانی نمی‌شود.';
-
-  if(watch!==null) return;
-
-  $('gpsMsg').textContent='در انتظار GPS...';
-
-  watch=navigator.geolocation.watchPosition(pos=>{
-    const p={
-      lat:pos.coords.latitude,
-      lon:pos.coords.longitude,
-      t:pos.timestamp,
-      accuracy:pos.coords.accuracy
-    };
-
-    if(p.accuracy>100) {
-      $('gpsMsg').textContent='دقت GPS پایین است.';
-      return;
-    }
-
-    if(gpsPoints.length) {
-      const d=distance(gpsPoints[gpsPoints.length-1],p);
-      if(d<500&&d>2) gpsKm+=d/1000;
-    }
-
-    gpsPoints.push(p);
-    activeShift.points=gpsPoints.slice();
-    activeShift.km=gpsKm;
-
-    updateRunning();
-
-    $('gpsMsg').textContent=
-      'GPS فعال است؛ دقت تقریبی '+Math.round(p.accuracy)+' متر.';
-
-    localStorage.setItem(STORE,JSON.stringify({
-      ...state,
-      activeShift
-    }));
-
-  },err=>{
-    $('gpsMsg').textContent=
-      'GPS وصل نشد: '+err.message+'؛ مسافت را دستی وارد کن.';
-  },{
-    enableHighAccuracy:true,
-    maximumAge:3000,
-    timeout:15000
-  });
-
-  $('gpsBtn').textContent='GPS فعال است';
-}
-
-function stopGps(){
-  if(watch!==null&&navigator.geolocation)
-    navigator.geolocation.clearWatch(watch);
-
-  watch=null;
-  $('gpsBtn').textContent='فعال‌کردن GPS';
-}
-
-function saveManualKm(){
-  if(!activeShift) return alert('شیفت فعالی وجود ندارد.');
-
-  const n=+$('manualKm').value;
-
-  if(!(n>0)) return alert('مسافت معتبر وارد کن.');
-
-  activeShift.km=n;
-  gpsKm=n;
-
-  updateRunning();
-  $('gpsMsg').textContent='مسافت دستی ثبت شد.';
-}
-
-function updateRunning(){
-  if(!activeShift) return;
-
-  $('kmNow').textContent=
-    (+activeShift.km||0).toFixed(2)+' کیلومتر';
-
-  const mins=Math.max(0,
-    Math.floor((Date.now()-new Date(activeShift.start).getTime())/60000)
-  );
-
-  $('runningDuration').textContent=
-    Math.floor(mins/60).toLocaleString('fa-IR')+
-    ' ساعت و '+
-    (mins%60).toLocaleString('fa-IR')+
-    ' دقیقه';
-}
-
-/* پایان شیفت */
-function endShift(){
-  if(!activeShift) return;
-
-  stopGps();
-
-  activeShift.end=new Date().toISOString();
-  activeShift.points=gpsPoints.slice();
-
-  if(+$('manualKm').value>0)
-    activeShift.km=+$('manualKm').value;
-
-  state.shifts.unshift(activeShift);
-
-  activeShift=null;
-  state.activeShift=null;
-
-  gpsPoints=[];
-  gpsKm=0;
-
-  $('runningBox').classList.add('hidden');
-  $('startForm').classList.remove('hidden');
-
-  selectedType='';
-
-  $('motorChoice').classList.remove('selected');
-  $('carChoice').classList.remove('selected');
-
-  $('activityWrap').classList.add('hidden');
-  $('vehicleWrap').classList.add('hidden');
-  $('startBtn').disabled=true;
-  $('manualKm').value='';
-
-  persist();
-
-  alert('پایان شیفت ثبت شد.');
-}
-
-/* محاسبه دوباره گزارش بعد از حذف شیفت */
-function recalculateClosure(c){
-  const dayShifts=state.shifts.filter(s=>
-    s.day===c.day ||
-    (!s.day && todayKey(new Date(s.end||s.date))===c.day)
-  );
-
-  c.kmMotor=dayShifts
-    .filter(s=>s.type==='motor')
-    .reduce((a,s)=>a+(+s.km||0),0);
-
-  c.kmCar=dayShifts
-    .filter(s=>s.type==='car'||!s.type)
-    .reduce((a,s)=>a+(+s.km||0),0);
-
-  c.wearMotor=dayShifts
-    .filter(s=>s.type==='motor')
-    .reduce((a,s)=>a+(+s.km||0)*(+s.wear||0),0);
-
-  c.wearCar=dayShifts
-    .filter(s=>s.type==='car'||!s.type)
-    .reduce((a,s)=>a+(+s.km||0)*(+s.wear||0),0);
-
-  c.totalIncome=(+c.incomeMotor||0)+(+c.incomeCar||0);
-
-  c.totalCost=
-    (+c.costMotor||0)+
-    (+c.costCar||0)+
-    (+c.wearMotor||0)+
-    (+c.wearCar||0);
-
-  c.profit=c.totalIncome-c.totalCost;
-}
-
-/* پایان کار روزانه */
-function closeDay(){
-  if(activeShift) return alert('اول شیفت فعال را پایان بده.');
-
-  const key=todayKey();
-
-  const existing=state.dailyClosures.find(x=>x.day===key);
-
-  if(existing&&!confirm('گزارش امروز قبلاً ثبت شده. اطلاعات جدید جایگزین شود؟'))
-    return;
-
-  const im=+$('incomeMotor').value||0;
-  const ic=+$('incomeCar').value||0;
-  const cm=+$('costMotor').value||0;
-  const cc=+$('costCar').value||0;
-
-  const record={
-    day:key,
-    date:new Date().toISOString(),
-    incomeMotor:im,
-    incomeCar:ic,
-    costMotor:cm,
-    costCar:cc,
-    kmMotor:0,
-    kmCar:0,
-    wearMotor:0,
-    wearCar:0,
-    totalIncome:0,
-    totalCost:0,
-    profit:0
-  };
-
-  if(existing) Object.assign(existing,record);
-  else state.dailyClosures.unshift(record);
-
-  recalculateClosure(record);
-
-  persist();
-
-  $('dayResult').innerHTML=`
-    <div class="okbox">
-    درآمد کل: <b>${fmt(record.totalIncome)} تومان</b><br>
-    هزینه و استهلاک: ${fmt(record.totalCost)} تومان<br>
-    <b>سود خالص: ${fmt(record.profit)} تومان</b><br>
-    مسافت موتور: ${record.kmMotor.toFixed(2)} کیلومتر<br>
-    مسافت ماشین: ${record.kmCar.toFixed(2)} کیلومتر
-    </div>
-  `;
-}
-
-/* حذف شیفت و محاسبه دوباره سرجمع */
-function deleteShift(id){
-  const s=state.shifts.find(x=>x.id===id);
-  if(!s) return;
-
-  if(!confirm('این شیفت حذف شود و مسافت و استهلاک دوباره محاسبه شود؟'))
-    return;
-
-  state.shifts=state.shifts.filter(x=>x.id!==id);
-
-  const c=state.dailyClosures.find(x=>x.day===s.day);
-
-  if(c) recalculateClosure(c);
-
-  persist();
-}
-
-/* حذف کامل گزارش روزانه */
-function deleteClosure(day){
-  if(!confirm('درآمد و هزینه ثبت‌شده این روز حذف شود؟'))
-    return;
-
-  state.dailyClosures=
-    state.dailyClosures.filter(x=>x.day!==day);
-
-  persist();
-}
-
-/* ثبت راننده با چند وسیله */
-function saveDriver(){
-  const id=$('driverEditId').value;
-  const name=$('name').value.trim();
-  const phone=$('phone').value.trim();
-  const activity=$('activity').value;
-
-  if(!name||!phone)
-    return alert('نام و شماره موبایل را وارد کن.');
-
-  if(state.drivers.some(d=>d.phone===phone&&d.id!==id))
-    return alert('این شماره موبایل قبلاً ثبت شده است.');
-
-  const vehicles=[];
-
-  if($('hasMotor').checked){
-    const v=state.vehicles.find(x=>
-      x.id===$('motorVehicleId').value&&x.type==='motor'
-    );
-
-    if(!v) return alert('مدل موتور را انتخاب کن.');
-
-    vehicles.push({
-      type:'motor',
-      vehicleId:v.id,
-      vehicleName:v.name
-    });
-  }
-
-  if($('hasCar').checked){
-    const v=state.vehicles.find(x=>
-      x.id===$('carVehicleId').value&&x.type==='car'
-    );
-
-    if(!v) return alert('مدل ماشین را انتخاب کن.');
-
-    vehicles.push({
-      type:'car',
-      vehicleId:v.id,
-      vehicleName:v.name
-    });
-  }
-
-  if(!vehicles.length)
-    return alert('حداقل یک وسیله انتخاب کن.');
-
-  const data={name,phone,activity,vehicles};
-
-  if(id){
-    const d=state.drivers.find(x=>x.id===id);
-    if(d) Object.assign(d,data);
-  } else {
-    const now=new Date().toISOString();
-
-    state.drivers.push({
-      id:uid(),
-      ...data,
-      createdAt:now,
-      subscription:{
-        free:false,
-        trialStart:now,
-        trialDays:state.settings.trialDays,
-        paidUntil:null
-      }
-    });
-  }
-
-  persist();
-  clearDriverForm();
-
-  $('profileMsg').textContent='اطلاعات راننده و وسایلش ذخیره شد.';
-}
-
-/* ویرایش راننده */
-function editDriver(id){
-  const d=state.drivers.find(x=>x.id===id);
-  if(!d) return;
-
-  $('driverEditId').value=d.id;
-  $('name').value=d.name;
-  $('phone').value=d.phone;
-  $('activity').value=d.activity;
-
-  updateDriverVehicleOptions(d.vehicles||[]);
-
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-
-function deleteDriver(id){
-  const d=state.drivers.find(x=>x.id===id);
-  if(!d) return;
-
-  if(!confirm('راننده '+d.name+' حذف شود؟')) return;
-
-  state.drivers=state.drivers.filter(x=>x.id!==id);
-
-  if($('driverEditId').value===id)
-    clearDriverForm();
-
-  persist();
-}
-
-function clearDriverForm(){
-  $('driverEditId').value='';
-  $('name').value='';
-  $('phone').value='';
-  $('activity').value='اسنپ';
-
-  updateDriverVehicleOptions([]);
-}
-
-/* محاسبه اشتراک */
-function getSubscriptionInfo(d){
-  const s=d.subscription||{};
-
-  if(s.free){
-    return {
-      status:'رایگان نامحدود',
-      remaining:'نامحدود',
-      end:'بدون تاریخ انقضا',
-      active:true
-    };
-  }
-
-  const now=Date.now();
-
-  if(s.paidUntil&&new Date(s.paidUntil).getTime()>now){
-    const days=Math.ceil(
-      (new Date(s.paidUntil).getTime()-now)/86400000
-    );
-
-    return {
-      status:'اشتراک فعال',
-      remaining:days+' روز',
-      end:dateText(s.paidUntil),
-      active:true
-    };
-  }
-
-  const start=new Date(s.trialStart||d.createdAt||Date.now());
-  const allowed=Math.max(0,Number(s.trialDays??state.settings.trialDays));
-  const end=start.getTime()+allowed*86400000;
-  const remaining=Math.max(0,Math.ceil((end-now)/86400000));
-
-  return {
-    status:remaining>0?'دوره آزمایشی':'منقضی شده',
-    remaining:remaining+' روز',
-    end:dateText(new Date(end).toISOString()),
-    active:remaining>0
-  };
-}
-
-/* رایگان کردن اشتراک */
-function toggleFreeSubscription(id){
-  const d=state.drivers.find(x=>x.id===id);
-  if(!d) return;
-
-  d.subscription=d.subscription||{};
-
-  if(!d.subscription.free){
-    if(!confirm('اشتراک این راننده رایگان و نامحدود شود؟'))
-      return;
-
-    d.subscription.free=true;
-  } else {
-    if(!confirm('اشتراک رایگان این راننده برداشته شود؟'))
-      return;
-
-    d.subscription.free=false;
-    d.subscription.trialStart=new Date().toISOString();
-    d.subscription.trialDays=state.settings.trialDays;
-    d.subscription.paidUntil=null;
-  }
-
-  persist();
-}
-
-/* اضافه کردن روز اشتراک توسط مدیر */
-function addSubscriptionDays(id){
-  const d=state.drivers.find(x=>x.id===id);
-  if(!d) return;
-
-  const days=Number(prompt('چند روز اشتراک اضافه شود؟',30));
-
-  if(!Number.isInteger(days)||days<1)
-    return alert('تعداد روز معتبر نیست.');
-
-  d.subscription=d.subscription||{};
-  d.subscription.free=false;
-
-  const now=Date.now();
-  const old=d.subscription.paidUntil
-    ? new Date(d.subscription.paidUntil).getTime()
-    : 0;
-
-  const start=Math.max(now,old);
-
-  d.subscription.paidUntil=
-    new Date(start+days*86400000).toISOString();
-
-  persist();
-
-  alert(days+' روز به اشتراک راننده اضافه شد.');
-}
-
-/* نمایش اشتراک راننده‌ها */
-function renderSubscriptions(){
-  $('subscriptionsList').innerHTML=state.drivers.length
-    ?state.drivers.map(d=>{
-      const s=getSubscriptionInfo(d);
-      const free=d.subscription&&d.subscription.free;
-
-      return `
-        <div class="item">
-          <b>${escapeHtml(d.name)}</b><br>
-          موبایل: ${escapeHtml(d.phone)}<br>
-          وضعیت: <b>${s.status}</b><br>
-          روز باقی‌مانده: <b>${s.remaining}</b><br>
-          تاریخ پایان: ${s.end}
-
-          <div class="item-actions">
-            <button class="${free?'danger':'success'}"
-              onclick="toggleFreeSubscription('${d.id}')">
-              ${free?'لغو رایگان':'رایگان کردن'}
-            </button>
-
-            <button class="secondary"
-              onclick="addSubscriptionDays('${d.id}')">
-              افزودن روز اشتراک
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('')
-    :'هنوز راننده‌ای ثبت نشده است.';
-}
-
-/* تنظیمات مدیر */
-function saveAdminSettings(){
-  const vals={
-    month:+$('priceMonth').value,
-    twoMonths:+$('priceTwoMonths').value,
-    threeMonths:+$('priceThreeMonths').value,
-    year:+$('priceYear').value
-  };
-
-  if(Object.values(vals).some(v=>!Number.isFinite(v)||v<0))
-    return alert('مبلغ‌ها باید عدد صفر یا بیشتر باشند.');
-
-  const trial=+$('trialDays').value;
-
-  if(!Number.isInteger(trial)||trial<0||trial>365)
-    return alert('روز رایگان باید عدد صحیح بین صفر تا ۳۶۵ باشد.');
-
-  state.settings.prices=vals;
-  state.settings.trialDays=trial;
-
-  persist();
-
-  $('settingsMsg').textContent='قیمت‌ها و روزهای آزمایشی ذخیره شدند.';
-}
-
-function saveReferralSettings(){
-  const threshold=+$('referralThreshold').value;
-  const percent=+$('referralPercent').value;
-
-  if(!Number.isInteger(threshold)||threshold<1)
-    return alert('حدنصاب باید حداقل یک باشد.');
-
-  if(!Number.isFinite(percent)||percent<0||percent>100)
-    return alert('درصد باید بین صفر تا ۱۰۰ باشد.');
-
-  state.settings.referralThreshold=threshold;
-  state.settings.referralPercent=percent;
-
-  persist();
-
-  $('settingsMsg').textContent='قانون تخفیف ذخیره شد.';
-}
-
-function renderAdminSettings(){
-  const p=state.settings.prices;
-
-  $('priceMonth').value=p.month;
-  $('priceTwoMonths').value=p.twoMonths;
-  $('priceThreeMonths').value=p.threeMonths;
-  $('priceYear').value=p.year;
-
-  $('trialDays').value=state.settings.trialDays;
-  $('referralThreshold').value=state.settings.referralThreshold;
-  $('referralPercent').value=state.settings.referralPercent;
-
-  $('plan').innerHTML=[
-    ['month','یک ماه'],
-    ['twoMonths','دو ماه'],
-    ['threeMonths','سه ماه'],
-    ['year','یک سال']
-  ].map(([k,n])=>
-    `<option value="${p[k]}">${n} - ${fmt(p[k])} تومان</option>`
-  ).join('');
-}
-
-function subDemo(){
-  const price=+$('plan').value;
-  $('subMsg').textContent=
-    'قیمت دوره انتخابی: '+fmt(price)+' تومان. این فقط پیش‌نمایش است.';
-}
-
-/* نمایش شیفت */
-function shiftHtml(s){
-  const typ=s.type==='motor'?'موتور':'ماشین';
-
-  return `
-    <div class="item">
-      <b>${escapeHtml(s.vehicleName||typ)} - ${escapeHtml(s.activity||'')}</b><br>
-      شروع: ${dateText(s.start||s.date)}<br>
-      پایان: ${s.end?dateText(s.end):'ثبت نشده'}<br>
-      مسافت: ${(+(s.km)||0).toFixed(2)} کیلومتر
-
-      <div class="item-actions">
-        <button class="danger small"
-          onclick="deleteShift('${s.id}')">حذف شیفت</button>
-      </div>
-    </div>
-  `;
-}
-
-/* نمایش همه اطلاعات */
-function render(){
-
-  renderAdminSettings();
-
-  const key=todayKey();
-  const sh=state.shifts;
-  const closures=state.dailyClosures;
-
-  const today=closures.find(x=>x.day===key);
-
-  const legacyIncome=sh.filter(s=>!s.day)
-    .reduce((a,s)=>a+(+s.inc||0),0);
-
-  const legacyCost=sh.filter(s=>!s.day)
-    .reduce((a,s)=>a+(+s.cost||0),0);
-
-  const income=closures.reduce((a,x)=>a+(+x.totalIncome||0),0)+legacyIncome;
-  const cost=closures.reduce((a,x)=>a+(+x.totalCost||0),0)+legacyCost;
-  const km=sh.reduce((a,s)=>a+(+s.km||0),0);
-
-  $('hIncome').textContent=fmt(income)+' تومان';
-  $('hCost').textContent=fmt(cost)+' تومان';
-  $('hProfit').textContent=fmt(income-cost)+' تومان';
-  $('hKm').textContent=km.toFixed(2)+' کیلومتر';
-
-  $('lastShift').textContent=sh.length
-    ?'آخرین شیفت: '+(sh[0].vehicleName||'وسیله قدیمی')+
-      '، '+(+sh[0].km||0).toFixed(2)+' کیلومتر'
-    :'هنوز شیفتی ثبت نشده است.';
-
-  $('todayStatus').textContent=today
-    ?'درآمد امروز: '+fmt(today.totalIncome)+
-      ' تومان | سود خالص: '+fmt(today.profit)+' تومان'
-    :'درآمد امروز هنوز ثبت نشده است.';
-
-  const todayShifts=sh.filter(s=>s.day===key);
-
-  $('todayShifts').innerHTML=todayShifts.length
-    ?todayShifts.map(shiftHtml).join('')
-    :'هنوز شیفتی برای امروز ثبت نشده است.';
-
-  $('reportList').innerHTML=closures.length
-    ?closures.map(c=>`
-      <div class="item">
-        <b>گزارش روز ${escapeHtml(c.day)}</b><br>
-        درآمد موتور: ${fmt(c.incomeMotor)} تومان<br>
-        درآمد ماشین: ${fmt(c.incomeCar)} تومان<br>
-        درآمد کل: ${fmt(c.totalIncome)} تومان<br>
-        هزینه و استهلاک: ${fmt(c.totalCost)} تومان<br>
-        <b>سود خالص: ${fmt(c.profit)} تومان</b>
-
-        <div class="item-actions">
-          <button class="danger small"
-            onclick="deleteClosure('${c.day}')">حذف کامل گزارش روز</button>
-        </div>
-      </div>
-    `).join('')
-    :'هنوز گزارش روزانه ثبت نشده است.';
-
-  $('allShifts').innerHTML=sh.length
-    ?sh.map(shiftHtml).join('')
-    :'هنوز شیفتی ثبت نشده است.';
-
-  $('driversList').innerHTML=state.drivers.length
-    ?state.drivers.map(d=>{
-      const vehicles=d.vehicles||[];
-      const sub=getSubscriptionInfo(d);
-
-      const vehicleText=vehicles.map(v=>
-        (v.type==='motor'?'🛵 موتور: ':'🚗 ماشین: ')+
-        escapeHtml(v.vehicleName)
-      ).join('<br>');
-
-      return `
-        <div class="item">
-          <b>${escapeHtml(d.name)}</b><br>
-          موبایل: ${escapeHtml(d.phone)}<br>
-          فعالیت: ${escapeHtml(d.activity)}<br>
-          ${vehicleText}<br>
-          وضعیت اشتراک: <b>${sub.status}</b><br>
-          باقی‌مانده: <b>${sub.remaining}</b>
-
-          <div class="item-actions">
-            <button class="secondary"
-              onclick="editDriver('${d.id}')">ویرایش</button>
-
-            <button class="danger"
-              onclick="deleteDriver('${d.id}')">حذف</button>
-
-            <button class="success"
-              onclick="addSubscriptionDays('${d.id}')">تمدید اشتراک</button>
-          </div>
-        </div>
-      `;
-    }).join('')
-    :'هنوز راننده‌ای ثبت نشده است.';
-
-  $('vehiclesList').innerHTML=state.vehicles.length
-    ?state.vehicles.map(v=>`
-      <div class="item">
-        <b>${v.type==='motor'?'🛵 موتور':'🚗 ماشین'}: ${escapeHtml(v.name)}</b><br>
-        سوخت: ${escapeHtml(v.fuel)}<br>
-        استهلاک: ${fmt(v.wear)} تومان به‌ازای هر کیلومتر
-
-        <div class="item-actions">
-          <button class="secondary"
-            onclick="editVehicle('${v.id}')">ویرایش</button>
-
-          <button class="danger"
-            onclick="deleteVehicle('${v.id}')">حذف از فهرست</button>
-        </div>
-      </div>
-    `).join('')
-    :'هنوز وسیله‌ای ثبت نشده است.';
-
-  renderSubscriptions();
-
-  if(activeShift){
-    $('startForm').classList.add('hidden');
-    $('runningBox').classList.remove('hidden');
-
-    $('runningVehicle').textContent=
-      (activeShift.type==='motor'?'موتور: ':'ماشین: ')+activeShift.vehicleName;
-
-    $('runningStart').textContent=dateText(activeShift.start);
-
-    updateRunning();
-  } else {
-    $('startForm').classList.remove('hidden');
-    $('runningBox').classList.add('hidden');
-  }
-}
-
-/* راه‌اندازی اولیه */
-updateNewVehicleDefaults();
-updateDriverVehicleOptions([]);
-render();
-
-/* بروزرسانی مدت شیفت */
-setInterval(()=>{
-  if(activeShift) updateRunning();
-},30000);
-
-/* ذخیره هنگام خروج از صفحه */
-window.addEventListener('beforeunload',()=>{
-  if(activeShift){
-    activeShift.points=gpsPoints.slice();
-
-    if(+$('manualKm').value>0)
-      activeShift.km=+$('manualKm').value;
-
-    state.activeShift=activeShift;
-
-    localStorage.setItem(STORE,JSON.stringify(state));
-  }
-});
-</script>
-
 </body>
 </html>
