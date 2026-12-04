@@ -2,277 +2,304 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123b63">
 <title>حساب و کتاب راننده</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif}
-header{background:#123b63;color:white;padding:19px 14px;text-align:center}
-header h2{margin:0 0 7px}
-nav{display:flex;gap:7px;overflow:auto;padding:10px;background:white;position:sticky;top:0;z-index:5}
-button{border:0;border-radius:9px;padding:11px 14px;background:#1769aa;color:white;font:inherit;cursor:pointer;white-space:nowrap}
-button:disabled{opacity:.45;cursor:not-allowed}
-nav button{background:#e7eef5;color:#123b63}
-nav button.active{background:#1769aa;color:white}
-main{max-width:940px;margin:auto;padding:12px}
-.page{display:none}
-.page.active{display:block}
-.card{background:white;padding:15px;border-radius:13px;margin:11px 0;box-shadow:0 2px 8px #0000000c}
-h3{margin:0 0 13px;color:#123b63}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.stat{background:#eaf3fb;padding:13px;border-radius:10px}
-.stat strong{display:block;font-size:19px;margin-top:8px}
-label{font-size:13px;color:#475569;display:block;margin-top:9px}
-input,select{width:100%;padding:11px;margin:6px 0 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}
-input[type=checkbox]{width:auto;margin-left:7px}
-.muted{font-size:12px;color:#64748b;line-height:1.9}
-.green{color:#15803d}
-.red{color:#b91c1c}
-.wide{width:100%;margin-top:7px}
-.secondary{background:#64748b}
-.danger{background:#b91c1c}
-.success{background:#15803d}
-.item{padding:11px 0;border-bottom:1px solid #e2e8f0;line-height:1.9}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.actions button{flex:1}
-.pill{display:inline-block;background:#eaf3fb;padding:5px 9px;border-radius:20px;font-size:12px}
-.small{padding:7px 10px;font-size:12px}
-.item-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
-.item-actions button{padding:7px 10px;font-size:12px}
-.notice{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px;color:#9a3412;font-size:12px;line-height:1.9}
-.choice{display:flex;gap:9px}
-.choice button{flex:1;padding:16px 8px;font-size:16px}
-.choice button.selected{outline:3px solid #93c5fd;background:#0f4c81}
-.hidden{display:none!important}
-.okbox{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;padding:10px;line-height:1.9}
-.warnbox{background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px;line-height:1.9}
-.checkrow{display:flex;align-items:center;background:#f8fafc;padding:10px;border-radius:8px;margin:7px 0}
-.checkrow label{margin:0;font-size:14px}
-hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
-@media(max-width:520px){
-.grid{grid-template-columns:1fr}
-nav button{font-size:12px;padding:10px}
-.choice button{font-size:14px}
-}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+
 <header>
-<h2>حساب و کتاب راننده</h2>
-<div>نسخه آزمایشی قابل استفاده روی همین گوشی</div>
+  <h2>🚕 حساب و کتاب راننده</h2>
+  <div>مدیریت درآمد، هزینه، شیفت و مسافت</div>
 </header>
 
 <nav>
-<button class="active" onclick="page('home',this)">داشبورد</button>
-<button onclick="page('shift',this)">شیفت کاری</button>
-<button onclick="page('profile',this)">راننده‌ها</button>
-<button onclick="page('vehicles',this)">موتور و ماشین</button>
-<button onclick="page('records',this)">گزارش‌ها</button>
-<button onclick="page('admin',this)">اشتراک و مدیریت</button>
+  <button class="active" onclick="page('home',this)">🏠 داشبورد</button>
+  <button onclick="page('shift',this)">⏱ شیفت کاری</button>
+  <button onclick="page('profile',this)">👤 راننده‌ها</button>
+  <button onclick="page('vehicles',this)">🚗 وسایل نقلیه</button>
+  <button onclick="page('records',this)">📊 گزارش‌ها</button>
+  <button onclick="page('admin',this)">⚙ مدیریت</button>
 </nav>
 
 <main>
+
+<!-- داشبورد -->
 <section id="home" class="page active">
-<div class="card">
-<h3>خلاصه امروز</h3>
-<div class="grid">
-<div class="stat">درآمد ثبت‌شده<strong id="hIncome">۰ تومان</strong></div>
-<div class="stat">هزینه ثبت‌شده<strong id="hCost">۰ تومان</strong></div>
-<div class="stat">سود خالص<strong id="hProfit">۰ تومان</strong></div>
-<div class="stat">مسافت ثبت‌شده<strong id="hKm">۰ کیلومتر</strong></div>
-</div>
-<p class="muted">درآمد روزانه بعد از ثبت پایان کار روزانه محاسبه می‌شود.</p>
-</div>
-<div class="card">
-<h3>وضعیت امروز</h3>
-<div id="todayStatus" class="muted"></div>
-</div>
-<div class="card">
-<h3>آخرین شیفت</h3>
-<div id="lastShift" class="muted"></div>
-</div>
-<div class="notice">
-اطلاعات این نسخه فقط در همین گوشی و مرورگر ذخیره می‌شود.
-</div>
+  <div class="card">
+    <h3>خلاصه حساب و کتاب</h3>
+    <div class="grid">
+      <div class="stat">کل درآمد<strong id="hIncome">۰ تومان</strong></div>
+      <div class="stat">کل هزینه<strong id="hCost">۰ تومان</strong></div>
+      <div class="stat">سود خالص<strong id="hProfit">۰ تومان</strong></div>
+      <div class="stat">مسافت ثبت‌شده<strong id="hKm">۰ کیلومتر</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>وضعیت امروز</h3>
+    <div id="todayStatus" class="muted">در انتظار اطلاعات</div>
+  </div>
+
+  <div class="card">
+    <h3>آخرین شیفت</h3>
+    <div id="lastShift" class="muted">هنوز شیفتی ثبت نشده است.</div>
+  </div>
+
+  <div class="notice">
+    اطلاعات این نسخه در حافظه مرورگر همین گوشی ذخیره می‌شود.
+    برای جلوگیری از ازدست‌رفتن اطلاعات، مرتب پشتیبان بگیر.
+  </div>
 </section>
 
+<!-- شیفت کاری -->
 <section id="shift" class="page">
-<div class="card">
-<h3>شروع شیفت جدید</h3>
-<div id="activeInfo" class="okbox hidden"></div>
-<div id="startForm">
-<label>نوع وسیله</label>
-<div class="choice">
-<button type="button" id="motorChoice" onclick="chooseType('motor')">🛵 موتور</button>
-<button type="button" id="carChoice" onclick="chooseType('car')">🚗 ماشین</button>
-</div>
-<div id="activityWrap" class="hidden">
-<label>نوع فعالیت</label>
-<select id="shiftActivity"></select>
-</div>
-<div id="vehicleWrap" class="hidden">
-<label>مدل وسیله</label>
-<select id="shiftVehicle"></select>
-</div>
-<button class="wide" id="startBtn" onclick="startShift()" disabled>شروع شیفت و ثبت ساعت</button>
-</div>
-<div id="runningBox" class="hidden">
-<div class="grid">
-<div class="stat">وسیله<strong id="runningVehicle">—</strong></div>
-<div class="stat">زمان شروع<strong id="runningStart">—</strong></div>
-<div class="stat">مدت شیفت<strong id="runningDuration">—</strong></div>
-<div class="stat">مسافت<strong id="kmNow">۰ کیلومتر</strong></div>
-</div>
-<p id="gpsMsg" class="muted">برای ثبت مسیر، GPS را فعال کن.</p>
-<div class="actions">
-<button class="secondary" onclick="startGps()" id="gpsBtn">فعال‌کردن GPS</button>
-<button class="danger" onclick="endShift()">پایان شیفت</button>
-</div>
-<label>ثبت دستی مسافت (کیلومتر)</label>
-<input id="manualKm" type="number" min="0" step="0.1">
-<button class="secondary wide" onclick="saveManualKm()">ثبت مسافت دستی</button>
-</div>
-</div>
+  <div class="card">
+    <h3>شروع و مدیریت شیفت</h3>
 
-<div class="card">
-<h3>پایان کار روزانه</h3>
-<div class="grid">
-<div><label>درآمد موتور (تومان)</label><input id="incomeMotor" type="number" min="0"></div>
-<div><label>درآمد ماشین (تومان)</label><input id="incomeCar" type="number" min="0"></div>
-<div><label>هزینه‌های موتور (تومان)</label><input id="costMotor" type="number" min="0"></div>
-<div><label>هزینه‌های ماشین (تومان)</label><input id="costCar" type="number" min="0"></div>
-</div>
-<button class="wide" onclick="closeDay()">پایان کار روزانه و محاسبه</button>
-<div id="dayResult" class="muted"></div>
-</div>
-<div class="card">
-<h3>شیفت‌های امروز</h3>
-<div id="todayShifts"></div>
-</div>
+    <div id="activeInfo" class="okbox hidden"></div>
+
+    <div id="startForm">
+      <label>نوع وسیله</label>
+      <div class="choice">
+        <button type="button" id="motorChoice" onclick="chooseType('motor')">🛵 موتور</button>
+        <button type="button" id="carChoice" onclick="chooseType('car')">🚗 ماشین</button>
+      </div>
+
+      <div id="activityWrap" class="hidden">
+        <label>نوع فعالیت</label>
+        <select id="shiftActivity"></select>
+      </div>
+
+      <div id="vehicleWrap" class="hidden">
+        <label>انتخاب وسیله</label>
+        <select id="shiftVehicle"></select>
+      </div>
+
+      <button id="startBtn" class="wide" onclick="startShift()" disabled>
+        شروع شیفت
+      </button>
+    </div>
+
+    <div id="runningBox" class="hidden">
+      <div class="grid">
+        <div class="stat">وسیله<strong id="runningVehicle">—</strong></div>
+        <div class="stat">شروع<strong id="runningStart">—</strong></div>
+        <div class="stat">مدت کار<strong id="runningDuration">—</strong></div>
+        <div class="stat">مسافت<strong id="kmNow">۰ کیلومتر</strong></div>
+      </div>
+
+      <p id="gpsMsg" class="muted">
+        برای ثبت خودکار مسافت، GPS را فعال کن.
+      </p>
+
+      <div class="actions">
+        <button id="gpsBtn" onclick="startGps()">📍 فعال‌کردن GPS</button>
+        <button class="danger" onclick="endShift()">پایان شیفت</button>
+      </div>
+
+      <label>ثبت دستی مسافت (کیلومتر)</label>
+      <input id="manualKm" type="number" min="0" step="0.1" placeholder="مثلاً ۲۵">
+      <button class="secondary wide" onclick="saveManualKm()">ثبت مسافت دستی</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>ثبت درآمد و هزینه روزانه</h3>
+
+    <label>درآمد موتور (تومان)</label>
+    <input id="incomeMotor" type="number" min="0">
+
+    <label>درآمد ماشین (تومان)</label>
+    <input id="incomeCar" type="number" min="0">
+
+    <label>هزینه موتور (تومان)</label>
+    <input id="costMotor" type="number" min="0">
+
+    <label>هزینه ماشین (تومان)</label>
+    <input id="costCar" type="number" min="0">
+
+    <button class="wide success" onclick="closeDay()">
+      پایان کار روزانه و محاسبه سود
+    </button>
+
+    <div id="dayResult" class="muted"></div>
+  </div>
+
+  <div class="card">
+    <h3>شیفت‌های امروز</h3>
+    <div id="todayShifts">هنوز شیفتی ثبت نشده است.</div>
+  </div>
 </section>
 
+<!-- راننده‌ها -->
 <section id="profile" class="page">
-<div class="card">
-<h3>ثبت راننده</h3>
-<input id="driverEditId" type="hidden">
-<label>نام و نام خانوادگی</label>
-<input id="name" placeholder="نام راننده">
-<label>شماره موبایل</label>
-<input id="phone" inputmode="tel" placeholder="شماره موبایل">
-<label>نوع فعالیت</label>
-<select id="activity">
-<option>اسنپ</option>
-<option>تپسی</option>
-<option>تاکسی شهری</option>
-<option>اسنپ و تپسی</option>
-<option>همه موارد</option>
-<option>پیک موتوری</option>
-</select>
-<hr>
-<h3>وسایل راننده</h3>
-<div class="checkrow">
-<label><input type="checkbox" id="hasMotor" onchange="updateDriverVehicleOptions()"> 🛵 راننده موتور دارد</label>
-</div>
-<select id="motorVehicleId" disabled>
-<option value="">انتخاب مدل موتور</option>
-</select>
-<div class="checkrow">
-<label><input type="checkbox" id="hasCar" onchange="updateDriverVehicleOptions()"> 🚗 راننده ماشین دارد</label>
-</div>
-<select id="carVehicleId" disabled>
-<option value="">انتخاب مدل ماشین</option>
-</select>
-<p class="muted">اگر مدل وسیله در فهرست نیست، ابتدا از قسمت موتور و ماشین آن را اضافه کن.</p>
-<div class="actions">
-<button onclick="saveDriver()">ذخیره راننده</button>
-<button class="secondary" onclick="clearDriverForm()">پاک‌کردن فرم</button>
-</div>
-<div id="profileMsg" class="muted"></div>
-</div>
-<div class="card">
-<h3>فهرست راننده‌ها و وضعیت اشتراک</h3>
-<div id="driversList"></div>
-</div>
+  <div class="card">
+    <h3>مشخصات راننده</h3>
+
+    <input id="driverEditId" type="hidden">
+
+    <label>نام و نام خانوادگی</label>
+    <input id="name" placeholder="نام راننده">
+
+    <label>شماره موبایل</label>
+    <input id="phone" type="tel" inputmode="tel" placeholder="شماره موبایل">
+
+    <label>نوع فعالیت</label>
+    <select id="activity">
+      <option>اسنپ</option>
+      <option>تپسی</option>
+      <option>تاکسی شهری</option>
+      <option>اسنپ و تپسی</option>
+      <option>همه موارد</option>
+      <option>پیک موتوری</option>
+    </select>
+
+    <hr>
+    <h3>وسایل راننده</h3>
+
+    <div class="checkrow">
+      <label>
+        <input id="hasMotor" type="checkbox" onchange="updateDriverVehicleOptions()">
+        🛵 موتور دارم
+      </label>
+    </div>
+
+    <label>مدل موتور</label>
+    <select id="motorVehicleId" disabled>
+      <option value="">انتخاب موتور</option>
+    </select>
+
+    <div class="checkrow">
+      <label>
+        <input id="hasCar" type="checkbox" onchange="updateDriverVehicleOptions()">
+        🚗 ماشین دارم
+      </label>
+    </div>
+
+    <label>مدل ماشین</label>
+    <select id="carVehicleId" disabled>
+      <option value="">انتخاب ماشین</option>
+    </select>
+
+    <div class="actions">
+      <button onclick="saveDriver()">ذخیره راننده</button>
+      <button class="secondary" onclick="clearDriverForm()">فرم جدید</button>
+    </div>
+
+    <div id="profileMsg" class="muted"></div>
+  </div>
+
+  <div class="card">
+    <h3>فهرست راننده‌ها</h3>
+    <div id="driversList"></div>
+  </div>
 </section>
 
+<!-- وسایل نقلیه -->
 <section id="vehicles" class="page">
-<div class="card">
-<h3 id="vehicleFormTitle">افزودن موتور جدید</h3>
-<label>نوع وسیله</label>
-<select id="newVehicleType" onchange="updateNewVehicleDefaults()">
-<option value="motor">موتور</option>
-<option value="car">ماشین</option>
-</select>
-<label>نام یا مدل وسیله</label>
-<input id="newVehicleName" placeholder="مثلاً CG 125 یا پراید ۱۳۱">
-<label>نوع سوخت</label>
-<select id="newVehicleFuel">
-<option>بنزینی</option>
-<option>دوگانه‌سوز (بنزین و گاز)</option>
-<option>گازسوز</option>
-<option>برقی</option>
-<option>سایر</option>
-</select>
-<label>نرخ استهلاک هر کیلومتر (تومان)</label>
-<input id="newVehicleWear" type="number" min="0" value="500">
-<button class="wide" onclick="addVehicle()">ذخیره وسیله</button>
-<div id="vehicleMsg" class="muted"></div>
-</div>
-<div class="card">
-<h3>فهرست وسایل ثبت‌شده</h3>
-<div id="vehiclesList"></div>
-</div>
+  <div class="card">
+    <h3 id="vehicleFormTitle">افزودن وسیله جدید</h3>
+
+    <label>نوع وسیله</label>
+    <select id="newVehicleType" onchange="updateNewVehicleDefaults()">
+      <option value="motor">موتور</option>
+      <option value="car">ماشین</option>
+    </select>
+
+    <label>نام یا مدل وسیله</label>
+    <input id="newVehicleName" placeholder="مثلاً پراید ۱۳۱">
+
+    <label>نوع سوخت</label>
+    <select id="newVehicleFuel">
+      <option>بنزینی</option>
+      <option>دوگانه‌سوز (بنزین و گاز)</option>
+      <option>گازسوز</option>
+      <option>برقی</option>
+      <option>سایر</option>
+    </select>
+
+    <label>استهلاک هر کیلومتر (تومان)</label>
+    <input id="newVehicleWear" type="number" min="0" value="1000">
+
+    <button class="wide" onclick="addVehicle()">ذخیره وسیله</button>
+    <div id="vehicleMsg" class="muted"></div>
+  </div>
+
+  <div class="card">
+    <h3>وسایل ثبت‌شده</h3>
+    <div id="vehiclesList"></div>
+  </div>
 </section>
 
+<!-- گزارش‌ها -->
 <section id="records" class="page">
-<div class="card">
-<h3>گزارش‌های روزانه</h3>
-<div id="reportList"></div>
-</div>
-<div class="card">
-<h3>تمام شیفت‌ها</h3>
-<div id="allShifts"></div>
-</div>
+  <div class="card">
+    <h3>گزارش‌های روزانه</h3>
+    <div id="reportList"></div>
+  </div>
+
+  <div class="card">
+    <h3>تمام شیفت‌ها</h3>
+    <div id="allShifts"></div>
+  </div>
 </section>
 
+<!-- مدیریت -->
 <section id="admin" class="page">
-<div class="card">
-<h3>قیمت‌گذاری اشتراک</h3>
-<div class="grid">
-<div><label>یک‌ماهه (تومان)</label><input id="priceMonth" type="number" min="0"></div>
-<div><label>دوماهه (تومان)</label><input id="priceTwoMonths" type="number" min="0"></div>
-<div><label>سه‌ماهه (تومان)</label><input id="priceThreeMonths" type="number" min="0"></div>
-<div><label>یک‌ساله (تومان)</label><input id="priceYear" type="number" min="0"></div>
-</div>
-<hr>
-<h3>دوره آزمایشی رایگان</h3>
-<label>تعداد روزهای رایگان برای راننده جدید</label>
-<input id="trialDays" type="number" min="0" max="365">
-<button class="wide" onclick="saveAdminSettings()">ذخیره قیمت‌ها و تنظیمات</button>
-<div id="settingsMsg" class="muted"></div>
-</div>
-<div class="card">
-<h3>قانون تخفیف معرفی دوستان</h3>
-<label>تعداد ثبت‌نام معتبر لازم</label>
-<input id="referralThreshold" type="number" min="1">
-<label>درصد تخفیف</label>
-<input id="referralPercent" type="number" min="0" max="100">
-<button class="wide" onclick="saveReferralSettings()">ذخیره قانون تخفیف</button>
-</div>
-<div class="card">
-<h3>مدیریت اشتراک راننده‌ها</h3>
-<div id="subscriptionsList"></div>
-</div>
-<div class="card">
-<h3>پیش‌نمایش قیمت اشتراک</h3>
-<label>انتخاب دوره</label>
-<select id="plan"></select>
-<button class="wide" onclick="subDemo()">نمایش قیمت</button>
-<div id="subMsg" class="muted"></div>
-</div>
+  <div class="card">
+    <h3>قیمت اشتراک</h3>
+
+    <label>یک‌ماهه (تومان)</label>
+    <input id="priceMonth" type="number" min="0">
+
+    <label>دوماهه (تومان)</label>
+    <input id="priceTwoMonths" type="number" min="0">
+
+    <label>سه‌ماهه (تومان)</label>
+    <input id="priceThreeMonths" type="number" min="0">
+
+    <label>یک‌ساله (تومان)</label>
+    <input id="priceYear" type="number" min="0">
+
+    <label>تعداد روز آزمایشی رایگان</label>
+    <input id="trialDays" type="number" min="0">
+
+    <button class="wide" onclick="saveAdminSettings()">ذخیره تنظیمات</button>
+    <div id="settingsMsg" class="muted"></div>
+  </div>
+
+  <div class="card">
+    <h3>قانون تخفیف معرفی دوستان</h3>
+
+    <label>تعداد خرید اشتراک معتبر</label>
+    <input id="referralThreshold" type="number" min="1">
+
+    <label>درصد تخفیف</label>
+    <input id="referralPercent" type="number" min="0" max="100">
+
+    <button class="wide" onclick="saveReferralSettings()">ذخیره قانون تخفیف</button>
+  </div>
+
+  <div class="card">
+    <h3>مدیریت اشتراک راننده‌ها</h3>
+    <div id="subscriptionsList"></div>
+  </div>
+
+  <div class="card">
+    <h3>پیش‌نمایش قیمت اشتراک</h3>
+    <label>انتخاب دوره</label>
+    <select id="plan"></select>
+    <button class="wide" onclick="subDemo()">نمایش قیمت</button>
+    <div id="subMsg" class="muted"></div>
+  </div>
 </section>
+
 </main>
+
+<script src="app.js" defer></script>
 </body>
-</html>
+  </html>
+  
