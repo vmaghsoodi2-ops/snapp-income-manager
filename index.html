@@ -2,598 +2,362 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#123b63">
-<title>حساب و کتاب راننده</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif}
-header{background:#123b63;color:white;text-align:center;padding:20px}
-nav{display:flex;overflow-x:auto;gap:6px;padding:9px;background:white;position:sticky;top:0;z-index:5}
-button{border:0;border-radius:9px;padding:12px;background:#1769aa;color:white;font-family:inherit;cursor:pointer}
-nav button{white-space:nowrap;background:#e7eef5;color:#123b63}
-nav button.active{background:#1769aa;color:white}
-main{max-width:900px;margin:auto;padding:12px}
-.page{display:none}.page.active{display:block}
-.card{background:white;padding:16px;border-radius:13px;margin-bottom:13px;box-shadow:0 2px 8px #0001}
-h3{color:#123b63;margin-top:0}
-label{display:block;margin:12px 0 5px;font-size:13px}
-input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-bottom:8px;background:white}
-input[type=checkbox]{width:auto}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.stat{background:#eaf3fb;padding:13px;border-radius:9px;font-size:13px}
-.stat strong{display:block;margin-top:8px;font-size:17px}
-.wide{width:100%;margin-top:8px}
-.secondary{background:#64748b}
-.success{background:#15803d}
-.danger{background:#b91c1c}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
-.actions button{flex:1}
-.item{padding:12px 0;border-bottom:1px solid #e2e8f0;line-height:2}
-.item-actions{display:flex;gap:6px;flex-wrap:wrap}
-.item-actions button{font-size:12px;padding:8px}
-.choice{display:flex;gap:8px}
-.choice button{flex:1}
-.selected{background:#0f4c81;outline:2px solid #93c5fd}
-.hidden{display:none!important}
-.muted{color:#64748b;font-size:12px;line-height:2}
-.notice{background:#fff7ed;padding:12px;border-radius:9px;color:#9a3412;font-size:12px;line-height:2}
-.okbox{background:#ecfdf5;padding:12px;border-radius:9px}
-@media(max-width:520px){.grid{grid-template-columns:1fr}nav button{font-size:12px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123b63">
+  <title>حساب و کتاب راننده</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
 
 <header>
-<h2>🚕 حساب و کتاب راننده</h2>
-مدیریت درآمد، هزینه، راننده و مسافت
+  <h1>🚕 حساب و کتاب راننده</h1>
+  <p>مدیریت درآمد، هزینه، خودرو و شیفت کاری</p>
 </header>
 
-<nav>
-<button class="active" onclick="page('home',this)">🏠 خانه</button>
-<button onclick="page('shift',this)">⏱ شیفت کاری</button>
-<button onclick="page('drivers',this)">👤 راننده‌ها</button>
-<button onclick="page('vehicles',this)">🚗 خودروها</button>
-<button onclick="page('reports',this)">📊 گزارش‌ها</button>
-<button onclick="page('admin',this)">⚙ مدیریت</button>
+<nav class="navigation">
+  <button class="active" onclick="page('home',this)">🏠 خانه</button>
+  <button onclick="page('shift',this)">⏱ شیفت کاری</button>
+  <button onclick="page('drivers',this)">👤 راننده‌ها</button>
+  <button onclick="page('vehicles',this)">🚗 وسایل نقلیه</button>
+  <button onclick="page('reports',this)">📊 گزارش‌ها</button>
+  <button onclick="page('admin',this)">⚙ مدیریت</button>
 </nav>
 
 <main>
 
-<section id="home" class="page active">
-<div class="card">
-<h3>خلاصه حساب و کتاب</h3>
-<div class="grid">
-<div class="stat">درآمد کل<strong id="incomeTotal">۰</strong></div>
-<div class="stat">هزینه کل<strong id="costTotal">۰</strong></div>
-<div class="stat">سود خالص<strong id="profitTotal">۰</strong></div>
-<div class="stat">مسافت کل<strong id="kmTotal">۰</strong></div>
-</div>
-</div>
-<div class="card">
-<h3>وضعیت امروز</h3>
-<div id="todayInfo"></div>
-</div>
-<div class="notice">
-اطلاعات این نسخه روی حافظه همین مرورگر ذخیره می‌شود. برای جلوگیری از ازدست‌رفتن اطلاعات، پشتیبان بگیر.
-</div>
-</section>
+  <!-- خانه -->
+  <section id="home" class="page active">
+    <div class="card">
+      <h2>خلاصه حساب و کتاب</h2>
+      <div class="grid">
+        <div class="stat">
+          درآمد کل
+          <strong id="incomeTotal">۰ تومان</strong>
+        </div>
+        <div class="stat">
+          هزینه کل
+          <strong id="costTotal">۰ تومان</strong>
+        </div>
+        <div class="stat">
+          سود خالص
+          <strong id="profitTotal">۰ تومان</strong>
+        </div>
+        <div class="stat">
+          مسافت کل
+          <strong id="kmTotal">۰ کیلومتر</strong>
+        </div>
+      </div>
+    </div>
 
-<section id="shift" class="page">
-<div class="card">
-<h3>شروع شیفت کاری</h3>
-<div id="startForm">
-<label>نوع وسیله</label>
-<div class="choice">
-<button id="carChoice" onclick="chooseType('car')">🚗 ماشین</button>
-<button id="motorChoice" onclick="chooseType('motor')">🛵 موتور</button>
-</div>
-<label>نوع فعالیت</label>
-<select id="shiftActivity">
-<option>اسنپ</option><option>تپسی</option>
-<option>تاکسی شهری</option><option>فعالیت شخصی</option>
-<option>پیک موتوری</option>
-</select>
-<label>انتخاب وسیله</label>
-<select id="shiftVehicle"></select>
-<button class="wide" onclick="startShift()">شروع شیفت</button>
-</div>
+    <div class="card">
+      <h2>وضعیت امروز</h2>
+      <div id="todayInfo">هنوز اطلاعاتی ثبت نشده است.</div>
+    </div>
 
-<div id="runningBox" class="hidden">
-<div class="okbox">
-شیفت در حال اجراست
-<div id="runningInfo"></div>
-</div>
-<div class="grid">
-<div class="stat">مسافت<strong id="kmNow">۰</strong></div>
-<div class="stat">مدت کار<strong id="duration">۰</strong></div>
-</div>
-<p id="gpsMsg" class="muted">برای محاسبه مسافت GPS را فعال کن.</p>
-<button class="wide" onclick="startGps()">📍 فعال‌کردن GPS</button>
-<label>ثبت دستی مسافت (کیلومتر)</label>
-<input id="manualKm" type="number" min="0" step=".1">
-<button class="secondary wide" onclick="manualDistance()">ثبت مسافت</button>
-<button class="danger wide" onclick="endShift()">پایان شیفت</button>
-</div>
-</div>
+    <div class="card">
+      <h2>آخرین شیفت</h2>
+      <div id="lastShift">هنوز شیفتی ثبت نشده است.</div>
+    </div>
 
-<div class="card">
-<h3>ثبت درآمد و هزینه روزانه</h3>
-<label>درآمد (تومان)</label>
-<input id="dailyIncome" type="number" min="0">
-<label>هزینه سوخت و سایر هزینه‌ها (تومان)</label>
-<input id="dailyCost" type="number" min="0">
-<label>توضیحات</label>
-<input id="dailyNote" placeholder="مثلاً بنزین، تعمیرات و ...">
-<button class="success wide" onclick="saveDaily()">ذخیره حساب امروز</button>
-<div id="dailyResult"></div>
-</div>
+    <div class="notice">
+      اطلاعات این نسخه فعلاً روی همین گوشی و مرورگر ذخیره می‌شود.
+      برای جلوگیری از ازدست‌رفتن اطلاعات، مرتب پشتیبان بگیر.
+    </div>
+  </section>
 
-<div class="card">
-<h3>شیفت‌های ثبت‌شده</h3>
-<div id="shiftList"></div>
-</div>
-</section>
+  <!-- شیفت کاری -->
+  <section id="shift" class="page">
+    <div class="card">
+      <h2>ثبت شیفت کاری</h2>
 
-<section id="drivers" class="page">
-<div class="card">
-<h3>ثبت مشخصات راننده</h3>
-<input id="editDriverId" type="hidden">
-<label>نام و نام خانوادگی</label>
-<input id="driverName" placeholder="نام راننده">
-<label>شماره موبایل</label>
-<input id="driverPhone" type="tel" placeholder="شماره موبایل">
-<label>نوع فعالیت</label>
-<select id="driverActivity">
-<option>اسنپ</option><option>تپسی</option>
-<option>تاکسی شهری</option><option>اسنپ و تپسی</option>
-<option>همه موارد</option><option>پیک موتوری</option>
-</select>
-<label>ماشین</label>
-<select id="driverCar"><option value="">بدون ماشین</option></select>
-<label>موتور</label>
-<select id="driverMotor"><option value="">بدون موتور</option></select>
-<div class="actions">
-<button onclick="saveDriver()">ذخیره راننده</button>
-<button class="secondary" onclick="clearDriver()">فرم جدید</button>
-</div>
-<div id="driverMessage" class="muted"></div>
-</div>
+      <div id="startForm">
+        <label for="shiftType">نوع وسیله</label>
+        <select id="shiftType" onchange="updateShiftVehicles()">
+          <option value="car">🚗 ماشین</option>
+          <option value="motor">🛵 موتور</option>
+        </select>
 
-<div class="card">
-<h3>🔎 جست‌وجوی راننده</h3>
-<input id="driverSearch" type="search" oninput="renderDrivers()" placeholder="نام، موبایل، ماشین، موتور یا فعالیت...">
-<div id="driversList"></div>
-</div>
-</section>
+        <label for="shiftVehicle">انتخاب وسیله</label>
+        <select id="shiftVehicle">
+          <option value="">ابتدا وسیله ثبت کن</option>
+        </select>
 
-<section id="vehicles" class="page">
-<div class="card">
-<h3>افزودن ماشین یا موتور</h3>
-<label>نوع وسیله</label>
-<select id="vehicleType">
-<option value="car">ماشین</option>
-<option value="motor">موتور</option>
-</select>
-<label>مدل وسیله</label>
-<input id="vehicleName" placeholder="مثلاً پراید ۱۳۱">
-<label>نوع سوخت</label>
-<select id="vehicleFuel">
-<option>بنزینی</option>
-<option>دوگانه‌سوز</option>
-<option>گازسوز</option>
-<option>برقی</option>
-</select>
-<label>استهلاک هر کیلومتر (تومان)</label>
-<input id="vehicleWear" type="number" value="1000">
-<button class="wide" onclick="addVehicle()">ذخیره وسیله</button>
-</div>
-<div class="card">
-<h3>فهرست وسایل</h3>
-<div id="vehicleList"></div>
-</div>
-</section>
+        <label for="shiftActivity">نوع فعالیت</label>
+        <select id="shiftActivity">
+          <option value="اسنپ">اسنپ</option>
+          <option value="تپسی">تپسی</option>
+          <option value="تاکسی شهری">تاکسی شهری</option>
+          <option value="اسنپ و تپسی">اسنپ و تپسی</option>
+          <option value="پیک موتوری">پیک موتوری</option>
+          <option value="فعالیت شخصی">فعالیت شخصی</option>
+        </select>
 
-<section id="reports" class="page">
-<div class="card">
-<h3>گزارش درآمد و هزینه</h3>
-<div id="reportList"></div>
-</div>
-<div class="card">
-<h3>گزارش شیفت‌ها</h3>
-<div id="allShifts"></div>
-</div>
-</section>
+        <button class="wide success" onclick="startShift()">
+          ▶ شروع شیفت
+        </button>
+      </div>
 
-<section id="admin" class="page">
-<div class="card">
-<h3>تنظیمات اشتراک</h3>
-<label>قیمت یک ماه</label>
-<input id="priceMonth" type="number" value="30000">
-<label>قیمت دو ماه</label>
-<input id="priceTwo" type="number" value="60000">
-<label>قیمت سه ماه</label>
-<input id="priceThree" type="number" value="90000">
-<label>قیمت یک سال</label>
-<input id="priceYear" type="number" value="360000">
-<label>روز آزمایشی</label>
-<input id="trialDays" type="number" value="3">
-<button class="wide" onclick="saveSettings()">ذخیره تنظیمات</button>
-</div>
-<div class="card">
-<h3>قانون معرفی دوستان</h3>
-<label>تعداد خرید اشتراک لازم</label>
-<input id="refCount" type="number" value="10">
-<label>درصد تخفیف</label>
-<input id="refPercent" type="number" value="10">
-<button class="wide" onclick="saveSettings()">ذخیره قانون</button>
-</div>
-<div class="card">
-<h3>پشتیبان اطلاعات</h3>
-<button class="success wide" onclick="backup()">دانلود پشتیبان</button>
-<label>بازیابی پشتیبان</label>
-<input type="file" id="backupFile" accept=".json">
-<button class="secondary wide" onclick="restoreBackup()">بازیابی اطلاعات</button>
-</div>
-</section>
+      <div id="runningBox" class="hidden">
+        <div class="okbox">
+          <h3>شیفت در حال اجراست</h3>
+          <div id="runningInfo"></div>
+        </div>
+
+        <div class="grid">
+          <div class="stat">
+            مسافت طی‌شده
+            <strong id="kmNow">۰ کیلومتر</strong>
+          </div>
+          <div class="stat">
+            مدت شیفت
+            <strong id="duration">۰ دقیقه</strong>
+          </div>
+        </div>
+
+        <p id="gpsMsg" class="muted">
+          برای ثبت مسافت، GPS گوشی را فعال کن.
+        </p>
+
+        <button id="gpsBtn" class="wide" onclick="startGps()">
+          📍 فعال‌کردن GPS
+        </button>
+
+        <label for="manualKm">ثبت یا اصلاح دستی مسافت (کیلومتر)</label>
+        <input id="manualKm" type="number" min="0" step="0.1"
+               placeholder="مثلاً ۲۵">
+
+        <button class="wide secondary" onclick="manualDistance()">
+          ثبت مسافت دستی
+        </button>
+
+        <button class="wide danger" onclick="endShift()">
+          ■ پایان شیفت
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ثبت درآمد و هزینه</h2>
+
+      <label for="dailyIncome">درآمد (تومان)</label>
+      <input id="dailyIncome" type="number" min="0"
+             placeholder="مبلغ درآمد">
+
+      <label for="dailyFuel">هزینه سوخت (تومان)</label>
+      <input id="dailyFuel" type="number" min="0"
+             placeholder="مبلغ سوخت">
+
+      <label for="dailyOtherCost">سایر هزینه‌ها (تومان)</label>
+      <input id="dailyOtherCost" type="number" min="0"
+             placeholder="تعمیرات، کارواش و ...">
+
+      <label for="dailyNote">توضیحات</label>
+      <input id="dailyNote" type="text"
+             placeholder="توضیحات دلخواه">
+
+      <button class="wide success" onclick="saveDaily()">
+        ذخیره حساب امروز
+      </button>
+
+      <div id="dailyResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>شیفت‌های ثبت‌شده</h2>
+      <div id="shiftList">هنوز شیفتی ثبت نشده است.</div>
+    </div>
+  </section>
+
+  <!-- راننده‌ها -->
+  <section id="drivers" class="page">
+    <div class="card">
+      <h2>ثبت مشخصات راننده</h2>
+
+      <input id="editDriverId" type="hidden">
+
+      <label for="driverName">نام و نام خانوادگی</label>
+      <input id="driverName" type="text"
+             placeholder="نام راننده">
+
+      <label for="driverPhone">شماره موبایل</label>
+      <input id="driverPhone" type="tel"
+             placeholder="شماره موبایل">
+
+      <label for="driverActivity">نوع فعالیت</label>
+      <select id="driverActivity">
+        <option>اسنپ</option>
+        <option>تپسی</option>
+        <option>تاکسی شهری</option>
+        <option>اسنپ و تپسی</option>
+        <option>همه موارد</option>
+        <option>پیک موتوری</option>
+      </select>
+
+      <label for="driverCar">ماشین</label>
+      <select id="driverCar">
+        <option value="">بدون ماشین</option>
+      </select>
+
+      <label for="driverMotor">موتور</label>
+      <select id="driverMotor">
+        <option value="">بدون موتور</option>
+      </select>
+
+      <div class="actions">
+        <button onclick="saveDriver()">ذخیره راننده</button>
+        <button class="secondary" onclick="clearDriver()">فرم جدید</button>
+      </div>
+
+      <p id="driverMessage" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h2>فهرست راننده‌ها</h2>
+      <input id="driverSearch" type="search"
+             oninput="renderDrivers()"
+             placeholder="جست‌وجوی نام یا شماره موبایل">
+      <div id="driversList"></div>
+    </div>
+  </section>
+
+  <!-- وسایل نقلیه -->
+  <section id="vehicles" class="page">
+    <div class="card">
+      <h2>افزودن ماشین یا موتور</h2>
+
+      <label for="vehicleType">نوع وسیله</label>
+      <select id="vehicleType" onchange="updateFuelOptions()">
+        <option value="car">🚗 ماشین</option>
+        <option value="motor">🛵 موتور</option>
+      </select>
+
+      <label for="vehicleName">نام یا مدل وسیله</label>
+      <input id="vehicleName" type="text"
+             placeholder="مثلاً پراید ۱۳۱ مدل ۱۳۹۲">
+
+      <label for="vehicleFuel">نوع سوخت</label>
+      <select id="vehicleFuel">
+        <option value="بنزینی">بنزینی</option>
+        <option value="دوگانه‌سوز">دوگانه‌سوز</option>
+        <option value="گازسوز">گازسوز</option>
+        <option value="برقی">برقی</option>
+      </select>
+
+      <label for="vehicleValue">قیمت روز وسیله (تومان)</label>
+      <input id="vehicleValue" type="number" min="0"
+             placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
+
+      <label for="vehicleWear">استهلاک هر کیلومتر (تومان)</label>
+      <input id="vehicleWear" type="number" min="0"
+             placeholder="مثلاً ۱۰۰۰">
+
+      <label for="vehicleConsumption">مصرف سوخت در ۱۰۰ کیلومتر</label>
+      <input id="vehicleConsumption" type="number" min="0" step="0.1"
+             placeholder="مثلاً ۸">
+
+      <button class="wide success" onclick="addVehicle()">
+        ذخیره وسیله
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>وسایل ثبت‌شده</h2>
+      <div id="vehicleList"></div>
+    </div>
+  </section>
+
+  <!-- گزارش‌ها -->
+  <section id="reports" class="page">
+    <div class="card">
+      <h2>گزارش درآمد و هزینه</h2>
+
+      <label for="reportPeriod">بازه گزارش</label>
+      <select id="reportPeriod" onchange="renderReports()">
+        <option value="today">امروز</option>
+        <option value="week">۷ روز گذشته</option>
+        <option value="month">این ماه</option>
+        <option value="all">همه اطلاعات</option>
+      </select>
+
+      <div id="reportSummary"></div>
+      <div id="reportList"></div>
+    </div>
+
+    <div class="card">
+      <h2>گزارش شیفت‌ها</h2>
+      <div id="allShifts"></div>
+    </div>
+  </section>
+
+  <!-- مدیریت -->
+  <section id="admin" class="page">
+    <div class="card">
+      <h2>تنظیمات اشتراک</h2>
+
+      <label for="priceMonth">قیمت یک ماه (تومان)</label>
+      <input id="priceMonth" type="number" min="0" value="30000">
+
+      <label for="priceTwo">قیمت دو ماه (تومان)</label>
+      <input id="priceTwo" type="number" min="0" value="60000">
+
+      <label for="priceThree">قیمت سه ماه (تومان)</label>
+      <input id="priceThree" type="number" min="0" value="90000">
+
+      <label for="priceYear">قیمت یک سال (تومان)</label>
+      <input id="priceYear" type="number" min="0" value="360000">
+
+      <label for="trialDays">مدت آزمایشی (روز)</label>
+      <input id="trialDays" type="number" min="0" value="3">
+
+      <button class="wide" onclick="saveSettings()">
+        ذخیره تنظیمات اشتراک
+      </button>
+
+      <p id="settingsMsg" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h2>قانون معرفی دوستان</h2>
+
+      <label for="refCount">تعداد خرید اشتراک لازم</label>
+      <input id="refCount" type="number" min="1" value="10">
+
+      <label for="refPercent">درصد تخفیف</label>
+      <input id="refPercent" type="number" min="0" max="100" value="10">
+
+      <button class="wide" onclick="saveSettings()">
+        ذخیره قانون تخفیف
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>مدیریت اشتراک راننده‌ها</h2>
+      <div id="subscriptionsList"></div>
+    </div>
+
+    <div class="card">
+      <h2>پشتیبان اطلاعات</h2>
+
+      <button class="wide success" onclick="backup()">
+        دانلود فایل پشتیبان
+      </button>
+
+      <label for="backupFile">انتخاب فایل پشتیبان</label>
+      <input id="backupFile" type="file" accept=".json">
+
+      <button class="wide secondary" onclick="restoreBackup()">
+        بازیابی اطلاعات
+      </button>
+    </div>
+  </section>
 
 </main>
 
-<script>
-'use strict';
+<footer>
+  <p>حساب و کتاب راننده | نسخه آزمایشی</p>
+</footer>
 
-const $=id=>document.getElementById(id);
-const KEY='driverLedgerV2';
-const defaults={
-drivers:[],vehicles:[],shifts:[],dailyClosures:[],
-activeShift:null,
-settings:{
-prices:{month:30000,twoMonths:60000,threeMonths:90000,year:360000},
-trialDays:3,referralThreshold:10,referralPercent:10
-}
-};
-
-function load(){
-try{
-let x=JSON.parse(localStorage.getItem(KEY));
-if(x&&typeof x==='object'){
-return {...defaults,...x,
-drivers:Array.isArray(x.drivers)?x.drivers:[],
-vehicles:Array.isArray(x.vehicles)?x.vehicles:[],
-shifts:Array.isArray(x.shifts)?x.shifts:[],
-dailyClosures:Array.isArray(x.dailyClosures)?x.dailyClosures:[],
-settings:{...defaults.settings,...(x.settings||{}),
-prices:{...defaults.settings.prices,...(x.settings?.prices||{})}}
-};
-}
-}catch(e){console.error(e)}
-return JSON.parse(JSON.stringify(defaults));
-}
-
-let db=load();
-let active=db.activeShift||null;
-let selectedType='';
-let gpsWatch=null;
-let points=active?.points||[];
-let gpsKm=Number(active?.km)||0;
-
-function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function number(n){return Math.round(Number(n)||0).toLocaleString('fa-IR')}
-function today(){return new Date().toISOString().slice(0,10)}
-function date(v){return v?new Date(v).toLocaleString('fa-IR-u-ca-persian'):'—'}
-function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function norm(s){return String(s||'').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))}
-function save(){
-db.activeShift=active;
-try{localStorage.setItem(KEY,JSON.stringify(db));render()}
-catch(e){alert('فضای ذخیره گوشی کافی نیست.')}
-}
-
-function page(name,btn){
-document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
-document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
-$(name).classList.add('active');
-if(btn)btn.classList.add('active');
-render();
-}
-
-function addVehicle(){
-let type=$('vehicleType').value;
-let name=$('vehicleName').value.trim();
-let fuel=$('vehicleFuel').value;
-let wear=Number($('vehicleWear').value);
-if(!name)return alert('مدل وسیله را وارد کن.');
-if(wear<0||!Number.isFinite(wear))return alert('استهلاک معتبر نیست.');
-db.vehicles.push({id:id(),type,name,fuel,wear});
-$('vehicleName').value='';
-save();
-}
-
-function vehicleOptions(){
-let cars=db.vehicles.filter(v=>v.type==='car');
-let motors=db.vehicles.filter(v=>v.type==='motor');
-$('driverCar').innerHTML='<option value="">بدون ماشین</option>'+cars.map(v=>`<option value="${v.id}">${safe(v.name)}</option>`).join('');
-$('driverMotor').innerHTML='<option value="">بدون موتور</option>'+motors.map(v=>`<option value="${v.id}">${safe(v.name)}</option>`).join('');
-}
-
-function saveDriver(){
-let edit=$('editDriverId').value;
-let name=$('driverName').value.trim();
-let phone=$('driverPhone').value.trim();
-if(!name||!phone)return alert('نام و شماره موبایل را وارد کن.');
-if(db.drivers.some(d=>d.phone===phone&&d.id!==edit))return alert('این شماره قبلاً ثبت شده است.');
-let vehicles=[];
-let c=db.vehicles.find(v=>v.id===$('driverCar').value);
-let m=db.vehicles.find(v=>v.id===$('driverMotor').value);
-if(c)vehicles.push({type:'car',vehicleId:c.id,vehicleName:c.name});
-if(m)vehicles.push({type:'motor',vehicleId:m.id,vehicleName:m.name});
-let data={name,phone,activity:$('driverActivity').value,vehicles};
-if(edit){
-let old=db.drivers.find(d=>d.id===edit);
-if(old)Object.assign(old,data);
-}else{
-let now=new Date().toISOString();
-db.drivers.push({id:id(),...data,createdAt:now,
-subscription:{free:false,trialStart:now,trialDays:db.settings.trialDays,paidUntil:null}});
-}
-clearDriver();
-save();
-$('driverMessage').textContent='راننده ذخیره شد.';
-}
-
-function clearDriver(){
-$('editDriverId').value='';
-$('driverName').value='';
-$('driverPhone').value='';
-$('driverCar').value='';
-$('driverMotor').value='';
-}
-
-function editDriver(key){
-let d=db.drivers.find(x=>x.id===key);
-if(!d)return;
-$('editDriverId').value=d.id;
-$('driverName').value=d.name;
-$('driverPhone').value=d.phone;
-$('driverActivity').value=d.activity;
-$('driverCar').value=(d.vehicles||[]).find(v=>v.type==='car')?.vehicleId||'';
-$('driverMotor').value=(d.vehicles||[]).find(v=>v.type==='motor')?.vehicleId||'';
-page('drivers',document.querySelectorAll('nav button')[2]);
-}
-
-function deleteDriver(key){
-if(!confirm('راننده حذف شود؟'))return;
-db.drivers=db.drivers.filter(d=>d.id!==key);
-save();
-}
-
-function renderDrivers(){
-let q=norm($('driverSearch')?.value||'').trim();
-let list=db.drivers.filter(d=>{
-let vehicles=(d.vehicles||[]).map(v=>v.vehicleName).join(' ');
-return norm([d.name,d.phone,d.activity,vehicles].join(' ')).includes(q);
-});
-$('driversList').innerHTML=list.length?list.map(d=>`
-<div class="item">
-<b>${safe(d.name)}</b><br>
-موبایل: ${safe(d.phone)}<br>
-فعالیت: ${safe(d.activity)}<br>
-وسایل: ${(d.vehicles||[]).map(v=>safe(v.vehicleName)).join('، ')||'ثبت نشده'}
-<div class="item-actions">
-<button class="secondary" onclick="editDriver('${d.id}')">ویرایش</button>
-<button class="danger" onclick="deleteDriver('${d.id}')">حذف</button>
-</div></div>`).join(''):'راننده‌ای پیدا نشد.';
-}
-
-function chooseType(type){
-selectedType=type;
-$('carChoice').classList.toggle('selected',type==='car');
-$('motorChoice').classList.toggle('selected',type==='motor');
-let list=db.vehicles.filter(v=>v.type===type);
-$('shiftVehicle').innerHTML=list.map(v=>`<option value="${v.id}">${safe(v.name)}</option>`).join('');
-if(!list.length)alert('ابتدا این نوع وسیله را در بخش خودروها ثبت کن.');
-}
-
-function startShift(){
-if(active)return alert('یک شیفت در حال اجراست.');
-let v=db.vehicles.find(x=>x.id===$('shiftVehicle').value);
-if(!v)return alert('وسیله را انتخاب کن.');
-active={id:id(),day:today(),type:selectedType,vehicleId:v.id,
-vehicleName:v.name,activity:$('shiftActivity').value,
-start:new Date().toISOString(),end:null,km:0,wear:v.wear,points:[]};
-points=[];gpsKm=0;
-save();
-}
-
-function distance(a,b){
-const r=x=>x*Math.PI/180;
-let x=r(b.lat-a.lat),y=r(b.lon-a.lon);
-let z=Math.sin(x/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(y/2)**2;
-return 6371000*2*Math.asin(Math.sqrt(z));
-}
-
-function startGps(){
-if(!active)return alert('اول شیفت را شروع کن.');
-if(!navigator.geolocation)return alert('GPS در مرورگر پشتیبانی نمی‌شود.');
-if(gpsWatch!==null)return;
-$('gpsMsg').textContent='در انتظار GPS...';
-gpsWatch=navigator.geolocation.watchPosition(p=>{
-let n={lat:p.coords.latitude,lon:p.coords.longitude,t:p.timestamp,accuracy:p.coords.accuracy};
-if(n.accuracy>60)return;
-let last=points[points.length-1];
-if(last){
-let meters=distance(last,n),seconds=(n.t-last.t)/1000;
-if(meters>3&&meters<300&&seconds>0)gpsKm+=meters/1000;
-}
-points.push(n);
-active.points=points.slice();
-active.km=gpsKm;
-$('gpsMsg').textContent='GPS فعال است. دقت '+Math.round(n.accuracy)+' متر';
-updateRunning();
-save();
-},e=>{
-$('gpsMsg').textContent='GPS دریافت نشد؛ اجازه مکان گوشی را بررسی کن.';
-},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
-}
-
-function stopGps(){
-if(gpsWatch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(gpsWatch);
-gpsWatch=null;
-}
-
-function manualDistance(){
-if(!active)return alert('شیفت فعالی وجود ندارد.');
-let n=Number($('manualKm').value);
-if(!Number.isFinite(n)||n<0)return alert('مسافت معتبر وارد کن.');
-active.km=n;gpsKm=n;
-updateRunning();save();
-}
-
-function updateRunning(){
-if(!active)return;
-$('kmNow').textContent=(Number(active.km)||0).toFixed(2)+' کیلومتر';
-let mins=Math.floor((Date.now()-new Date(active.start).getTime())/60000);
-$('duration').textContent=Math.floor(mins/60)+' ساعت و '+mins%60+' دقیقه';
-$('runningInfo').textContent=active.vehicleName+' - '+active.activity+' - شروع: '+date(active.start);
-}
-
-function endShift(){
-if(!active||!confirm('شیفت پایان یابد؟'))return;
-stopGps();
-active.end=new Date().toISOString();
-active.points=points.slice();
-db.shifts.unshift(active);
-active=null;points=[];gpsKm=0;
-save();
-}
-
-function saveDaily(){
-let income=Number($('dailyIncome').value)||0;
-let cost=Number($('dailyCost').value)||0;
-let old=db.dailyClosures.find(x=>x.day===today());
-let record={day:today(),income,cost,note:$('dailyNote').value,profit:income-cost};
-if(old)Object.assign(old,record);else db.dailyClosures.unshift(record);
-save();
-$('dailyResult').innerHTML=`<div class="okbox">درآمد: ${number(income)} تومان<br>هزینه: ${number(cost)} تومان<br>سود: ${number(income-cost)} تومان</div>`;
-}
-
-function saveSettings(){
-db.settings.prices={
-month:Number($('priceMonth').value),
-twoMonths:Number($('priceTwo').value),
-threeMonths:Number($('priceThree').value),
-year:Number($('priceYear').value)
-};
-db.settings.trialDays=Number($('trialDays').value);
-db.settings.referralThreshold=Number($('refCount').value);
-db.settings.referralPercent=Number($('refPercent').value);
-save();
-alert('تنظیمات ذخیره شد.');
-}
-
-function backup(){
-let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
-let a=document.createElement('a');
-a.href=URL.createObjectURL(blob);
-a.download='backup-driver.json';
-a.click();
-URL.revokeObjectURL(a.href);
-}
-
-function restoreBackup(){
-let f=$('backupFile').files[0];
-if(!f)return alert('فایل پشتیبان را انتخاب کن.');
-let r=new FileReader();
-r.onload=()=>{
-try{
-let x=JSON.parse(r.result);
-if(!x||typeof x!=='object'||!Array.isArray(x.drivers)||!Array.isArray(x.shifts))throw Error();
-if(!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟'))return;
-db={...defaults,...x};
-active=db.activeShift||null;
-save();
-alert('اطلاعات بازیابی شد.');
-}catch(e){alert('فایل پشتیبان معتبر نیست.')}
-};
-r.readAsText(f);
-}
-
-function render(){
-vehicleOptions();
-renderDrivers();
-let income=db.dailyClosures.reduce((a,x)=>a+(+x.income||0),0);
-let cost=db.dailyClosures.reduce((a,x)=>a+(+x.cost||0),0);
-let km=db.shifts.reduce((a,x)=>a+(+x.km||0),0);
-if(active)km+=Number(active.km)||0;
-$('incomeTotal').textContent=number(income)+' تومان';
-$('costTotal').textContent=number(cost)+' تومان';
-$('profitTotal').textContent=number(income-cost)+' تومان';
-$('kmTotal').textContent=km.toFixed(2)+' کیلومتر';
-
-let todayRecord=db.dailyClosures.find(x=>x.day===today());
-$('todayInfo').textContent=todayRecord?
-'امروز: درآمد '+number(todayRecord.income)+'، هزینه '+number(todayRecord.cost)+'، سود '+number(todayRecord.profit)+' تومان':
-'هنوز حساب امروز ثبت نشده است.';
-
-$('vehicleList').innerHTML=db.vehicles.map(v=>`
-<div class="item">${v.type==='car'?'🚗':'🛵'} ${safe(v.name)} - ${safe(v.fuel)}
-<div class="item-actions"><button class="danger" onclick="deleteVehicle('${v.id}')">حذف</button></div></div>`).join('')||'وسیله‌ای ثبت نشده است.';
-
-$('reportList').innerHTML=db.dailyClosures.map(x=>`
-<div class="item"><b>${safe(x.day)}</b><br>
-درآمد: ${number(x.income)} تومان<br>
-هزینه: ${number(x.cost)} تومان<br>
-سود: ${number(x.profit)} تومان<br>
-توضیحات: ${safe(x.note)}</div>`).join('')||'گزارشی وجود ندارد.';
-
-$('shiftList').innerHTML=db.shifts.filter(x=>x.day===today()).map(shiftHtml).join('')||'شیفتی برای امروز ثبت نشده است.';
-$('allShifts').innerHTML=db.shifts.map(shiftHtml).join('')||'شیفتی ثبت نشده است.';
-
-if(active){
-$('startForm').classList.add('hidden');
-$('runningBox').classList.remove('hidden');
-updateRunning();
-}else{
-$('startForm').classList.remove('hidden');
-$('runningBox').classList.add('hidden');
-}
-}
-
-function shiftHtml(s){
-return `<div class="item"><b>${safe(s.vehicleName)} - ${safe(s.activity)}</b><br>
-شروع: ${date(s.start)}<br>
-پایان: ${date(s.end)}<br>
-مسافت: ${Number(s.km||0).toFixed(2)} کیلومتر
-<button class="danger" onclick="deleteShift('${s.id}')">حذف</button></div>`;
-}
-
-function deleteShift(key){
-if(!confirm('شیفت حذف شود؟'))return;
-db.shifts=db.shifts.filter(x=>x.id!==key);
-save();
-}
-
-function deleteVehicle(key){
-if(!confirm('وسیله حذف شود؟'))return;
-db.vehicles=db.vehicles.filter(x=>x.id!==key);
-save();
-}
-
-function initialize(){
-let p=db.settings.prices;
-$('priceMonth').value=p.month;
-$('priceTwo').value=p.twoMonths;
-$('priceThree').value=p.threeMonths;
-$('priceYear').value=p.year;
-$('trialDays').value=db.settings.trialDays;
-$('refCount').value=db.settings.referralThreshold;
-$('refPercent').value=db.settings.referralPercent;
-render();
-setInterval(()=>{if(active)updateRunning()},30000);
-}
-
-document.addEventListener('DOMContentLoaded',initialize);
-</script>
 </body>
 </html>
