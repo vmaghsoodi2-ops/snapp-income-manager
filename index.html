@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -27,27 +26,14 @@
 
 <main>
 
-  <!-- خانه -->
   <section id="home" class="page active">
     <div class="card">
       <h2>خلاصه حساب و کتاب</h2>
       <div class="grid">
-        <div class="stat">
-          درآمد کل
-          <strong id="incomeTotal">۰ تومان</strong>
-        </div>
-        <div class="stat">
-          هزینه کل
-          <strong id="costTotal">۰ تومان</strong>
-        </div>
-        <div class="stat">
-          سود خالص
-          <strong id="profitTotal">۰ تومان</strong>
-        </div>
-        <div class="stat">
-          مسافت کل
-          <strong id="kmTotal">۰ کیلومتر</strong>
-        </div>
+        <div class="stat">درآمد کل<strong id="incomeTotal">۰ تومان</strong></div>
+        <div class="stat">هزینه کل<strong id="costTotal">۰ تومان</strong></div>
+        <div class="stat">سود خالص<strong id="profitTotal">۰ تومان</strong></div>
+        <div class="stat">مسافت کل<strong id="kmTotal">۰ کیلومتر</strong></div>
       </div>
     </div>
 
@@ -67,7 +53,6 @@
     </div>
   </section>
 
-  <!-- شیفت کاری -->
   <section id="shift" class="page">
     <div class="card">
       <h2>ثبت شیفت کاری</h2>
@@ -94,9 +79,7 @@
           <option value="فعالیت شخصی">فعالیت شخصی</option>
         </select>
 
-        <button class="wide success" onclick="startShift()">
-          ▶ شروع شیفت
-        </button>
+        <button class="wide success" onclick="startShift()">▶ شروع شیفت</button>
       </div>
 
       <div id="runningBox" class="hidden">
@@ -106,35 +89,19 @@
         </div>
 
         <div class="grid">
-          <div class="stat">
-            مسافت طی‌شده
-            <strong id="kmNow">۰ کیلومتر</strong>
-          </div>
-          <div class="stat">
-            مدت شیفت
-            <strong id="duration">۰ دقیقه</strong>
-          </div>
+          <div class="stat">مسافت طی‌شده<strong id="kmNow">۰ کیلومتر</strong></div>
+          <div class="stat">مدت شیفت<strong id="duration">۰ دقیقه</strong></div>
         </div>
 
-        <p id="gpsMsg" class="muted">
-          برای ثبت مسافت، GPS گوشی را فعال کن.
-        </p>
+        <p id="gpsMsg" class="muted">برای ثبت مسافت، GPS گوشی را فعال کن.</p>
 
-        <button id="gpsBtn" class="wide" onclick="startGps()">
-          📍 فعال‌کردن GPS
-        </button>
+        <button id="gpsBtn" class="wide" onclick="startGps()">📍 فعال‌کردن GPS</button>
 
         <label for="manualKm">ثبت یا اصلاح دستی مسافت (کیلومتر)</label>
-        <input id="manualKm" type="number" min="0" step="0.1"
-               placeholder="مثلاً ۲۵">
+        <input id="manualKm" type="number" min="0" step="0.1" placeholder="مثلاً ۲۵">
 
-        <button class="wide secondary" onclick="manualDistance()">
-          ثبت مسافت دستی
-        </button>
-
-        <button class="wide danger" onclick="endShift()">
-          ■ پایان شیفت
-        </button>
+        <button class="wide secondary" onclick="manualDistance()">ثبت مسافت دستی</button>
+        <button class="wide danger" onclick="endShift()">■ پایان شیفت</button>
       </div>
     </div>
 
@@ -142,25 +109,18 @@
       <h2>ثبت درآمد و هزینه</h2>
 
       <label for="dailyIncome">درآمد (تومان)</label>
-      <input id="dailyIncome" type="number" min="0"
-             placeholder="مبلغ درآمد">
+      <input id="dailyIncome" type="number" min="0" placeholder="مبلغ درآمد">
 
       <label for="dailyFuel">هزینه سوخت (تومان)</label>
-      <input id="dailyFuel" type="number" min="0"
-             placeholder="مبلغ سوخت">
+      <input id="dailyFuel" type="number" min="0" placeholder="مبلغ سوخت">
 
       <label for="dailyOtherCost">سایر هزینه‌ها (تومان)</label>
-      <input id="dailyOtherCost" type="number" min="0"
-             placeholder="تعمیرات، کارواش و ...">
+      <input id="dailyOtherCost" type="number" min="0" placeholder="تعمیرات، کارواش و ...">
 
       <label for="dailyNote">توضیحات</label>
-      <input id="dailyNote" type="text"
-             placeholder="توضیحات دلخواه">
+      <input id="dailyNote" type="text" placeholder="توضیحات دلخواه">
 
-      <button class="wide success" onclick="saveDaily()">
-        ذخیره حساب امروز
-      </button>
-
+      <button class="wide success" onclick="saveDaily()">ذخیره حساب امروز</button>
       <div id="dailyResult"></div>
     </div>
 
@@ -170,7 +130,6 @@
     </div>
   </section>
 
-  <!-- راننده‌ها -->
   <section id="drivers" class="page">
     <div class="card">
       <h2>ثبت مشخصات راننده</h2>
@@ -178,12 +137,10 @@
       <input id="editDriverId" type="hidden">
 
       <label for="driverName">نام و نام خانوادگی</label>
-      <input id="driverName" type="text"
-             placeholder="نام راننده">
+      <input id="driverName" type="text" placeholder="نام راننده">
 
       <label for="driverPhone">شماره موبایل</label>
-      <input id="driverPhone" type="tel"
-             placeholder="شماره موبایل">
+      <input id="driverPhone" type="tel" placeholder="شماره موبایل">
 
       <label for="driverActivity">نوع فعالیت</label>
       <select id="driverActivity">
@@ -196,14 +153,10 @@
       </select>
 
       <label for="driverCar">ماشین</label>
-      <select id="driverCar">
-        <option value="">بدون ماشین</option>
-      </select>
+      <select id="driverCar"><option value="">بدون ماشین</option></select>
 
       <label for="driverMotor">موتور</label>
-      <select id="driverMotor">
-        <option value="">بدون موتور</option>
-      </select>
+      <select id="driverMotor"><option value="">بدون موتور</option></select>
 
       <div class="actions">
         <button onclick="saveDriver()">ذخیره راننده</button>
@@ -215,14 +168,11 @@
 
     <div class="card">
       <h2>فهرست راننده‌ها</h2>
-      <input id="driverSearch" type="search"
-             oninput="renderDrivers()"
-             placeholder="جست‌وجوی نام یا شماره موبایل">
+      <input id="driverSearch" type="search" oninput="renderDrivers()" placeholder="جست‌وجوی نام یا شماره موبایل">
       <div id="driversList"></div>
     </div>
   </section>
 
-  <!-- وسایل نقلیه -->
   <section id="vehicles" class="page">
     <div class="card">
       <h2>افزودن ماشین یا موتور</h2>
@@ -234,8 +184,7 @@
       </select>
 
       <label for="vehicleName">نام یا مدل وسیله</label>
-      <input id="vehicleName" type="text"
-             placeholder="مثلاً پراید ۱۳۱ مدل ۱۳۹۲">
+      <input id="vehicleName" type="text" placeholder="مثلاً پراید ۱۳۱ مدل ۱۳۹۲">
 
       <label for="vehicleFuel">نوع سوخت</label>
       <select id="vehicleFuel">
@@ -246,20 +195,15 @@
       </select>
 
       <label for="vehicleValue">قیمت روز وسیله (تومان)</label>
-      <input id="vehicleValue" type="number" min="0"
-             placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
+      <input id="vehicleValue" type="number" min="0" placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
 
       <label for="vehicleWear">استهلاک هر کیلومتر (تومان)</label>
-      <input id="vehicleWear" type="number" min="0"
-             placeholder="مثلاً ۱۰۰۰">
+      <input id="vehicleWear" type="number" min="0" placeholder="مثلاً ۱۰۰۰">
 
       <label for="vehicleConsumption">مصرف سوخت در ۱۰۰ کیلومتر</label>
-      <input id="vehicleConsumption" type="number" min="0" step="0.1"
-             placeholder="مثلاً ۸">
+      <input id="vehicleConsumption" type="number" min="0" step="0.1" placeholder="مثلاً ۸">
 
-      <button class="wide success" onclick="addVehicle()">
-        ذخیره وسیله
-      </button>
+      <button class="wide success" onclick="addVehicle()">ذخیره وسیله</button>
     </div>
 
     <div class="card">
@@ -268,7 +212,6 @@
     </div>
   </section>
 
-  <!-- گزارش‌ها -->
   <section id="reports" class="page">
     <div class="card">
       <h2>گزارش درآمد و هزینه</h2>
@@ -291,7 +234,6 @@
     </div>
   </section>
 
-  <!-- مدیریت -->
   <section id="admin" class="page">
     <div class="card">
       <h2>تنظیمات اشتراک</h2>
@@ -311,10 +253,7 @@
       <label for="trialDays">مدت آزمایشی (روز)</label>
       <input id="trialDays" type="number" min="0" value="3">
 
-      <button class="wide" onclick="saveSettings()">
-        ذخیره تنظیمات اشتراک
-      </button>
-
+      <button class="wide" onclick="saveSettings()">ذخیره تنظیمات اشتراک</button>
       <p id="settingsMsg" class="muted"></p>
     </div>
 
@@ -327,9 +266,7 @@
       <label for="refPercent">درصد تخفیف</label>
       <input id="refPercent" type="number" min="0" max="100" value="10">
 
-      <button class="wide" onclick="saveSettings()">
-        ذخیره قانون تخفیف
-      </button>
+      <button class="wide" onclick="saveSettings()">ذخیره قانون تخفیف</button>
     </div>
 
     <div class="card">
@@ -339,17 +276,12 @@
 
     <div class="card">
       <h2>پشتیبان اطلاعات</h2>
-
-      <button class="wide success" onclick="backup()">
-        دانلود فایل پشتیبان
-      </button>
+      <button class="wide success" onclick="backup()">دانلود فایل پشتیبان</button>
 
       <label for="backupFile">انتخاب فایل پشتیبان</label>
       <input id="backupFile" type="file" accept=".json">
 
-      <button class="wide secondary" onclick="restoreBackup()">
-        بازیابی اطلاعات
-      </button>
+      <button class="wide secondary" onclick="restoreBackup()">بازیابی اطلاعات</button>
     </div>
   </section>
 
