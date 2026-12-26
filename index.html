@@ -447,5 +447,36 @@
 <div id="appMessage" class="app-message" role="status"></div>
 
 <script src="app.js"></script>
+
+<!-- پشتیبان مستقل برای جابه‌جایی بین صفحات -->
+<script>
+(function () {
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+
+    var button = target.closest(".nav-btn, [data-goto]");
+    if (!button) return;
+
+    var pageName = button.dataset.page || button.dataset.goto;
+    if (!pageName) return;
+
+    var page = document.getElementById("page-" + pageName);
+    if (!page) return;
+
+    document.querySelectorAll(".page").forEach(function (item) {
+      item.classList.toggle("active", item === page);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(function (item) {
+      item.classList.toggle(
+        "active",
+        item.dataset.page === pageName
+      );
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
