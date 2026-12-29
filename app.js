@@ -6,7 +6,7 @@
   اطلاعات این نسخه فقط روی همین مرورگر ذخیره می‌شود.
 */
 
-const DB_KEY = "driver_account_v2";
+let DB_KEY = "driver_account_v2";
 
 const $ = id => document.getElementById(id);
 
@@ -42,7 +42,7 @@ const defaultDB = () => ({
   activeShift: null
 });
 
-let db = loadDB();
+let db = defaultDB();
 let gpsWatch = null;
 let gpsLastPoint = null;
 let gpsDistance = 0;
@@ -1183,4 +1183,27 @@ function init() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+function startForSignedInUser(user) {
+  if (window.__driverLedgerStarted || !user?.id) return;
+  window.__driverLedgerStarted = true;
+  DB_KEY = "driver_account_v2_" + user.id;
+
+  // Preserve old local data; ask before assigning it to the first signed-in account.
+  const legacy = localStorage.getItem("driver_account_v2");
+  if (!localStorage.getItem(DB_KEY) && legacy) {
+    if (confirm("اطلاعات قدیمی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
+      localStorage.setItem(DB_KEY, legacy);
+    }
+  }
+
+  db = loadDB();
+  init();
+}
+
+window.onDriverLedgerSignedIn = startForSignedInUser;
+window.driverLedgerAuthReady?.then(session => {
+  if (session?.user) startForSignedInUser(session.user);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.driverLedgerUser) startForSignedInUser(window.driverLedgerUser);
+});
