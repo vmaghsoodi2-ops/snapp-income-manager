@@ -32,7 +32,9 @@
     document.body.classList.add("authenticated");
     window.driverLedgerUser = session.user;
     window.driverLedgerUserId = session.user.id;
-    message("ورود انجام شد. حساب شما به این گوشی متصل است.");
+    message("ورود تأیید شد. اطلاعات حساب‌ها روی همین گوشی جداگانه نگهداری می‌شود؛ همگام‌سازی ابری هنوز فعال نیست.");
+    const signOut = document.getElementById("signOutBtn");
+    if (signOut) signOut.hidden = false;
     if (typeof window.onDriverLedgerSignedIn === "function") {
       window.onDriverLedgerSignedIn(session.user);
     }
@@ -88,6 +90,13 @@
       options: { emailRedirectTo: window.location.origin + window.location.pathname }
     });
     message(error ? "ارسال ایمیل انجام نشد: " + error.message : "لینک ورود به ایمیلت ارسال شد. ایمیل را باز کن و روی لینک بزن.");
+  });
+
+  document.getElementById("signOutBtn")?.addEventListener("click", async () => {
+    message("در حال خروج…");
+    const { error } = await client.auth.signOut();
+    if (error) return message("خروج انجام نشد: " + error.message);
+    window.location.reload();
   });
 
   document.getElementById("phoneTab")?.addEventListener("click", () => {
