@@ -4,7 +4,13 @@
   const SUPABASE_URL = "https://fghzxpwdipkjwenlyxcq.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PSHdYsAaSVmwoqcgQaE8rg_JQjlScB-";
 
+  const message = (text) => {
+    const node = document.getElementById("authMessage");
+    if (node) node.textContent = text;
+  };
+
   if (!window.supabase?.createClient) {
+    message("کتابخانه ورود بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره باز کن.");
     console.error("Supabase JS SDK did not load.");
     return;
   }
@@ -13,11 +19,6 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   window.driverLedgerSupabase = client;
-
-  const message = (text) => {
-    const node = document.getElementById("authMessage");
-    if (node) node.textContent = text;
-  };
 
   const normalizePhone = (value) => {
     let phone = String(value || "").trim().replace(/[\s()-]/g, "");
@@ -40,12 +41,14 @@
     }
   };
 
-  const ready = new Promise((resolve) => {
-    client.auth.getSession().then(({ data, error }) => {
-      if (error) message("خطا در بررسی ورود: " + error.message);
-      if (data?.session) setSignedIn(data.session);
-      resolve(data?.session || null);
-    });
+  const ready = client.auth.getSession().then(({ data, error }) => {
+    if (error) message("خطا در بررسی ورود: " + error.message);
+    if (data?.session) setSignedIn(data.session);
+    return data?.session || null;
+  }).catch((error) => {
+    message("بررسی ورود انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره بارگذاری کن.");
+    console.error("Supabase session check failed", error);
+    return null;
   });
   window.driverLedgerAuthReady = ready;
 
@@ -65,38 +68,59 @@
       return;
     }
     message("در حال درخواست پیامک…");
-    const { error } = await client.auth.signInWithOtp({ phone });
-    message(error
-      ? "پیامک ارسال نشد: " + error.message + " — فعال‌بودن سرویس پیامکی در تنظیمات Supabase لازم است."
-      : "درخواست ارسال شد. اگر سرویس پیامکی تنظیم باشد، کد برایت می‌آید.");
+    try {
+      const { error } = await client.auth.signInWithOtp({ phone });
+      message(error
+        ? "پیامک ارسال نشد: " + error.message + " — فعال‌بودن سرویس پیامکی در تنظیمات Supabase لازم است."
+        : "درخواست ارسال شد. اگر سرویس پیامکی تنظیم باشد، کد برایت می‌آید.");
+    } catch (error) {
+      message("ارتباط با سرویس ورود برقرار نشد. اینترنت را بررسی کن.");
+      console.error("SMS request failed", error);
+    }
   });
 
   document.getElementById("verifyPhoneOtpBtn")?.addEventListener("click", async () => {
     const phone = normalizePhone(document.getElementById("authPhone")?.value);
     const token = String(document.getElementById("phoneOtp")?.value || "").trim();
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) return message("ابتدا شماره موبایل معتبر را وارد کن.");
     if (!/^\d{6}$/.test(token)) return message("کد ۶ رقمی را وارد کن.");
     message("در حال بررسی کد…");
-    const { data, error } = await client.auth.verifyOtp({ phone, token, type: "sms" });
-    if (error) return message("کد تأیید نشد: " + error.message);
-    setSignedIn(data.session);
+    try {
+      const { data, error } = await client.auth.verifyOtp({ phone, token, type: "sms" });
+      if (error) return message("کد تأیید نشد: " + error.message);
+      setSignedIn(data.session);
+    } catch (error) {
+      message("بررسی کد انجام نشد. اتصال اینترنت را بررسی کن.");
+      console.error("SMS verification failed", error);
+    }
   });
 
   document.getElementById("sendEmailLinkBtn")?.addEventListener("click", async () => {
     const email = String(document.getElementById("authEmail")?.value || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message("ایمیل معتبر وارد کن.");
     message("در حال ارسال لینک ورود به ایمیل…");
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin + window.location.pathname }
-    });
-    message(error ? "ارسال ایمیل انجام نشد: " + error.message : "لینک ورود به ایمیلت ارسال شد. ایمیل را باز کن و روی لینک بزن.");
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      });
+      message(error ? "ارسال ایمیل انجام نشد: " + error.message : "لینک ورود به ایمیلت ارسال شد. ایمیل را باز کن و روی لینک بزن.");
+    } catch (error) {
+      message("ارسال لینک انجام نشد. اتصال اینترنت را بررسی کن.");
+      console.error("Email link request failed", error);
+    }
   });
 
   document.getElementById("signOutBtn")?.addEventListener("click", async () => {
     message("در حال خروج…");
-    const { error } = await client.auth.signOut();
-    if (error) return message("خروج انجام نشد: " + error.message);
-    window.location.reload();
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) return message("خروج انجام نشد: " + error.message);
+      window.location.reload();
+    } catch (error) {
+      message("خروج انجام نشد. دوباره تلاش کن.");
+      console.error("Sign out failed", error);
+    }
   });
 
   document.getElementById("phoneTab")?.addEventListener("click", () => {
