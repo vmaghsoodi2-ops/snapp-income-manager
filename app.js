@@ -749,6 +749,7 @@ function endShift() {
   active.other = 0;
   active.depreciation = active.distance * number(active.wearSnapshot);
   active.detailsSaved = true;
+  active.costsSaved = false;
 
   db.shifts.push(active);
   db.activeShift = null;
@@ -762,14 +763,14 @@ function endShift() {
 }
 
 function saveShiftDetails() {
-  const last = db.shifts.slice().reverse().find(shift => !shift.detailsSaved);
+  const last = db.shifts.slice().reverse().find(shift => !shift.costsSaved);
 
   if (!last) {
-    showMessage("شیفت پایان‌یافته‌ای برای تکمیل وجود ندارد.");
+    showMessage("هزینه معوقی برای ثبت وجود ندارد.");
     return;
   }
 
-  last.income = number($("shiftIncome").value);
+  last.income = 0;
   last.fuel = number($("shiftFuel").value);
   last.gas = number($("shiftGas").value);
   last.other = number($("shiftOther").value);
@@ -779,13 +780,13 @@ function saveShiftDetails() {
   last.depreciation = number(last.distance) *
     number(last.wearSnapshot ?? vehicle?.wear);
 
-  last.detailsSaved = true;
+  last.costsSaved = true;
 
   saveDB();
   clearShiftInputs();
   renderShiftHistory();
   renderHome();
-  showMessage("اطلاعات شیفت ذخیره شد.");
+  showMessage("هزینه‌ها و اطلاعات شیفت ذخیره شد.");
 }
 
 function clearShiftInputs() {
@@ -835,7 +836,7 @@ function renderShiftHistory() {
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(shift.depreciation)} تومان</p>
-      <p>وضعیت: ${shift.detailsSaved ? "تکمیل شده" : "نیازمند ثبت درآمد و هزینه"}</p>
+      <p>وضعیت: ${shift.costsSaved === false ? "هزینه‌ها هنوز ثبت نشده" : "ثبت شده"}</p>
     </div>
   `).join("");
 }
