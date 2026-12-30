@@ -18,6 +18,7 @@ class ShiftLocationService : Service() {
     private lateinit var fused: FusedLocationProviderClient
     private var callback: LocationCallback? = null
     private var shiftId: String = ""
+    private fun readQueue(): String = getSharedPreferences(PREFS, MODE_PRIVATE).getString(QUEUE_KEY, "[]") ?: "[]"
     override fun onCreate() {
         super.onCreate()
         fused = LocationServices.getFusedLocationProviderClient(this)
@@ -96,7 +97,5 @@ class ShiftLocationService : Service() {
             prefs.edit().putString(QUEUE_KEY, "[]").apply()
             return value
         }
-        private fun readQueue(): String = getQueue()
-        private fun getQueue(): String = "[]"
     }
 }
