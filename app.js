@@ -1287,6 +1287,270 @@ async function saveReferral() {
   }
 }
 
+
+/* پرداخت دستی، پیام‌رسانی و اعلان‌ها */
+let paymentSettingsCache = {};
+let supportOtherUserId = null;
+let supportRealtimeChannel = null;
+
+function playSupportAlert() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.045;
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.16);
+    oscillator.onended = () => ctx.close();
+  } catch (error) {
+    console.warn("Sound alert unavailable", error);
+  }
+}
+
+function getPlanPrice(months, config) {
+  const key = "price" + Number(months) + "Month";
+  return number(config?.[key] ?? db.settings[key]);
+}
+
+function renderPaymentAmount() {
+  const months = Number($("paymentPlan")?.value || 1);
+  const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
+  if ($("paymentAmount")) $("paymentAmount").textContent = money(amount);
+}
+
+async function loadPaymentSettings() {
+  try {
+    paymentSettingsCache = await window.driverLedgerPayments.getSettings();
+    const card = $("paymentCardInfo");
+    if (card) {
+      card.textContent = paymentSettingsCache.card_number
+        ? "بانک: " + (paymentSettingsCache.bank_name || "ثبت نشده") +
+          " | شماره کارت: " + paymentSettingsCache.card_number +
+          " | به نام: " + (paymentSettingsCache.card_holder || "ثبت نشده")
+        : "اطلاعات کارت هنوز توسط مدیر ثبت نشده است.";
+    }
+    const config = paymentSettingsCache.subscription_config || {};
+    Object.assign(db.settings, config);
+    if (isAdminUser()) {
+      if ($("adminBankName")) $("adminBankName").value = paymentSettingsCache.bank_name || "";
+      if ($("adminCardNumber")) $("adminCardNumber").value = paymentSettingsCache.card_number || "";
+      if ($("adminCardHolder")) $("adminCardHolder").value = paymentSettingsCache.card_holder || "";
+    }
+    renderPaymentAmount();
+  } catch (error) {
+    console.error("Payment settings load failed", error);
+    if ($("paymentCardInfo")) $("paymentCardInfo").textContent = "اطلاعات پرداخت دریافت نشد؛ اتصال حساب را بررسی کنید.";
+  }
+}
+
+async function renderMyPaymentRequests() {
+  const target = $("myPaymentRequests");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  target.textContent = "در حال دریافت درخواست‌های قبلی…";
+  try {
+    const rows = await window.driverLedgerPayments.listMine();
+    target.innerHTML = rows.length ? rows.map(row => {
+      const status = row.status === "approved" ? "تأیید و اشتراک فعال شد"
+        : row.status === "rejected" ? "رد شده" : "در انتظار بررسی مدیر";
+      return '<div class="payment-item"><strong>' + status + '</strong>' +
+        '<p>مدت: ' + money(row.plan_months) + ' ماه | مبلغ: ' + money(row.amount) + ' تومان</p>' +
+        '<p>تاریخ واریز: ' + escapeHTML(row.transferred_at || "") + ' | ثبت: ' + formatDate(row.created_at) + '</p>' +
+        (row.admin_note ? '<p>توضیح مدیر: ' + escapeHTML(row.admin_note) + '</p>' : '') +
+        '</div>';
+    }).join("") : '<p class="empty-state">هنوز درخواست پرداختی ثبت نکرده‌اید.</p>';
+  } catch (error) {
+    target.textContent = "دریافت وضعیت پرداخت‌ها ممکن نشد.";
+    console.error(error);
+  }
+}
+
+async function submitPaymentRequest() {
+  const file = $("paymentReceipt")?.files?.[0];
+  const months = Number($("paymentPlan")?.value || 1);
+  const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
+  const transferredAt = $("paymentDate")?.value;
+  if (!file) return showMessage("تصویر یا PDF رسید را انتخاب کنید.");
+  if (!transferredAt) return showMessage("تاریخ واریز را وارد کنید.");
+  if (!amount) return showMessage("مبلغ این طرح توسط مدیر تنظیم نشده است.");
+  const button = $("submitPaymentBtn");
+  if (button) button.disabled = true;
+  try {
+    await window.driverLedgerPayments.submit({
+      file, amount, months, transferredAt,
+      tracking: $("paymentTracking")?.value || "",
+      referralCode: db.settings.referralCode || ""
+    });
+    $("paymentReceipt").value = "";
+    $("paymentTracking").value = "";
+    showMessage("رسید ارسال شد. پس از بررسی تراکنش توسط مدیر، نتیجه در همین صفحه نمایش داده می‌شود.");
+    await renderMyPaymentRequests();
+  } catch (error) {
+    console.error("Payment submission failed", error);
+    showMessage(error.message || "ارسال رسید ناموفق بود.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function renderAdminPaymentRequests() {
+  const target = $("adminPaymentRequests");
+  if (!target || !isAdminUser()) return;
+  target.textContent = "در حال دریافت درخواست‌ها…";
+  try {
+    const rows = await window.driverLedgerPayments.listForAdmin();
+    target.innerHTML = rows.length ? rows.map(row => {
+      const status = row.status === "pending" ? "در انتظار بررسی"
+        : row.status === "approved" ? "تأیید شده" : "رد شده";
+      return '<div class="payment-item" data-payment-id="' + escapeHTML(row.id) + '">' +
+        '<strong>' + escapeHTML(row.profile?.full_name || "راننده") + '</strong>' +
+        '<p>شماره: ' + escapeHTML(row.profile?.phone || "ثبت نشده") + '</p>' +
+        '<p>طرح: ' + money(row.plan_months) + ' ماه | مبلغ: ' + money(row.amount) + ' تومان</p>' +
+        '<p>تاریخ واریز: ' + escapeHTML(row.transferred_at || "") +
+        ' | کد پیگیری: ' + escapeHTML(row.transaction_ref || "ثبت نشده") + '</p>' +
+        '<p>وضعیت: ' + status + '</p>' +
+        (row.receipt_url ? '<p><a href="' + escapeHTML(row.receipt_url) + '" target="_blank" rel="noopener">مشاهده رسید (لینک موقت)</a></p>' : '<p>فایل رسید در دسترس نیست.</p>') +
+        (row.admin_note ? '<p>توضیح: ' + escapeHTML(row.admin_note) + '</p>' : '') +
+        (row.status === "pending" ? '<div class="button-row">' +
+          '<button type="button" class="success-btn" data-payment-approve="' + escapeHTML(row.id) + '">تأیید و فعال‌سازی اشتراک</button>' +
+          '<button type="button" class="danger-btn" data-payment-reject="' + escapeHTML(row.id) + '">رد درخواست</button>' +
+          '</div>' : '') + '</div>';
+    }).join("") : '<p class="empty-state">درخواست پرداختی ثبت نشده است.</p>';
+  } catch (error) {
+    target.textContent = "دریافت درخواست‌های پرداخت ناموفق بود؛ دسترسی مدیر را بررسی کنید.";
+    console.error(error);
+  }
+}
+
+async function saveAdminPaymentSettings() {
+  try {
+    paymentSettingsCache = await window.driverLedgerPayments.saveSettings({
+      bank_name: $("adminBankName")?.value || "",
+      card_number: $("adminCardNumber")?.value || "",
+      card_holder: $("adminCardHolder")?.value || ""
+    });
+    showMessage("اطلاعات کارت ذخیره شد و برای راننده‌ها نمایش داده می‌شود.");
+    await loadPaymentSettings();
+  } catch (error) {
+    showMessage(error.message || "ذخیره اطلاعات کارت انجام نشد.");
+  }
+}
+
+async function reviewPayment(id, status) {
+  const note = status === "rejected"
+    ? prompt("دلیل رد درخواست را بنویسید:") : prompt("توضیح مدیر (اختیاری):") || "";
+  if (status === "rejected" && !String(note || "").trim()) return showMessage("برای رد درخواست، دلیل را بنویسید.");
+  const label = status === "approved" ? "تأیید و فعال‌سازی اشتراک" : "رد درخواست";
+  if (!confirm(label + " انجام شود؟ ابتدا مبلغ را در حساب بانکی خود بررسی کنید.")) return;
+  try {
+    await window.driverLedgerPayments.review(id, status, note);
+    showMessage(status === "approved" ? "پرداخت تأیید شد و اشتراک به‌صورت خودکار فعال شد." : "درخواست رد شد و دلیل برای راننده نمایش داده می‌شود.");
+    await renderAdminPaymentRequests();
+    await renderMyPaymentRequests();
+    if (isAdminUser()) renderAdmin();
+  } catch (error) {
+    console.error("Payment review failed", error);
+    showMessage(error.message || "ثبت نتیجه بررسی ناموفق بود.");
+  }
+}
+
+async function loadNotifications() {
+  const target = $("myNotifications");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  try {
+    const rows = await window.driverLedgerSupport.listNotifications();
+    target.innerHTML = rows.length ? '<h3>اطلاعیه‌ها</h3>' + rows.map(row =>
+      '<div class="message-item"><strong>' + escapeHTML(row.title) + '</strong>' +
+      '<p>' + escapeHTML(row.body) + '</p><small>' + formatDate(row.created_at) + '</small>' +
+      (!row.read_at ? '<button type="button" class="secondary-btn" data-notification-read="' + escapeHTML(row.id) + '">خواندم</button>' : '') +
+      '</div>'
+    ).join("") : '<p class="muted">اطلاعیه جدیدی ندارید.</p>';
+  } catch (error) { console.error("Notification list failed", error); }
+}
+
+async function loadSupportConversation() {
+  const target = $("supportMessages");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  try {
+    if (isAdminUser()) supportOtherUserId = $("supportDriverSelect")?.value || supportOtherUserId;
+    else supportOtherUserId = await window.driverLedgerSupport.getAdminId();
+    if (!supportOtherUserId) {
+      target.textContent = "مدیر هنوز اطلاعات پشتیبانی را ثبت نکرده است.";
+      return;
+    }
+    const rows = await window.driverLedgerSupport.listConversation(supportOtherUserId);
+    target.innerHTML = rows.length ? rows.map(row =>
+      '<div class="message-item ' + (row.sender_id === window.driverLedgerUser.id ? "mine" : "") + '">' +
+      '<p>' + escapeHTML(row.body) + '</p><small>' + formatDate(row.created_at) +
+      (row.sender_id === window.driverLedgerUser.id ? " | شما" : " | " + (isAdminUser() ? "راننده" : "پشتیبانی")) +
+      '</small></div>'
+    ).join("") : '<p class="muted">هنوز پیامی در این گفتگو وجود ندارد.</p>';
+    target.scrollTop = target.scrollHeight;
+    await window.driverLedgerSupport.markRead(supportOtherUserId);
+  } catch (error) {
+    console.error("Support conversation load failed", error);
+    target.textContent = "دریافت پیام‌ها انجام نشد.";
+  }
+}
+
+async function sendSupportMessage() {
+  const body = $("supportMessageText")?.value || "";
+  try {
+    if (isAdminUser()) supportOtherUserId = $("supportDriverSelect")?.value || "";
+    else supportOtherUserId = await window.driverLedgerSupport.getAdminId();
+    if (!supportOtherUserId) return showMessage("گیرنده پیام مشخص نیست؛ مدیر باید ابتدا اطلاعات کارت را ذخیره کند.");
+    await window.driverLedgerSupport.send(supportOtherUserId, body);
+    $("supportMessageText").value = "";
+    await loadSupportConversation();
+  } catch (error) {
+    showMessage(error.message || "ارسال پیام انجام نشد.");
+  }
+}
+
+async function sendDriverBroadcast() {
+  try {
+    const count = await window.driverLedgerSupport.broadcast($("broadcastTitle")?.value, $("broadcastBody")?.value);
+    $("broadcastTitle").value = "";
+    $("broadcastBody").value = "";
+    showMessage("اطلاعیه برای " + money(count) + " راننده ارسال شد.");
+  } catch (error) {
+    showMessage(error.message || "ارسال اطلاعیه ناموفق بود.");
+  }
+}
+
+async function initPaymentSupport() {
+  if (!window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  await loadPaymentSettings();
+  await Promise.all([renderMyPaymentRequests(), loadNotifications()]);
+  if (isAdminUser()) {
+    await renderAdminPaymentRequests();
+    try {
+      const accounts = await window.driverLedgerAdminData.listRegisteredDrivers();
+      const select = $("supportDriverSelect");
+      if (select) {
+        select.innerHTML = '<option value="">انتخاب راننده</option>' + accounts
+          .filter(x => x.id !== window.driverLedgerUser.id)
+          .map(x => '<option value="' + escapeHTML(x.id) + '">' +
+            escapeHTML(x.full_name || x.phone || "راننده") + '</option>').join("");
+      }
+    } catch (error) { console.error("Support driver list failed", error); }
+  }
+  if (!supportRealtimeChannel) {
+    supportRealtimeChannel = window.driverLedgerSupport.subscribe(() => {
+      playSupportAlert();
+      void loadNotifications();
+      void renderMyPaymentRequests();
+      if (isAdminUser()) void renderAdminPaymentRequests();
+      void loadSupportConversation();
+    });
+  }
+}
+
 /* پشتیبان */
 
 function exportBackup() {
@@ -1451,6 +1715,16 @@ function bindEvents() {
     $(id)?.addEventListener("change", runReport);
   });
 
+
+  $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
+  $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
+  $("savePaymentSettingsBtn")?.addEventListener("click", saveAdminPaymentSettings);
+  $("sendSupportMessageBtn")?.addEventListener("click", sendSupportMessage);
+  $("sendBroadcastBtn")?.addEventListener("click", sendDriverBroadcast);
+  $("supportDriverSelect")?.addEventListener("change", () => {
+    supportOtherUserId = $("supportDriverSelect").value || null;
+    void loadSupportConversation();
+  });
   $("saveSubscriptionSettingsBtn")
     .addEventListener("click", saveSubscriptionSettings);
 
@@ -1463,6 +1737,17 @@ function bindEvents() {
   $("updateAppBtn").addEventListener("click", updateApp);
 
   document.addEventListener("click", event => {
+
+    const approveButton = event.target?.closest?.("[data-payment-approve]");
+    const rejectButton = event.target?.closest?.("[data-payment-reject]");
+    const notificationButton = event.target?.closest?.("[data-notification-read]");
+    if (approveButton) { void reviewPayment(approveButton.dataset.paymentApprove, "approved"); return; }
+    if (rejectButton) { void reviewPayment(rejectButton.dataset.paymentReject, "rejected"); return; }
+    if (notificationButton) {
+      window.driverLedgerSupport.markNotificationRead(notificationButton.dataset.notificationRead)
+        .then(loadNotifications).catch(error => showMessage("ثبت خوانده‌شدن اطلاعیه ناموفق بود."));
+      return;
+    }
     const target = event.target?.closest ? event.target.closest("[data-grant-days]") : event.target;
     if (target?.dataset?.grantDays && target?.dataset?.userId) {
       const days = Number(target.dataset.grantDays);
@@ -1513,6 +1798,8 @@ function init() {
   }
 
   renderAll();
+  void initPaymentSupport();
+  if ($("paymentDate") && !$("paymentDate").value) $("paymentDate").value = today();
 
   const signedInUserId = window.driverLedgerUser?.id;
   if (signedInUserId && db.drivers.some(driver => driver.id === signedInUserId)) {
