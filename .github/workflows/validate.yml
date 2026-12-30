@@ -63,6 +63,7 @@ jobs:
           test -f supabase/migrations/20261230105008_add_referral_reward_credits_and_discounted_payment_validation.sql
           test -f supabase/migrations/20261230105130_consume_referral_rewards_only_after_payment_approval.sql
           test -f supabase/migrations/20261230105200_enable_realtime_for_payment_review_updates.sql
+          test -f supabase/migrations/20261230105310_secure_admin_recipient_check_for_chat.sql
           test -f supabase/migrations/20261230105130_consume_referral_rewards_only_after_payment_approval.sql
           test -f supabase/tests/user_ledgers_rls_test.sql
           grep -q 'rel="manifest"' index.html
