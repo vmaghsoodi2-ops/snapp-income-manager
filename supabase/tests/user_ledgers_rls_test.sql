@@ -58,5 +58,14 @@ select results_eq(
   'owner can delete their own ledger'
 );
 
+reset role;
+set local role anon;
+select throws_ok(
+  $select * from public.user_ledgers$,
+  '42501',
+  null,
+  'anonymous users cannot read cloud ledgers'
+);
+
 select * from finish();
 rollback;
