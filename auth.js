@@ -73,23 +73,30 @@
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
         throw new Error("دسترسی مدیر تأیید نشده است.");
       }
-      const [profilesResult, subscriptionsResult] = await Promise.all([
+      const [profilesResult, subscriptionsResult, referralResult] = await Promise.all([
         client.from("profiles")
           .select("id,full_name,phone,created_at")
           .order("created_at", { ascending: false }),
         client.from("subscriptions")
           .select("user_id,plan_code,status,starts_at,ends_at,amount,paid_at")
-          .order("starts_at", { ascending: false })
+          .order("starts_at", { ascending: false }),
+        client.from("referral_conversions").select("referrer_id,status")
       ]);
       if (profilesResult.error) throw profilesResult.error;
       if (subscriptionsResult.error) throw subscriptionsResult.error;
+      if (referralResult.error) throw referralResult.error;
       const latest = new Map();
       for (const subscription of (subscriptionsResult.data || [])) {
         if (!latest.has(subscription.user_id)) latest.set(subscription.user_id, subscription);
       }
+      const paidCounts = new Map();
+      for (const conversion of (referralResult.data || [])) {
+        if (conversion.status === "paid") paidCounts.set(conversion.referrer_id, (paidCounts.get(conversion.referrer_id) || 0) + 1);
+      }
       return (profilesResult.data || []).map(profile => ({
         ...profile,
-        subscription: latest.get(profile.id) || null
+        subscription: latest.get(profile.id) || null,
+        paid_referrals: paidCounts.get(profile.id) || 0
       }));
     },
     async getSubscriptionConfig() {
@@ -157,6 +164,18 @@
   };
 
   window.driverLedgerPayments = {
+    async getMyReferralInfo() {
+      const user=requireSignedIn();
+      const [codeResult,conversionResult]=await Promise.all([
+        client.from("referral_codes").select("code,active").eq("user_id",user.id).maybeSingle(),
+        client.from("referral_conversions").select("id,status").eq("referrer_id",user.id)
+      ]);
+      if(codeResult.error) throw codeResult.error;
+      if(conversionResult.error) throw conversionResult.error;
+      return {code:codeResult.data?.code||"",active:!!codeResult.data?.active,
+        paidCount:(conversionResult.data||[]).filter(x=>x.status==="paid").length,
+        totalCount:(conversionResult.data||[]).length};
+    },
     async getSettings() {
       const { data, error } = await client.from("payment_settings")
         .select("bank_name,card_number,card_holder,support_admin_user_id,subscription_config").eq("id", true).maybeSingle();
