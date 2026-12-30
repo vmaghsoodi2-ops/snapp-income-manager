@@ -25,7 +25,7 @@ class ShiftLocationService : Service() {
         createChannel()
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopTracking(); stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {\n            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("active_shift_id").putString(QUEUE_KEY, "[]").apply()\n            stopTracking(); stopSelf(); return START_NOT_STICKY\n        }
         if (intent == null) {
             shiftId = getSharedPreferences(PREFS, MODE_PRIVATE).getString("active_shift_id", "") ?: ""
             if (shiftId.isNotBlank()) { startForegroundCompat(); startTracking() }
