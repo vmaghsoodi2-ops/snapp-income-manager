@@ -510,6 +510,10 @@ function startShift() {
     showMessage("یک شیفت باز دارید. ابتدا آن را پایان دهید.");
     return;
   }
+  if (db.shifts.some(shift => !shift.detailsSaved)) {
+    showMessage("ابتدا درآمد و هزینه شیفت قبلی را ذخیره کنید.");
+    return;
+  }
 
   const driverId = $("shiftDriver").value;
   const vehicleId = $("shiftVehicle").value;
@@ -569,12 +573,28 @@ function startGPS() {
         accuracy: coords.accuracy
       };
 
+      if (!db.activeShift) return;
       if (current.accuracy > 60) {
         $("gpsStatus").textContent = "دقت GPS پایین است.";
         return;
       }
 
       $("gpsStatus").textContent = "GPS فعال است.";
+      db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints)
+        ? db.activeShift.routePoints
+        : [];
+      if (!db.activeShift.routePoints.length ||
+          current.time - db.activeShift.routePoints[db.activeShift.routePoints.length - 1].time >= 15000) {
+        db.activeShift.routePoints.push({
+          lat: current.lat,
+          lon: current.lon,
+          time: current.time,
+          accuracy: current.accuracy
+        });
+        if (db.activeShift.routePoints.length > 2000) {
+          db.activeShift.routePoints.shift();
+        }
+      }
 
       if (gpsLastPoint) {
         const meters = distanceBetween(
@@ -657,14 +677,16 @@ function renderShiftStatus() {
     ? "یک شیفت باز دارید."
     : "در حال حاضر شیفت بازی ثبت نشده است.";
 
+  const displayedDistance = active ? number(active.distance) : gpsDistance;
+  const displayedMovingSeconds = active ? number(active.movingSeconds) : movingSeconds;
   $("shiftDistance").textContent =
-    "مسافت ثبت‌شده: " + gpsDistance.toFixed(2) + " کیلومتر";
+    "مسافت ثبت‌شده: " + displayedDistance.toFixed(2) + " کیلومتر";
 
   $("waitingTime").textContent =
     "زمان توقف تقریبی: " +
     formatDuration(Math.max(0,
       active
-        ? (Date.now() - new Date(active.start).getTime()) / 1000 - movingSeconds
+        ? (Date.now() - new Date(active.start).getTime()) / 1000 - displayedMovingSeconds
         : 0
     ));
 }
@@ -700,10 +722,10 @@ function endShift() {
 }
 
 function saveShiftDetails() {
-  const last = db.shifts[db.shifts.length - 1];
+  const last = db.shifts.slice().reverse().find(shift => !shift.detailsSaved);
 
-  if (!last || last.detailsSaved) {
-    showMessage("ابتدا یک شیفت را پایان دهید.");
+  if (!last) {
+    showMessage("شیفت پایان‌یافته‌ای برای تکمیل وجود ندارد.");
     return;
   }
 
@@ -1102,15 +1124,20 @@ function renderAdmin() {
       }
       registered.innerHTML = accounts.map(account => {
         const subscription = account.subscription;
+        const subscriptionExpired = !!subscription?.ends_at &&
+          new Date(subscription.ends_at).getTime() <= Date.now();
         const subscriptionStatus = subscription
-          ? (subscription.status === "active" ? "فعال"
+          ? (subscriptionExpired || subscription.status === "expired" ? "پایان‌یافته"
+            : subscription.status === "active" ? "فعال"
             : subscription.status === "trial" ? "آزمایشی"
-            : subscription.status === "expired" ? "پایان‌یافته"
             : escapeHTML(subscription.status || "نامشخص"))
           : "اشتراک ثبت نشده";
         const endDate = subscription?.ends_at
           ? formatDate(subscription.ends_at)
           : "ثبت نشده";
+        const remainingDays = subscription?.ends_at && !subscriptionExpired
+          ? Math.ceil((new Date(subscription.ends_at).getTime() - Date.now()) / 86400000)
+          : 0;
         return `
           <div class="item-card">
             <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
@@ -1119,6 +1146,7 @@ function renderAdmin() {
             <p>وضعیت اشتراک: ${subscriptionStatus}</p>
             <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
             <p>پایان اشتراک: ${endDate}</p>
+            <p>روز باقی‌مانده: ${remainingDays} روز</p>
             <div class="button-row">
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
