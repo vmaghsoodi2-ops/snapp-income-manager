@@ -19,11 +19,14 @@ const money = value =>
   Math.round(number(value)).toLocaleString("fa-IR");
 
 const today = () => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const get = type => parts.find(part => part.type === type)?.value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
 };
 
 const makeId = () =>
@@ -854,22 +857,49 @@ function deleteExpense(id) {
 
 /* گزارش‌ها */
 
+function jalaliParts(date) {
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric"
+  }).formatToParts(date);
+  const get = type => Number(parts.find(part => part.type === type)?.value || 0);
+  return { year: get("year"), month: get("month"), day: get("day") };
+}
+
 function getPeriodDates(period) {
   const now = new Date();
   const end = new Date(now);
   const start = new Date(now);
 
   if (period === "today") {
-    start.setHours(0, 0, 0, 0);
-  } else if (period === "week") {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(now);
+    const get = type => parts.find(part => part.type === type)?.value || "0";
+    return {
+      start: new Date(`${get("year")}-${get("month")}-${get("day")}T00:00:00+03:30`),
+      end: new Date(`${get("year")}-${get("month")}-${get("day")}T23:59:59+03:30`)
+    };
+  }
+  if (period === "week") {
     start.setDate(start.getDate() - 6);
     start.setHours(0, 0, 0, 0);
-  } else if (period === "month") {
-    start.setDate(1);
+  } else if (period === "month" || period === "year") {
+    const current = jalaliParts(now);
     start.setHours(0, 0, 0, 0);
-  } else if (period === "year") {
-    start.setMonth(0, 1);
-    start.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 370; i++) {
+      const previous = new Date(start);
+      previous.setDate(previous.getDate() - 1);
+      const parts = jalaliParts(previous);
+      const samePeriod = period === "month"
+        ? parts.year === current.year && parts.month === current.month
+        : parts.year === current.year;
+      if (!samePeriod) break;
+      start.setTime(previous.getTime());
+    }
   } else if (period === "custom") {
     const from = $("reportFrom").value;
     const to = $("reportTo").value;
