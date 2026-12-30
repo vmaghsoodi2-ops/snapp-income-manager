@@ -28,28 +28,31 @@
 
 <section id="authGate" class="auth-gate">
   <div class="auth-card">
-    <h2>ورود امن به حساب راننده</h2>
-    <p>برای ورود از پیامک یا ایمیل استفاده کن.</p>
+    <h2>حساب راننده</h2>
+    <p>با شماره موبایل و رمز عبور خودت ثبت‌نام کن یا وارد شو؛ در این روش پیامک ارسال نمی‌شود.</p>
     <div class="auth-tabs">
-      <button type="button" id="phoneTab" class="secondary-btn">ورود با پیامک</button>
-      <button type="button" id="emailTab" class="secondary-btn">ورود با ایمیل</button>
+      <button type="button" id="registerTab" class="secondary-btn active" aria-pressed="true">ثبت‌نام</button>
+      <button type="button" id="loginTab" class="secondary-btn" aria-pressed="false">ورود</button>
     </div>
-    <button type="button" id="localModeBtn" class="secondary-btn local-mode-btn">ورود محلی بدون پیامک (فقط همین گوشی)</button>
-    <div id="phoneAuthPanel">
-      <label for="authPhone">شماره موبایل با کد کشور</label>
-      <input id="authPhone" type="tel" inputmode="tel" placeholder="+989xxxxxxxxx" autocomplete="tel">
-      <button id="sendPhoneOtpBtn" class="primary-btn">درخواست کد پیامک</button>
-      <label for="phoneOtp">کد تأیید</label>
-      <input id="phoneOtp" type="text" inputmode="numeric" maxlength="6" placeholder="کد ۶ رقمی">
-      <button id="verifyPhoneOtpBtn" class="success-btn">تأیید کد و ورود</button>
-    </div>
-    <div id="emailAuthPanel" hidden>
-      <label for="authEmail">ایمیل</label>
-      <input id="authEmail" type="email" placeholder="name@example.com" autocomplete="email">
-      <button id="sendEmailLinkBtn" class="primary-btn">ارسال لینک ورود به ایمیل</button>
+    <button type="button" id="localModeBtn" class="secondary-btn local-mode-btn">ورود محلی بدون حساب ابری (فقط همین دستگاه)</button>
+    <div id="phonePasswordPanel">
+      <div id="registerFields">
+        <label for="authFullName">نام و نام خانوادگی</label>
+        <input id="authFullName" type="text" maxlength="120" autocomplete="name" placeholder="نام و نام خانوادگی">
+      </div>
+      <label for="authPhone">شماره موبایل</label>
+      <input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912xxxxxxx یا +98912xxxxxxx">
+      <label for="authPassword">رمز عبور</label>
+      <input id="authPassword" type="password" minlength="8" autocomplete="new-password" placeholder="حداقل ۸ نویسه">
+      <div id="confirmPasswordField">
+        <label for="authPasswordConfirm">تکرار رمز عبور</label>
+        <input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="رمز را دوباره وارد کن">
+      </div>
+      <button type="button" id="registerPhonePasswordBtn" class="primary-btn">ثبت‌نام بدون پیامک</button>
+      <button type="button" id="loginPhonePasswordBtn" class="primary-btn" hidden>ورود با شماره و رمز</button>
     </div>
     <p id="authMessage" class="auth-message" role="status">در حال بررسی اتصال…</p>
-    <small>ارسال پیامک به فعال‌بودن و پیکربندی سرویس پیامکی در Supabase وابسته است. ورود ایمیلی روش جایگزین است.</small>
+    <small>توجه: چون پیامک حذف شده، برنامه مالکیت شماره را بررسی نمی‌کند. شماره را درست وارد کن و رمزت را در جای امن نگه دار؛ بازیابی خودکار رمز بدون راه تأیید هویت ممکن نیست.</small>
   </div>
 </section>
 
@@ -567,7 +570,7 @@
     </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۴</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۵</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -586,7 +589,7 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۰.۴</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۰.۵</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
