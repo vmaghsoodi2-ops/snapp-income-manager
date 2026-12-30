@@ -52,6 +52,7 @@ jobs:
           test -f manifest.webmanifest
           test -f version.json
           test -f supabase/migrations/20261230094212_create_user_ledgers_cloud_sync.sql
+          test -f supabase/migrations/20261230094824_enable_pgtap_for_rls_tests.sql
           test -f supabase/migrations/20261230104650_driver_payments_notifications_and_chat_security.sql
           test -f supabase/migrations/20261230104658_payment_card_and_support_settings.sql
           test -f supabase/migrations/20261230104724_expose_subscription_prices_to_signed_in_drivers.sql
