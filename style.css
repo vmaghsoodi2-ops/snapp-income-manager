@@ -313,3 +313,6 @@ body.authenticated #authGate { display:none; }
 body:not(.authenticated) .container,
 body:not(.authenticated) .app-footer { display:none; }
 #signOutBtn { margin:0; }
+
+
+.local-mode-btn { width:100%; margin:8px 0 0; border:1px dashed #64748b; }
