@@ -48,6 +48,52 @@
   });
   window.driverLedgerSupabase = client;
 
+  // Create the signed-in driver's public profile row once. RLS permits a user
+  // to insert only the row whose id matches their own authenticated identity.
+  const ensureProfile = async (user) => {
+    if (!user?.id) return;
+    const { data, error } = await client
+      .from("profiles")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) return;
+    const { error: insertError } = await client.from("profiles").insert({
+      id: user.id,
+      phone: user.phone || null
+    });
+    if (insertError && insertError.code !== "23505") throw insertError;
+  };
+
+  // Admin reads are still enforced by database RLS; this helper does not
+  // grant or manufacture an admin role in the browser.
+  window.driverLedgerAdminData = {
+    async listRegisteredDrivers() {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      const [profilesResult, subscriptionsResult] = await Promise.all([
+        client.from("profiles")
+          .select("id,full_name,phone,created_at")
+          .order("created_at", { ascending: false }),
+        client.from("subscriptions")
+          .select("user_id,plan_code,status,starts_at,ends_at,amount,paid_at")
+          .order("starts_at", { ascending: false })
+      ]);
+      if (profilesResult.error) throw profilesResult.error;
+      if (subscriptionsResult.error) throw subscriptionsResult.error;
+      const latest = new Map();
+      for (const subscription of (subscriptionsResult.data || [])) {
+        if (!latest.has(subscription.user_id)) latest.set(subscription.user_id, subscription);
+      }
+      return (profilesResult.data || []).map(profile => ({
+        ...profile,
+        subscription: latest.get(profile.id) || null
+      }));
+    }
+  };
+
   // One private JSON ledger row per authenticated user. RLS on user_ledgers
   // restricts every read/write to auth.uid() = user_id.
   const cloudSync = (() => {
@@ -120,6 +166,10 @@
     document.body.classList.add("authenticated");
     window.driverLedgerUser = session.user;
     window.driverLedgerUserId = session.user.id;
+    void ensureProfile(session.user).catch((error) => {
+      console.error("Driver profile initialization failed", error);
+      message("حساب ورود شد، اما ساخت پرونده راننده کامل نشد. اتصال را بررسی کن.");
+    });
     message("ورود تأیید شد. در حال دریافت دفتر حساب از فضای ابری…");
     const signOut = document.getElementById("signOutBtn");
     if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حساب"; }
