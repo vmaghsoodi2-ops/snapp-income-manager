@@ -343,7 +343,7 @@
       let channel=client.channel("driver-ledger-live-"+user.id)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages",filter:"recipient_id=eq."+user.id},alert)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages",filter:"sender_id=eq."+user.id},refresh)
-        .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id},alert);
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id},alert)
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"referral_rewards",filter:"user_id=eq."+user.id},alert);
       if(user.app_metadata?.role==="admin") {
         channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"payment_requests"},alert);
