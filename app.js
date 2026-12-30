@@ -1307,7 +1307,7 @@ async function saveReferral() {
     await window.driverLedgerAdminData?.saveSubscriptionConfig(config);
     Object.assign(db.settings, config);
     saveDB();
-    showMessage("قانون تخفیف معرف در سرور ذخیره شد. شمارش خریدهای پرداخت‌شده هنوز به درگاه پرداخت متصل نیست.");
+    showMessage("قانون معرف ذخیره شد؛ فقط پس از تأیید پرداخت راننده معرفی‌شده، خرید او در شمارش معرف ثبت می‌شود و در هر آستانه پاداش تخفیف برای معرف ساخته می‌شود.");
   } catch (error) {
     console.error("Referral settings save failed", error);
     showMessage("ذخیره قانون معرف انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
