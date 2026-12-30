@@ -176,7 +176,26 @@ function refreshSelects() {
   fillSelect("reportVehicle", db.vehicles, "همه وسایل", x => x.model);
 }
 
+function isAdminUser() {
+  const user = window.driverLedgerUser;
+  return !!user && !user.isLocal &&
+    user.app_metadata?.role === "admin";
+}
+
+function applyRoleVisibility() {
+  const adminButton = document.querySelector('.nav-btn[data-page="admin"]');
+  if (adminButton) adminButton.hidden = !isAdminUser();
+  if (!isAdminUser() && document.getElementById("page-admin")?.classList.contains("active")) {
+    showPage("home");
+  }
+}
+
 function showPage(name) {
+  if (name === "admin" && !isAdminUser()) {
+    showMessage("دسترسی مدیریت فقط برای حساب مدیر تأییدشده فعال است.");
+    name = "home";
+  }
+
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === "page-" + name);
   });
@@ -979,6 +998,10 @@ function renderHome() {
 /* تنظیمات و اشتراک نمایشی */
 
 function renderAdmin() {
+  if (!isAdminUser()) {
+    showMessage("دسترسی مدیریت برای این حساب فعال نیست.");
+    return;
+  }
   const settings = db.settings;
 
   [
@@ -1204,6 +1227,7 @@ function renderAll() {
 
 function init() {
   bindEvents();
+  applyRoleVisibility();
 
   if ($("expenseDate")) {
     $("expenseDate").value = today();
@@ -1274,14 +1298,16 @@ async function startForSignedInUser(user) {
     try { localData = localRaw ? JSON.parse(localRaw) : null; } catch (_) {}
 
     let cloudData = null;
+    let cloudLoadSucceeded = user.isLocal;
     if (!user.isLocal) {
       try {
         cloudData = await window.driverLedgerCloudSync?.load(user.id);
+        cloudLoadSucceeded = true;
       } catch (error) {
         console.error("Cloud ledger load failed", error);
-        showMessage("اتصال ابری برقرار نشد؛ فعلاً اطلاعات همین گوشی باز می‌شود.");
+        showMessage("اتصال ابری برقرار نشد؛ اطلاعات محلی فقط برای مشاهده باز می‌شود و فعلاً به ابر نوشته نمی‌شود.");
         const status = document.getElementById("cloudSyncStatus");
-        if (status) status.textContent = "همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی باز شد.";
+        if (status) status.textContent = "اتصال ابری در دسترس نیست؛ اطلاعات محلی باز شد و نوشتن ابری متوقف است.";
       }
     }
 
@@ -1301,7 +1327,7 @@ async function startForSignedInUser(user) {
     }
 
     init();
-    if (!user.isLocal) {
+    if (!user.isLocal && cloudLoadSucceeded) {
       saveDB();
       const status = document.getElementById("cloudSyncStatus");
       if (status) status.textContent = "همگام‌سازی ابری فعال است؛ تغییرات پس از ذخیره به حساب شما ارسال می‌شود.";
