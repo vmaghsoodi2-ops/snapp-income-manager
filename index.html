@@ -162,8 +162,8 @@
         <option value="">انتخاب وسیله</option>
       </select>
 
-      <label for="shiftService">نوع فعالیت</label>
-      <select id="shiftService">
+      <label for="shiftService">سرویس‌های این شیفت (می‌توانی چند مورد را انتخاب کنی)</label>
+      <select id="shiftService" multiple size="4" aria-describedby="shiftServiceHelp">
         <option value="snapp">اسنپ خودرو</option>
         <option value="tapsi">تپسی خودرو</option>
         <option value="intercity">مسافر بین‌راهی</option>
@@ -173,6 +173,7 @@
         <option value="tapsi_motor">تپسی موتوری</option>
         <option value="personal">فعالیت شخصی</option>
       </select>
+      <p id="shiftServiceHelp" class="muted">برای انتخاب چند مورد، روی هر سرویس بزن؛ سرویس‌های غیرفعال را از بخش مدیریت پایین خاموش کن.</p>
 
       <div class="service-manager">
         <h3>مدیریت سرویس‌های کاری</h3>
