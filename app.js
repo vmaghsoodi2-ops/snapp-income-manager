@@ -1002,6 +1002,17 @@ function renderAdmin() {
 }
 
 function saveSubscriptionSettings() {
+  const trialInput = $("trialDays");
+  const trialText = String(trialInput?.value ?? "").trim();
+  const requestedTrialDays = Number(trialText);
+
+  if (!trialText || !Number.isInteger(requestedTrialDays) ||
+      requestedTrialDays < 0 || requestedTrialDays > 3650) {
+    showMessage("روزهای رایگان باید عدد صحیح بین صفر تا ۳۶۵۰ باشد.");
+    if (trialInput) trialInput.value = db.settings.trialDays;
+    return;
+  }
+
   [
     "price1Month",
     "price2Month",
@@ -1019,17 +1030,9 @@ function saveSubscriptionSettings() {
       input.type === "number" ? number(input.value) : input.value;
   });
 
-  const trialInput = $("trialDays");
-  const requestedTrialDays = Number(trialInput?.value);
-  if (!Number.isInteger(requestedTrialDays) || requestedTrialDays < 0 || requestedTrialDays > 3650) {
-    showMessage("روزهای آزمایشی باید عدد صحیح بین صفر تا ۳۶۵۰ باشد.");
-    if (trialInput) trialInput.value = db.settings.trialDays;
-    return;
-  }
   db.settings.trialDays = requestedTrialDays;
-
   saveDB();
-  showMessage("تنظیمات ذخیره شد. تعداد روزهای جدید برای راننده‌های بعدی اعمال می‌شود.");
+  showMessage("تنظیمات ذخیره شد. تعداد روزهای رایگان جدید برای راننده‌های بعدی اعمال می‌شود.");
 }
 
 function saveReferral() {
