@@ -20,6 +20,8 @@
     message("حالت محلی فعال است: اطلاعات فقط روی همین گوشی و همین مرورگر ذخیره می‌شود و به فضای ابری نمی‌رود.");
     const signOut = document.getElementById("signOutBtn");
     if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی"; }
+    const changePasswordButton = document.getElementById("changePasswordBtn");
+    if (changePasswordButton) changePasswordButton.hidden = true;
     if (typeof window.onDriverLedgerSignedIn === "function") window.onDriverLedgerSignedIn(window.driverLedgerUser);
   };
   const restoreLocalMode = () => {
@@ -462,6 +464,8 @@
     message("ورود تأیید شد. در حال دریافت دفتر حساب از فضای ابری…");
     const signOut = document.getElementById("signOutBtn");
     if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حساب"; }
+    const changePasswordButton = document.getElementById("changePasswordBtn");
+    if (changePasswordButton) changePasswordButton.hidden = false;
     if (typeof window.onDriverLedgerSignedIn === "function") {
       window.onDriverLedgerSignedIn(session.user);
     }
@@ -570,6 +574,53 @@
     } catch (error) {
       console.error("Phone/password login failed", error);
       message("ورود انجام نشد. اتصال اینترنت را بررسی کن.");
+    }
+  });
+
+  const passwordPanel = document.getElementById("changePasswordPanel");
+  const passwordMessage = (text) => {
+    const node = document.getElementById("changePasswordMessage");
+    if (node) node.textContent = text;
+  };
+  document.getElementById("changePasswordBtn")?.addEventListener("click", () => {
+    if (!window.driverLedgerUser || window.driverLedgerUser.isLocal) {
+      return message("برای تغییر رمز باید با حساب اینترنتی وارد شوی.");
+    }
+    if (passwordPanel) passwordPanel.hidden = false;
+    passwordMessage("");
+  });
+  document.getElementById("cancelChangePasswordBtn")?.addEventListener("click", () => {
+    if (passwordPanel) passwordPanel.hidden = true;
+    ["currentPassword","newPassword","confirmNewPassword"].forEach(id => {
+      const field = document.getElementById(id);
+      if (field) field.value = "";
+    });
+    passwordMessage("");
+  });
+  document.getElementById("saveNewPasswordBtn")?.addEventListener("click", async () => {
+    const user = window.driverLedgerUser;
+    if (!user || user.isLocal || !user.email) return passwordMessage("حساب اینترنتی معتبر پیدا نشد؛ دوباره وارد شو.");
+    const current = String(document.getElementById("currentPassword")?.value || "");
+    const next = String(document.getElementById("newPassword")?.value || "");
+    const confirm = String(document.getElementById("confirmNewPassword")?.value || "");
+    if (!current) return passwordMessage("رمز فعلی را وارد کن.");
+    if (next.length < 8) return passwordMessage("رمز جدید باید حداقل ۸ نویسه داشته باشد.");
+    if (next !== confirm) return passwordMessage("تکرار رمز جدید یکسان نیست.");
+    if (next === current) return passwordMessage("رمز جدید باید با رمز فعلی متفاوت باشد.");
+    passwordMessage("در حال بررسی رمز فعلی و ذخیره رمز جدید…");
+    try {
+      const { error: verifyError } = await client.auth.signInWithPassword({ email: user.email, password: current });
+      if (verifyError) return passwordMessage("رمز فعلی درست نیست؛ تغییر رمز انجام نشد.");
+      const { error: updateError } = await client.auth.updateUser({ password: next });
+      if (updateError) return passwordMessage("ذخیره رمز جدید انجام نشد: " + updateError.message);
+      passwordMessage("رمز عبور با موفقیت تغییر کرد. از این پس با رمز جدید وارد شو.");
+      ["currentPassword","newPassword","confirmNewPassword"].forEach(id => {
+        const field = document.getElementById(id);
+        if (field) field.value = "";
+      });
+    } catch (error) {
+      console.error("Driver password update failed", error);
+      passwordMessage("تغییر رمز انجام نشد؛ اتصال اینترنت را بررسی و دوباره تلاش کن.");
     }
   });
 
