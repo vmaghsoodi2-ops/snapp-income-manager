@@ -611,97 +611,62 @@ function startShift() {
   showMessage("شیفت شروع شد.");
 }
 
-function startGPS() {
-  if (!navigator.geolocation) {
-    $("gpsStatus").textContent = "GPS در این مرورگر پشتیبانی نمی‌شود.";
-    return;
+function processGPSFix(current) {
+  if (!db.activeShift) return;
+  if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
+      current.accuracy > 35 || current.accuracy < 0) return;
+  db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints) ? db.activeShift.routePoints : [];
+  const previous = gpsLastPoint;
+  if (!db.activeShift.routePoints.length ||
+      current.time - db.activeShift.routePoints[db.activeShift.routePoints.length - 1].time >= 15000) {
+    db.activeShift.routePoints.push({lat:current.lat,lon:current.lon,time:current.time,accuracy:current.accuracy});
+    if (db.activeShift.routePoints.length > 2000) db.activeShift.routePoints.shift();
   }
-
-  $("gpsStatus").textContent = "در انتظار اجازه GPS...";
-
-  gpsWatch = navigator.geolocation.watchPosition(
-    position => {
-      const coords = position.coords;
-      const current = {
-        lat: coords.latitude,
-        lon: coords.longitude,
-        time: position.timestamp,
-        accuracy: coords.accuracy
-      };
-
-      if (!db.activeShift) return;
-      if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
-          current.accuracy > 35 || current.accuracy < 0) {
-        $("gpsStatus").textContent = "دقت GPS کافی نیست؛ در حال انتظار برای موقعیت دقیق‌تر…";
-        return;
-      }
-
-      $("gpsStatus").textContent = "GPS فعال است.";
-      db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints)
-        ? db.activeShift.routePoints
-        : [];
-      if (!db.activeShift.routePoints.length ||
-          current.time - db.activeShift.routePoints[db.activeShift.routePoints.length - 1].time >= 15000) {
-        db.activeShift.routePoints.push({
-          lat: current.lat,
-          lon: current.lon,
-          time: current.time,
-          accuracy: current.accuracy
-        });
-        if (db.activeShift.routePoints.length > 2000) {
-          db.activeShift.routePoints.shift();
-        }
-      }
-
-      if (gpsLastPoint) {
-        const meters = distanceBetween(
-          gpsLastPoint.lat,
-          gpsLastPoint.lon,
-          current.lat,
-          current.lon
-        );
-
-        const elapsed = Math.max(
-          0,
-          (current.time - gpsLastPoint.time) / 1000
-        );
-
-        const speed = elapsed > 0 ? meters / elapsed : 0;
-        // Reject stale fixes, GPS jumps and physically implausible segments.
-        // Small position jitter while stopped is ignored rather than counted.
-        if (elapsed > 0 && elapsed <= 90 && meters >= 3 &&
-            meters <= 1000 && speed <= 55) {
-          gpsDistance += meters / 1000;
-
-          if (speed >= 1.0) {
-            movingSeconds += elapsed;
-            lastMovementTime = current.time;
-          }
-
-          db.activeShift.distance = gpsDistance;
-          db.activeShift.movingSeconds = movingSeconds;
-        }
-
-        // Persist the active shift and route even when the vehicle is stopped,
-        // so a reload does not discard the latest accepted GPS information.
-        db.activeShift.lastGpsAt = current.time;
-        db.activeShift.lastGpsAccuracy = current.accuracy;
-        saveDB();
-        renderShiftStatus();
-      }
-
-      gpsLastPoint = current;
-    },
-    error => {
-      $("gpsStatus").textContent =
-        "GPS در دسترس نیست؛ می‌توانید کیلومتر را دستی وارد کنید.";
-    },
-    {
-      enableHighAccuracy: true,
-      maximumAge: 5000,
-      timeout: 15000
+  if (previous) {
+    const meters = distanceBetween(previous.lat,previous.lon,current.lat,current.lon);
+    const elapsed = Math.max(0,(current.time-previous.time)/1000);
+    const speed = elapsed > 0 ? meters/elapsed : 0;
+    if (elapsed > 0 && elapsed <= 90 && meters >= 3 && meters <= 1000 && speed <= 55) {
+      gpsDistance += meters/1000;
+      if (speed >= 1) { movingSeconds += elapsed; lastMovementTime = current.time; }
+      db.activeShift.distance = gpsDistance;
+      db.activeShift.movingSeconds = movingSeconds;
     }
-  );
+  }
+  db.activeShift.lastGpsAt = current.time;
+  db.activeShift.lastGpsAccuracy = current.accuracy;
+  gpsLastPoint = current;
+  saveDB();
+  renderShiftStatus();
+}
+function drainNativeGpsQueue() {
+  try {
+    if (!window.AndroidDriverGps?.drainPoints || !db.activeShift) return;
+    const points = JSON.parse(window.AndroidDriverGps.drainPoints() || "[]");
+    points.forEach(point => processGPSFix(point));
+    if (points.length) $("gpsStatus").textContent = "GPS اندروید فعال است؛ " + points.length + " موقعیت همگام شد.";
+  } catch (error) { console.error("Native GPS queue failed", error); }
+}
+function startGPS() {
+  if (window.AndroidDriverGps?.startTracking && db.activeShift) {
+    try {
+      window.AndroidDriverGps.startTracking(String(db.activeShift.id));
+      $("gpsStatus").textContent = "GPS اندروید فعال است؛ اعلان شیفت نمایش داده می‌شود.";
+      drainNativeGpsQueue();
+      if (window.nativeGpsPoll) clearInterval(window.nativeGpsPoll);
+      window.nativeGpsPoll = setInterval(drainNativeGpsQueue, 4000);
+      return;
+    } catch (error) { console.error("Native GPS start failed", error); }
+  }
+  if (!navigator.geolocation) { $("gpsStatus").textContent = "GPS در این مرورگر پشتیبانی نمی‌شود."; return; }
+  $("gpsStatus").textContent = "در انتظار اجازه GPS...";
+  gpsWatch = navigator.geolocation.watchPosition(position => {
+    const c = position.coords;
+    processGPSFix({lat:c.latitude,lon:c.longitude,time:position.timestamp,accuracy:c.accuracy});
+    $("gpsStatus").textContent = "GPS مرورگر فعال است.";
+  }, () => {
+    $("gpsStatus").textContent = "GPS در دسترس نیست؛ می‌توانید کیلومتر را دستی وارد کنید.";
+  }, {enableHighAccuracy:true,maximumAge:5000,timeout:15000});
 }
 
 function distanceBetween(lat1, lon1, lat2, lon2) {
@@ -763,6 +728,9 @@ function endShift() {
     return;
   }
 
+  if (window.AndroidDriverGps?.drainPoints) drainNativeGpsQueue();
+  if (window.nativeGpsPoll) { clearInterval(window.nativeGpsPoll); window.nativeGpsPoll = null; }
+  if (window.AndroidDriverGps?.stopTracking) { try { window.AndroidDriverGps.stopTracking(); } catch (error) { console.error(error); } }
   const active = db.activeShift;
 
   active.end = new Date().toISOString();
