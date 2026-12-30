@@ -817,7 +817,7 @@ function saveDailyIncome() {
     showMessage("ابتدا شیفت باز را پایان دهید، سپس مجموع درآمد روز را ثبت کنید.");
     return;
   }
-  if (!driverId || (!amount && !["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].some(id => number($(id)?.value)))) { showMessage("راننده و مجموع درآمد یا مبالغ سرویس‌ها را وارد کنید."); return; }
+  if (!driverId || (!amount && !["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].some(id => number($(id)?.value)))) { showMessage("راننده و مجموع درآمد یا مبالغ سرویس‌ها را وارد کنید."); return; }
   db.dailyIncomes = db.dailyIncomes || [];
   const old = db.dailyIncomes.find(x => x.driverId === driverId && x.date === date);
   const sourceAmounts = {
@@ -825,7 +825,9 @@ function saveDailyIncome() {
     tapsi: number($("dailyIncomeTapsi")?.value),
     intercity: number($("dailyIncomeIntercity")?.value),
     taxi: number($("dailyIncomeTaxi")?.value),
-    motorcycle: number($("dailyIncomeMotorcycle")?.value),
+    snapp_motor: number($("dailyIncomeSnappMotor")?.value),
+    tapsi_motor: number($("dailyIncomeTapsiMotor")?.value),
+    delivery: number($("dailyIncomeDelivery")?.value),
     other: number($("dailyIncomeOther")?.value)
   };
   const hasSourceBreakdown = Object.values(sourceAmounts).some(value => value > 0);
@@ -847,7 +849,7 @@ function saveDailyIncome() {
     db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
   }
   saveDB();
-  ["dailyIncomeAmount","dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther","dailyIncomeNote"].forEach(id => { if ($(id)) $(id).value = ""; });
+  ["dailyIncomeAmount","dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther","dailyIncomeNote"].forEach(id => { if ($(id)) $(id).value = ""; });
   renderDailyIncomeHistory(); renderDailyIncomeAllocation(); renderHome(); runReport();
   showMessage("مجموع درآمد روزانه ذخیره شد. در صورت تمایل درآمد را بین شیفت‌ها تقسیم کنید.");
 }
@@ -897,7 +899,7 @@ function renderDailyIncomeHistory() {
   const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
   list.innerHTML = rows.length ? rows.map(item => {
     const src = item.sourceAmounts || {};
-    const breakdown = Object.entries({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",motorcycle:"موتور/پیک",other:"سایر"})
+    const breakdown = Object.entries({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",delivery:"پیک موتوری",motorcycle:"موتور/پیک قدیمی",other:"سایر"})
       .filter(([key]) => number(src[key]) > 0)
       .map(([key,label]) => label + ": " + money(src[key]) + " تومان")
       .join(" | ");
@@ -1170,7 +1172,7 @@ function runReport() {
     const source = row.sourceAmounts || {};
     Object.keys(totals).forEach(key => { totals[key] += number(source[key]); });
     return totals;
-  }, {snapp:0,tapsi:0,intercity:0,taxi:0,motorcycle:0,other:0});
+  }, {snapp:0,tapsi:0,intercity:0,taxi:0,snapp_motor:0,tapsi_motor:0,delivery:0,motorcycle:0,other:0});
   $("reportDetails").innerHTML = `
     <p>هزینه‌های ثبت‌شده در شیفت: ${money(shiftCosts)} تومان</p>
     <p>هزینه‌های جداگانه: ${money(extraCosts)} تومان</p>
@@ -1178,7 +1180,9 @@ function runReport() {
     <p>درآمد تپسی خودرو: ${money(sourceTotals.tapsi)} تومان</p>
     <p>درآمد مسافر بین‌راهی: ${money(sourceTotals.intercity)} تومان</p>
     <p>درآمد تاکسی شهری: ${money(sourceTotals.taxi)} تومان</p>
-    <p>درآمد موتور و پیک: ${money(sourceTotals.motorcycle)} تومان</p>
+    <p>درآمد اسنپ موتوری: ${money(sourceTotals.snapp_motor)} تومان</p>
+    <p>درآمد تپسی موتوری: ${money(sourceTotals.tapsi_motor)} تومان</p>
+    <p>درآمد پیک موتوری: ${money(sourceTotals.delivery + sourceTotals.motorcycle)} تومان</p>
     <p>سایر درآمدها: ${money(sourceTotals.other)} تومان</p>
   `;
 }
@@ -1895,14 +1899,14 @@ function bindEvents() {
   $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
-  ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].forEach(id => {
+  ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => {
     $(id)?.addEventListener("input", () => {
-      const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
+      const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
       if ($("dailyIncomeAmount")) $("dailyIncomeAmount").value = total || "";
     });
   });
   $("dailyIncomeAmount")?.addEventListener("input", () => {
-    ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
+    ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
   });
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
   $("dailyIncomeDriver")?.addEventListener("change", renderDailyIncomeAllocation);
