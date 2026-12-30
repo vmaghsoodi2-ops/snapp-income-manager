@@ -1317,6 +1317,7 @@ async function saveReferral() {
 
 /* پرداخت دستی، پیام‌رسانی و اعلان‌ها */
 let paymentSettingsCache = {};
+let referralRewardsCache = [];
 let supportOtherUserId = null;
 let supportRealtimeChannel = null;
 
@@ -1342,7 +1343,14 @@ function playSupportAlert() {
 
 function getPlanPrice(months, config) {
   const key = "price" + Number(months) + "Month";
-  return number(config?.[key] ?? db.settings[key]);
+  const base = number(config?.[key] ?? db.settings[key]);
+  const rewardId = $("paymentReward")?.value || "";
+  const reward = referralRewardsCache.find(item => item.id === rewardId && Number(item.uses_remaining)>0);
+  if (!reward) return base;
+  const discount = reward.discount_type === "percent"
+    ? Math.round(base * Math.min(100,number(reward.discount_value)) / 100)
+    : Math.min(base,number(reward.discount_value));
+  return Math.max(0,base-discount);
 }
 
 function renderPaymentAmount() {
@@ -1428,7 +1436,8 @@ async function submitPaymentRequest() {
     await window.driverLedgerPayments.submit({
       file, amount, months, transferredAt,
       tracking: $("paymentTracking")?.value || "",
-      referralCode: $("paymentReferralCode")?.value || ""
+      referralCode: $("paymentReferralCode")?.value || "",
+      rewardId: $("paymentReward")?.value || null
     });
     $("paymentReceipt").value = "";
     $("paymentTracking").value = "";
@@ -1509,7 +1518,18 @@ async function loadMyReferralInfo() {
   if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
   try {
     const info=await window.driverLedgerPayments.getMyReferralInfo();
-    target.textContent=info.code ? info.code+" | پرداخت‌شده: "+money(info.paidCount) : "کد معرف در دسترس نیست";
+    referralRewardsCache=info.rewards||[];
+    target.textContent=info.code ? info.code+" | معرفی‌های پرداخت‌شده: "+money(info.paidCount) : "کد معرف در دسترس نیست";
+    const select=$("paymentReward");
+    if(select) {
+      select.innerHTML='<option value="">بدون تخفیف</option>'+referralRewardsCache.map(item=>{
+        const label=item.discount_type==="percent"
+          ? money(item.discount_value)+" درصد تخفیف (مرحله "+money(item.milestone)+")"
+          : money(item.discount_value)+" تومان تخفیف (مرحله "+money(item.milestone)+")";
+        return '<option value="'+escapeHTML(item.id)+'">'+escapeHTML(label)+'</option>';
+      }).join("");
+    }
+    renderPaymentAmount();
   } catch(error) {
     console.error("Referral info load failed",error);
     target.textContent="کد معرف دریافت نشد";
@@ -1774,6 +1794,7 @@ function bindEvents() {
 
 
   $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
+  $("paymentReward")?.addEventListener("change", renderPaymentAmount);
   $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
   $("savePaymentSettingsBtn")?.addEventListener("click", saveAdminPaymentSettings);
   $("sendSupportMessageBtn")?.addEventListener("click", sendSupportMessage);
