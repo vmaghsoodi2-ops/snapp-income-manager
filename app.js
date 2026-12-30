@@ -630,8 +630,9 @@ function startGPS() {
       };
 
       if (!db.activeShift) return;
-      if (current.accuracy > 60) {
-        $("gpsStatus").textContent = "دقت GPS پایین است.";
+      if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
+          current.accuracy > 35 || current.accuracy < 0) {
+        $("gpsStatus").textContent = "دقت GPS کافی نیست؛ در حال انتظار برای موقعیت دقیق‌تر…";
         return;
       }
 
@@ -665,19 +666,28 @@ function startGPS() {
           (current.time - gpsLastPoint.time) / 1000
         );
 
-        if (meters >= 5 && meters <= 1500 && elapsed > 0 && elapsed < 180) {
+        const speed = elapsed > 0 ? meters / elapsed : 0;
+        // Reject stale fixes, GPS jumps and physically implausible segments.
+        // Small position jitter while stopped is ignored rather than counted.
+        if (elapsed > 0 && elapsed <= 90 && meters >= 3 &&
+            meters <= 1000 && speed <= 55) {
           gpsDistance += meters / 1000;
 
-          if (meters / elapsed > 0.8) {
+          if (speed >= 1.0) {
             movingSeconds += elapsed;
             lastMovementTime = current.time;
           }
 
           db.activeShift.distance = gpsDistance;
           db.activeShift.movingSeconds = movingSeconds;
-          saveDB();
-          renderShiftStatus();
         }
+
+        // Persist the active shift and route even when the vehicle is stopped,
+        // so a reload does not discard the latest accepted GPS information.
+        db.activeShift.lastGpsAt = current.time;
+        db.activeShift.lastGpsAccuracy = current.accuracy;
+        saveDB();
+        renderShiftStatus();
       }
 
       gpsLastPoint = current;
@@ -1707,7 +1717,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.0.9";
+const APP_VERSION = "1.1.0";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
