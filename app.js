@@ -1466,7 +1466,8 @@ async function renderAdminPaymentRequests() {
       return '<div class="payment-item" data-payment-id="' + escapeHTML(row.id) + '">' +
         '<strong>' + escapeHTML(row.profile?.full_name || "راننده") + '</strong>' +
         '<p>شماره: ' + escapeHTML(row.profile?.phone || "ثبت نشده") + '</p>' +
-        '<p>طرح: ' + money(row.plan_months) + ' ماه | مبلغ: ' + money(row.amount) + ' تومان</p>' +
+        '<p>طرح: ' + money(row.plan_months) + ' ماه | مبلغ پرداختی: ' + money(row.amount) + ' تومان' +
+        (number(row.discount_amount) ? ' | تخفیف: ' + money(row.discount_amount) + ' تومان' : '') + '</p>' +
         '<p>تاریخ واریز: ' + escapeHTML(row.transferred_at || "") +
         ' | کد پیگیری: ' + escapeHTML(row.transaction_ref || "ثبت نشده") + '</p>' +
         '<p>وضعیت: ' + status + '</p>' +
