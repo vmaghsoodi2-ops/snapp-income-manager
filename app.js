@@ -1282,12 +1282,12 @@ async function saveSubscriptionSettings() {
 }
 
 async function saveReferral() {
-  const referralCode = $("referralCode").value.trim();
+  const referralCode = $("referralCode")?.value.trim() || "";
   const referralType = $("referralType").value;
   const referralValue = number($("referralValue").value);
   const referralCount = number($("referralCount").value);
 
-  if (!referralCode || referralCount < 1 ||
+  if (referralCount < 1 ||
       (referralType !== "percent" && referralType !== "fixed") ||
       (referralType === "percent" && referralValue > 100)) {
     showMessage("کد معرف، تعداد خرید و مقدار تخفیف را بررسی کنید.");
