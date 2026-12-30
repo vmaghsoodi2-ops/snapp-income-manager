@@ -77,6 +77,10 @@ function loadDB() {
 function saveDB() {
   try {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
+    const user = window.driverLedgerUser;
+    if (user?.id && !user.isLocal) {
+      window.driverLedgerCloudSync?.schedule(user.id, db);
+    }
     return true;
   } catch (error) {
     showMessage("ذخیره اطلاعات انجام نشد. فضای مرورگر را بررسی کنید.");
@@ -1212,21 +1216,89 @@ function init() {
   }
 }
 
-function startForSignedInUser(user) {
-  if (window.__driverLedgerStarted || !user?.id) return;
-  window.__driverLedgerStarted = true;
-  DB_KEY = "driver_account_v2_" + user.id;
+function normalizeDB(saved) {
+  const base = defaultDB();
+  const source = saved && typeof saved === "object" ? saved : {};
+  return {
+    ...base,
+    ...source,
+    drivers: Array.isArray(source.drivers) ? source.drivers : [],
+    vehicles: Array.isArray(source.vehicles) ? source.vehicles : [],
+    shifts: Array.isArray(source.shifts) ? source.shifts : [],
+    expenses: Array.isArray(source.expenses) ? source.expenses : [],
+    settings: { ...base.settings, ...(source.settings || {}) }
+  };
+}
 
-  // Preserve old local data; ask before assigning it to the first signed-in account.
-  const legacy = localStorage.getItem("driver_account_v2");
-  if (!localStorage.getItem(DB_KEY) && legacy) {
-    if (confirm("اطلاعات قدیمی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
+function hasLedgerData(value) {
+  return !!value && ["drivers", "vehicles", "shifts", "expenses"].some(
+    key => Array.isArray(value[key]) && value[key].length > 0
+  );
+}
+
+function mergeLedgerData(cloudData, localData) {
+  const cloud = normalizeDB(cloudData);
+  const local = normalizeDB(localData);
+  for (const key of ["drivers", "vehicles", "shifts", "expenses"]) {
+    const rows = new Map();
+    cloud[key].forEach(item => rows.set(item.id, item));
+    local[key].forEach(item => rows.set(item.id, item));
+    cloud[key] = Array.from(rows.values());
+  }
+  cloud.settings = { ...cloud.settings, ...local.settings };
+  if (local.activeShift) cloud.activeShift = local.activeShift;
+  return cloud;
+}
+
+async function startForSignedInUser(user) {
+  if (!user?.id || window.__driverLedgerStartPromise) return;
+  window.__driverLedgerStartPromise = (async () => {
+    DB_KEY = "driver_account_v2_" + user.id;
+
+    // Offer the older single-device database for explicit import.
+    const legacy = localStorage.getItem("driver_account_v2");
+    if (!localStorage.getItem(DB_KEY) && legacy &&
+        confirm("اطلاعات قدیمی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
       localStorage.setItem(DB_KEY, legacy);
     }
-  }
 
-  db = loadDB();
-  init();
+    const localRaw = localStorage.getItem(DB_KEY);
+    let localData = null;
+    try { localData = localRaw ? JSON.parse(localRaw) : null; } catch (_) {}
+
+    let cloudData = null;
+    if (!user.isLocal) {
+      try {
+        cloudData = await window.driverLedgerCloudSync?.load(user.id);
+      } catch (error) {
+        console.error("Cloud ledger load failed", error);
+        showMessage("اتصال ابری برقرار نشد؛ فعلاً اطلاعات همین گوشی باز می‌شود.");
+      }
+    }
+
+    if (cloudData) {
+      if (hasLedgerData(localData)) {
+        localStorage.setItem(DB_KEY + "_local_backup", localRaw);
+        if (confirm("برای این حساب اطلاعات ابری و اطلاعات همین گوشی هر دو وجود دارد. ادغام شوند؟ (در صورت رد، نسخه محلی جداگانه پشتیبان می‌ماند.)")) {
+          db = mergeLedgerData(cloudData, localData);
+        } else {
+          db = normalizeDB(cloudData);
+        }
+      } else {
+        db = normalizeDB(cloudData);
+      }
+    } else {
+      db = normalizeDB(localData);
+    }
+
+    init();
+    if (!user.isLocal) {
+      saveDB();
+      const status = document.getElementById("authMessage");
+      if (status) status.textContent = "همگام‌سازی ابری فعال است؛ تغییرات پس از ذخیره به حساب شما ارسال می‌شود.";
+    }
+  })();
+  return window.__driverLedgerStartPromise;
 }
 
 window.onDriverLedgerSignedIn = startForSignedInUser;
