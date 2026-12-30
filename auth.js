@@ -20,15 +20,22 @@
     if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی"; }
     if (typeof window.onDriverLedgerSignedIn === "function") window.onDriverLedgerSignedIn(window.driverLedgerUser);
   };
-  if (localStorage.getItem(LOCAL_MODE_KEY) === "1") {
+  const restoreLocalMode = () => {
+    if (localStorage.getItem(LOCAL_MODE_KEY) !== "1") return;
     document.body.classList.add("authenticated");
     window.driverLedgerUser = { id: "local-device", isLocal: true };
     window.driverLedgerUserId = "local-device";
-  }
+    const signOut = document.getElementById("signOutBtn");
+    if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی"; }
+    message("حالت محلی فعال است: اطلاعات فقط روی همین گوشی و همین مرورگر ذخیره می‌شود و به فضای ابری نمی‌رود.");
+  };
   document.getElementById("localModeBtn")?.addEventListener("click", activateLocalMode);
 
   if (!window.supabase?.createClient) {
-    message("کتابخانه ورود بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره باز کن.");
+    restoreLocalMode();
+    message(localStorage.getItem(LOCAL_MODE_KEY) === "1"
+      ? "حالت محلی فعال است؛ اطلاعات فقط روی همین گوشی ذخیره می‌شود."
+      : "کتابخانه ورود بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره باز کن.");
     console.error("Supabase JS SDK did not load.");
     return;
   }
@@ -63,10 +70,12 @@
   const ready = client.auth.getSession().then(({ data, error }) => {
     if (error) message("خطا در بررسی ورود: " + error.message);
     if (data?.session) setSignedIn(data.session);
+    else restoreLocalMode();
     return data?.session || null;
   }).catch((error) => {
     message("بررسی ورود انجام نشد. اتصال اینترنت را بررسی و صفحه را دوباره بارگذاری کن.");
     console.error("Supabase session check failed", error);
+    restoreLocalMode();
     return null;
   });
   window.driverLedgerAuthReady = ready;
