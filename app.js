@@ -972,8 +972,7 @@ function runReport() {
 }
 
 function renderHome() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  const start = getPeriodDates("today").start;
 
   const shifts = db.shifts.filter(x =>
     new Date(x.start) >= start
