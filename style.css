@@ -324,7 +324,8 @@ body:not(.authenticated) .app-footer { display:none; }
 .auth-tabs button.active { background:#123b5d; color:#fff; }
 .auth-card input[type="password"] { letter-spacing:.03em; }
 .auth-card .auth-message { overflow-wrap:anywhere; }
-.auth-support { margin-top: 12px; text-align: center; font-weight: 600; }.auth-support a { direction: ltr; unicode-bidi: isolate; display: inline-block; }\n
+.auth-support { margin-top: 12px; text-align: center; font-weight: 600; }.auth-support a { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
 #changePasswordPanel .auth-card { max-width: 460px; }
 #changePasswordPanel input { width: 100%; margin: 6px 0 14px; }
 
