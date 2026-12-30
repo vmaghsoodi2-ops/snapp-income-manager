@@ -11,12 +11,53 @@ let DB_KEY = "driver_account_v2";
 const $ = id => document.getElementById(id);
 
 const number = value => {
-  const n = Number(value);
+  const normalized = String(value ?? "")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[٬,\s]/g, "")
+    .replace(/٫/g, ".");
+  const n = Number(normalized);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
 const money = value =>
   Math.round(number(value)).toLocaleString("fa-IR");
+
+function formatMoneyInput(input) {
+  if (!input) return;
+  const raw = String(input.value || "");
+  const cursor = input.selectionStart ?? raw.length;
+  const digitsBeforeCursor = raw.slice(0, cursor).replace(/[^0-9۰-۹٠-٩]/g, "").length;
+  const digits = raw
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/\D/g, "");
+  const grouped = digits ? Number(digits).toLocaleString("en-US") : "";
+  input.value = grouped;
+  let position = 0, counted = 0;
+  while (position < grouped.length && counted < digitsBeforeCursor) {
+    if (/\d/.test(grouped[position])) counted++;
+    position++;
+  }
+  try { input.setSelectionRange(position, position); } catch (_) {}
+}
+
+function bindMoneyInputs() {
+  [
+    "shiftFuel","shiftGas","shiftOther",
+    "dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi",
+    "dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther",
+    "dailyIncomeAmount","vehiclePrice","expenseAmount",
+    "price1Month","price2Month","price3Month","price12Month","referralValue"
+  ].forEach(id => {
+    const input = $(id);
+    if (!input || input.dataset.moneyFormatBound === "1") return;
+    input.dataset.moneyFormatBound = "1";
+    input.addEventListener("input", () => formatMoneyInput(input));
+    input.addEventListener("blur", () => formatMoneyInput(input));
+    formatMoneyInput(input);
+  });
+}
 
 const today = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -2013,10 +2054,11 @@ function bindEvents() {
     const button = event.target?.closest?.("[data-service-delete]");
     if (button) { event.preventDefault(); deleteCustomService(button.dataset.serviceDelete); }
   });
+  bindMoneyInputs();
   ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => {
     $(id)?.addEventListener("input", () => {
       const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
-      if ($("dailyIncomeAmount")) $("dailyIncomeAmount").value = total || "";
+      if ($("dailyIncomeAmount")) { $("dailyIncomeAmount").value = total || ""; formatMoneyInput($("dailyIncomeAmount")); }
     });
   });
   $("dailyIncomeAmount")?.addEventListener("input", () => {
