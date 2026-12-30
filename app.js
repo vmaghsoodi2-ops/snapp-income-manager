@@ -548,7 +548,7 @@ function updateVehiclePrice(id) {
   if (!vehicle) return;
   const raw = prompt("قیمت امروز " + vehicle.model + " را به تومان وارد کنید:", String(vehicle.price || ""));
   if (raw === null) return;
-  const price = number(String(raw).replace(/[,،\\s]/g, ""));
+  const price = number(String(raw).replace(/[,،\s]/g, ""));
   if (!price) { showMessage("قیمت معتبر وارد کنید."); return; }
   vehicle.priceHistory = Array.isArray(vehicle.priceHistory) ? vehicle.priceHistory : [];
   vehicle.priceHistory.push({price, date:new Date().toISOString()});
@@ -617,7 +617,7 @@ function startShift() {
     service: $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
-    wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || number(vehicle.wear)) : 0,
+    wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || number(vehicle.wear)) : 0,
     distance: 0,
     movingSeconds: 0,
     status: "open"
