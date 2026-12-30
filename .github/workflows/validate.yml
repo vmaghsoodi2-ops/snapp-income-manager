@@ -1,0 +1,35 @@
+name: Validate app
+
+on:
+  push:
+    branches:
+      - main
+      - driver-ledger-safe-work-2026-12-29
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check auth.js
+      - name: Validate app manifest
+        run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+      - name: Check local app assets
+        run: |
+          test -f style.css
+          test -f auth.js
+          test -f app.js
+          test -f icon.svg
