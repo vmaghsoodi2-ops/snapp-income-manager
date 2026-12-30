@@ -526,7 +526,7 @@ function renderVehicles() {
         <div class="item-card">
           <strong>${escapeHTML(vehicle.model)}</strong>
           <p>راننده: ${escapeHTML(owner?.name || "نامشخص")}</p>
-          <p>نوع: ${escapeHTML(vehicle.type)}</p>
+          <p>نوع: ${vehicle.type === "motorcycle" ? "موتور" : "ماشین"}</p>
           <p>سوخت: ${escapeHTML(vehicle.fuel)}</p>
           <p>قیمت: ${money(vehicle.price)} تومان</p>
           <p>استهلاک تخمینی هر کیلومتر: ${money(estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || vehicle.wear)} تومان</p>
@@ -1159,9 +1159,20 @@ function runReport() {
   $("reportKm").textContent = money(km);
   $("reportShifts").textContent = money(shifts.length);
 
+  const sourceTotals = dailyRows.reduce((totals, row) => {
+    const source = row.sourceAmounts || {};
+    Object.keys(totals).forEach(key => { totals[key] += number(source[key]); });
+    return totals;
+  }, {snapp:0,tapsi:0,intercity:0,taxi:0,motorcycle:0,other:0});
   $("reportDetails").innerHTML = `
     <p>هزینه‌های ثبت‌شده در شیفت: ${money(shiftCosts)} تومان</p>
     <p>هزینه‌های جداگانه: ${money(extraCosts)} تومان</p>
+    <p>درآمد اسنپ خودرو: ${money(sourceTotals.snapp)} تومان</p>
+    <p>درآمد تپسی خودرو: ${money(sourceTotals.tapsi)} تومان</p>
+    <p>درآمد مسافر بین‌راهی: ${money(sourceTotals.intercity)} تومان</p>
+    <p>درآمد تاکسی شهری: ${money(sourceTotals.taxi)} تومان</p>
+    <p>درآمد موتور و پیک: ${money(sourceTotals.motorcycle)} تومان</p>
+    <p>سایر درآمدها: ${money(sourceTotals.other)} تومان</p>
   `;
 }
 
