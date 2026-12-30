@@ -18,7 +18,7 @@
 
 <header class="app-header">
   <div>
-    <h1>حساب و کتاب راننده 🚕</h1>
+    <img class="app-brand-icon" src="./icon.svg" alt="" aria-hidden="true"><h1>حساب و کتاب راننده 🚕</h1>
     <p>مدیریت درآمد، هزینه و استهلاک</p>
     <p id="cloudSyncStatus" class="cloud-sync-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
   </div>
@@ -152,18 +152,25 @@
         <option value="">انتخاب راننده</option>
       </select>
 
-      <label for="shiftVehicle">وسیله نقلیه</label>
+      <label for="shiftVehicleType">نوع وسیله در این شیفت</label>
+      <select id="shiftVehicleType">
+        <option value="car">ماشین</option>
+        <option value="motorcycle">موتور</option>
+      </select>
+      <label for="shiftVehicle">وسیله نقلیه ثبت‌شده</label>
       <select id="shiftVehicle">
         <option value="">انتخاب وسیله</option>
       </select>
 
       <label for="shiftService">نوع فعالیت</label>
       <select id="shiftService">
-        <option value="snapp">اسنپ</option>
-        <option value="tapsi">تپسی</option>
+        <option value="snapp">اسنپ خودرو</option>
+        <option value="tapsi">تپسی خودرو</option>
+        <option value="intercity">مسافر بین‌راهی</option>
         <option value="taxi">تاکسی شهری</option>
-        <option value="snapp_tapsi">اسنپ و تپسی</option>
         <option value="delivery">پیک موتوری</option>
+        <option value="snapp_motor">اسنپ موتوری</option>
+        <option value="tapsi_motor">تپسی موتوری</option>
         <option value="personal">فعالیت شخصی</option>
       </select>
 
@@ -208,12 +215,30 @@
       <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
       <label for="dailyIncomeDate">تاریخ</label>
       <input id="dailyIncomeDate" type="date">
-      <label for="dailyIncomeAmount">مجموع درآمد همه شیفت‌های این روز (تومان)</label>
-      <input id="dailyIncomeAmount" type="number" min="1" placeholder="مجموع درآمد همه شیفت‌های امروز">
+      <p class="muted">درآمد هر سرویس را جدا وارد کنید؛ مجموع روز به‌صورت خودکار جمع می‌شود. اگر فقط جمع کل را دارید، همان را در کادر جمع کل بنویسید.</p>
+      <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
+      <input id="dailyIncomeSnapp" type="number" min="0" placeholder="اسنپ خودرو">
+      <label for="dailyIncomeTapsi">درآمد تپسی خودرو (تومان)</label>
+      <input id="dailyIncomeTapsi" type="number" min="0" placeholder="تپسی خودرو">
+      <label for="dailyIncomeIntercity">درآمد مسافر بین‌راهی (تومان)</label>
+      <input id="dailyIncomeIntercity" type="number" min="0" placeholder="مسافر بین‌راهی">
+      <label for="dailyIncomeTaxi">درآمد تاکسی شهری (تومان)</label>
+      <input id="dailyIncomeTaxi" type="number" min="0" placeholder="تاکسی شهری">
+      <label for="dailyIncomeSnappMotor">درآمد اسنپ موتوری (تومان)</label>
+      <input id="dailyIncomeSnappMotor" type="number" min="0" placeholder="اسنپ موتوری">
+      <label for="dailyIncomeTapsiMotor">درآمد تپسی موتوری (تومان)</label>
+      <input id="dailyIncomeTapsiMotor" type="number" min="0" placeholder="تپسی موتوری">
+      <label for="dailyIncomeDelivery">درآمد پیک موتوری (تومان)</label>
+      <input id="dailyIncomeDelivery" type="number" min="0" placeholder="پیک موتوری">
+      <label for="dailyIncomeOther">سایر درآمدها (تومان)</label>
+      <input id="dailyIncomeOther" type="number" min="0" placeholder="سایر درآمدها">
+      <label for="dailyIncomeAmount">جمع کل درآمد روز (تومان)</label>
+      <input id="dailyIncomeAmount" type="number" min="1" placeholder="جمع کل درآمد روز">
       <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
       <textarea id="dailyIncomeNote" placeholder="توضیحات"></textarea>
       <button id="saveDailyIncomeBtn" class="primary-btn">ذخیره درآمد کل روز</button>
       <div id="dailyIncomeHistory"></div>
+      <div id="dailyIncomeAllocation"></div>
     </div>
 
     <div class="panel">
@@ -314,7 +339,7 @@
 
       <label for="vehicleYear">سال ساخت وسیله (شمسی یا میلادی)</label>
       <input id="vehicleYear" type="number" min="1300" max="2100" placeholder="مثلاً ۱۳۹۲">
-      <p class="muted">استهلاک به‌صورت تخمینی از قیمت روز، نوع وسیله و سال ساخت محاسبه می‌شود؛ دیگر نیازی به واردکردن نرخ استهلاک هر کیلومتر نیست.</p>
+      <p class="muted">استهلاک تخمینی با توجه به قیمت روز، نوع و خانواده مدل وسیله و سال ساخت محاسبه می‌شود. برای مدل‌های ثبت‌شده دستی نیز یک برآورد عمومی استفاده می‌شود.</p>
 
       <label for="vehicleConsumption">مصرف سوخت در ۱۰۰ کیلومتر</label>
       <input id="vehicleConsumption" type="number" min="0" step="0.1">
@@ -593,7 +618,7 @@
     </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۵</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۲.۰</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -612,7 +637,7 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۰.۵</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۲.۰</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>

@@ -2,7 +2,7 @@
 
 (() => {
   const SUPABASE_URL = "https://fghzxpwdipkjwenlyxcq.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PSHdYsAaSVmwoqcgQaE8rg_JQjlScB";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_PSHdYsAaSVmwoqcgQaE8rg_JQjlScB-";
 
   const message = (text) => {
     const node = document.getElementById("authMessage");
