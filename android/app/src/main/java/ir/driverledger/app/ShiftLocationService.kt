@@ -28,6 +28,7 @@ class ShiftLocationService : Service() {
         if (intent?.action == ACTION_STOP) { stopTracking(); stopSelf(); return START_NOT_STICKY }
         if (intent?.action == ACTION_START) {
             shiftId = intent.getStringExtra(EXTRA_SHIFT_ID) ?: ""
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("active_shift_id", shiftId).putString(QUEUE_KEY, "[]").apply()
             startForegroundCompat()
             startTracking()
         }
@@ -40,13 +41,11 @@ class ShiftLocationService : Service() {
     }
     private fun buildNotification(): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingFlags())
-        val stop = PendingIntent.getService(this, 1, Intent(this, ShiftLocationService::class.java).setAction(ACTION_STOP), PendingFlags())
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this)
         return builder.setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("شیفت رانندگی فعال است")
             .setContentText("ثبت مسیر GPS ادامه دارد؛ برای پایان شیفت وارد برنامه شوید.")
-            .setOngoing(true).setContentIntent(open)
-            .addAction(android.R.drawable.ic_media_pause, "توقف GPS", stop).build()
+            .setOngoing(true).setContentIntent(open).build()
     }
     private fun startTracking() {
         if (callback != null) return
