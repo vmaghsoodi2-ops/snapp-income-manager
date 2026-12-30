@@ -270,6 +270,19 @@ function saveDriver() {
     showMessage("راننده ثبت شد.");
   }
 
+  const editedOwnDriver = editingDriverId
+    ? db.drivers.find(driver =>
+        driver.id === editingDriverId &&
+        driver.authUserId === window.driverLedgerUser?.id
+      )
+    : null;
+  if (editedOwnDriver) {
+    window.driverLedgerProfile?.updateName(name).catch(error => {
+      console.error("Driver profile name update failed", error);
+      showMessage("نام در دفتر ثبت شد، اما همگام‌سازی نام حساب انجام نشد.");
+    });
+  }
+
   saveDB();
   clearDriverForm();
   refreshSelects();
