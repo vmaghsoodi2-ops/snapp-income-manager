@@ -1627,11 +1627,14 @@ async function initPaymentSupport() {
       }
     } catch (error) { console.error("Support driver list failed", error); }
   }
+  await loadSupportConversation();
   if (!supportRealtimeChannel) {
     supportRealtimeChannel = window.driverLedgerSupport.subscribe(event => {
       if (event?.alert) playSupportAlert();
       void loadNotifications();
       void renderMyPaymentRequests();
+      void loadSubscriptionStatus();
+      void loadMyReferralInfo();
       if (isAdminUser()) void renderAdminPaymentRequests();
       void loadSupportConversation();
     });
