@@ -338,14 +338,16 @@
     },
     subscribe(onChange) {
       const user=requireSignedIn();
+      const refresh=payload=>onChange(payload);
+      const alert=payload=>onChange({...payload,alert:true});
       let channel=client.channel("driver-ledger-live-"+user.id)
-        .on("postgres_changes",{event:"*",schema:"public",table:"chat_messages",filter:"recipient_id=eq."+user.id},onChange)
-        .on("postgres_changes",{event:"*",schema:"public",table:"chat_messages",filter:"sender_id=eq."+user.id},onChange)
-        .on("postgres_changes",{event:"*",schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id},onChange);
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages",filter:"recipient_id=eq."+user.id},alert)
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages",filter:"sender_id=eq."+user.id},refresh)
+        .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id},alert);
       if(user.app_metadata?.role==="admin") {
-        channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"payment_requests"},onChange);
+        channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"payment_requests"},alert);
       } else {
-        channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"payment_requests",filter:"user_id=eq."+user.id},onChange);
+        channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"payment_requests",filter:"user_id=eq."+user.id},alert);
       }
       return channel.subscribe();
     }
