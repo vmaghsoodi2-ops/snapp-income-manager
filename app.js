@@ -1157,8 +1157,10 @@ async function saveSubscriptionSettings() {
   };
 
   try {
-    await window.driverLedgerAdminData?.saveSubscriptionConfig(config);
-    Object.assign(db.settings, config);
+    const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
+    const mergedConfig = { ...current, ...config };
+    await window.driverLedgerAdminData?.saveSubscriptionConfig(mergedConfig);
+    Object.assign(db.settings, mergedConfig);
     saveDB();
     showMessage("تنظیمات اشتراک در سرور ذخیره شد؛ دوره رایگان جدید برای ثبت‌نام‌های بعدی اعمال می‌شود.");
   } catch (error) {
@@ -1183,8 +1185,8 @@ async function saveReferral() {
   try {
     const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
     const config = {
-      ...current,
       ...db.settings,
+      ...current,
       referralCode,
       referralType,
       referralValue,
