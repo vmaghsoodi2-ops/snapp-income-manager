@@ -217,13 +217,13 @@
       <input id="shiftManualKm" type="number" min="0" step="0.1" placeholder="اگر GPS کار نکرد">
 
       <label for="shiftFuel">هزینه بنزین (تومان)</label>
-      <input id="shiftFuel" type="number" min="0" placeholder="مبلغ بنزین">
+      <input id="shiftFuel" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مبلغ بنزین">
 
       <label for="shiftGas">هزینه گاز (تومان)</label>
-      <input id="shiftGas" type="number" min="0" placeholder="فقط برای وسیله دوگانه‌سوز یا گازسوز">
+      <input id="shiftGas" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="فقط برای وسیله دوگانه‌سوز یا گازسوز">
 
       <label for="shiftOther">سایر هزینه‌های این شیفت (تومان)</label>
-      <input id="shiftOther" type="number" min="0" placeholder="مبلغ">
+      <input id="shiftOther" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مبلغ">
 
       <label for="shiftNote">توضیحات</label>
       <textarea id="shiftNote" placeholder="توضیحات دلخواه"></textarea>
@@ -241,23 +241,23 @@
       <input id="dailyIncomeDate" type="date">
       <p class="muted">درآمد هر سرویس را جدا وارد کنید؛ مجموع روز به‌صورت خودکار جمع می‌شود. اگر فقط جمع کل را دارید، همان را در کادر جمع کل بنویسید.</p>
       <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
-      <input id="dailyIncomeSnapp" type="number" min="0" placeholder="اسنپ خودرو">
+      <input id="dailyIncomeSnapp" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ خودرو">
       <label for="dailyIncomeTapsi">درآمد تپسی خودرو (تومان)</label>
-      <input id="dailyIncomeTapsi" type="number" min="0" placeholder="تپسی خودرو">
+      <input id="dailyIncomeTapsi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی خودرو">
       <label for="dailyIncomeIntercity">درآمد مسافر بین‌راهی (تومان)</label>
-      <input id="dailyIncomeIntercity" type="number" min="0" placeholder="مسافر بین‌راهی">
+      <input id="dailyIncomeIntercity" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مسافر بین‌راهی">
       <label for="dailyIncomeTaxi">درآمد تاکسی شهری (تومان)</label>
-      <input id="dailyIncomeTaxi" type="number" min="0" placeholder="تاکسی شهری">
+      <input id="dailyIncomeTaxi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تاکسی شهری">
       <label for="dailyIncomeSnappMotor">درآمد اسنپ موتوری (تومان)</label>
-      <input id="dailyIncomeSnappMotor" type="number" min="0" placeholder="اسنپ موتوری">
+      <input id="dailyIncomeSnappMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ موتوری">
       <label for="dailyIncomeTapsiMotor">درآمد تپسی موتوری (تومان)</label>
-      <input id="dailyIncomeTapsiMotor" type="number" min="0" placeholder="تپسی موتوری">
+      <input id="dailyIncomeTapsiMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی موتوری">
       <label for="dailyIncomeDelivery">درآمد پیک موتوری (تومان)</label>
-      <input id="dailyIncomeDelivery" type="number" min="0" placeholder="پیک موتوری">
+      <input id="dailyIncomeDelivery" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="پیک موتوری">
       <label for="dailyIncomeOther">سایر درآمدها (تومان)</label>
-      <input id="dailyIncomeOther" type="number" min="0" placeholder="سایر درآمدها">
+      <input id="dailyIncomeOther" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="سایر درآمدها">
       <label for="dailyIncomeAmount">جمع کل درآمد روز (تومان)</label>
-      <input id="dailyIncomeAmount" type="number" min="1" placeholder="جمع کل درآمد روز">
+      <input id="dailyIncomeAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="جمع کل درآمد روز">
       <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
       <textarea id="dailyIncomeNote" placeholder="توضیحات"></textarea>
       <button id="saveDailyIncomeBtn" class="primary-btn">ذخیره درآمد کل روز</button>
@@ -359,7 +359,7 @@
       </select>
 
       <label for="vehiclePrice">قیمت فعلی وسیله (تومان)</label>
-      <input id="vehiclePrice" type="number" min="0" placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
+      <input id="vehiclePrice" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
 
       <label for="vehicleYear">سال ساخت وسیله (شمسی یا میلادی)</label>
       <input id="vehicleYear" type="number" min="1300" max="2100" placeholder="مثلاً ۱۳۹۲">
@@ -418,7 +418,7 @@
       </select>
 
       <label for="expenseAmount">مبلغ (تومان)</label>
-      <input id="expenseAmount" type="number" min="0">
+      <input id="expenseAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="expenseDate">تاریخ هزینه</label>
       <input id="expenseDate" type="date">
@@ -577,16 +577,16 @@
       <p>قیمت‌ها و تعداد روزهای آزمایشی در سرور ذخیره می‌شوند. پرداخت به‌صورت کارت‌به‌کارت و با بررسی رسید توسط مدیر انجام می‌شود؛ پس از تأیید مدیر، اشتراک خودکار فعال می‌شود.</p>
 
       <label for="price1Month">اشتراک یک ماهه (تومان)</label>
-      <input id="price1Month" type="number" min="0">
+      <input id="price1Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="price2Month">اشتراک دو ماهه (تومان)</label>
-      <input id="price2Month" type="number" min="0">
+      <input id="price2Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="price3Month">اشتراک سه ماهه (تومان)</label>
-      <input id="price3Month" type="number" min="0">
+      <input id="price3Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="price12Month">اشتراک یک ساله (تومان)</label>
-      <input id="price12Month" type="number" min="0">
+      <input id="price12Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="trialDays">تعداد روزهای رایگان برای ثبت‌نام‌های جدید</label>
       <input id="trialDays" type="number" min="0" max="3650" step="1">
@@ -608,7 +608,7 @@
       </select>
 
       <label for="referralValue">مقدار تخفیف</label>
-      <input id="referralValue" type="number" min="0">
+      <input id="referralValue" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
       <label for="referralCount">تعداد خرید لازم</label>
       <input id="referralCount" type="number" min="1">
