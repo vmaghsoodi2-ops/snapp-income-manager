@@ -91,6 +91,44 @@
         ...profile,
         subscription: latest.get(profile.id) || null
       }));
+    },
+    async getSubscriptionConfig() {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      const { data, error } = await client.from("app_settings")
+        .select("value").eq("key", "subscription_config").maybeSingle();
+      if (error) throw error;
+      return data?.value || null;
+    },
+    async saveSubscriptionConfig(config) {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      const { error } = await client.from("app_settings").upsert({
+        key: "subscription_config",
+        value: config,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "key" });
+      if (error) throw error;
+    },
+    async grantSubscription(userId, days) {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      if (!userId || !Number.isInteger(days) || days < 1 || days > 3650) {
+        throw new Error("مدت اشتراک معتبر نیست.");
+      }
+      const { error } = await client.from("subscriptions").insert({
+        user_id: userId,
+        plan_code: "admin_" + days + "_days",
+        status: "active",
+        starts_at: new Date().toISOString(),
+        ends_at: new Date(Date.now() + days * 86400000).toISOString(),
+        amount: 0,
+        paid_at: null
+      });
+      if (error) throw error;
     }
   };
 
