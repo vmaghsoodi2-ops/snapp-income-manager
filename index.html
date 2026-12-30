@@ -6,6 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123b5d">
   <meta name="description" content="برنامه حساب و کتاب راننده">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="حساب راننده">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>حساب و کتاب راننده</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -16,16 +20,56 @@
   <div>
     <h1>حساب و کتاب راننده 🚕</h1>
     <p>مدیریت درآمد، هزینه و استهلاک</p>
+    <p id="cloudSyncStatus" class="cloud-sync-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
   </div>
   <div id="todayDate"></div>
+  <button id="signOutBtn" class="secondary-btn" hidden>خروج از حساب</button>
 </header>
+
+<section id="authGate" class="auth-gate">
+  <div class="auth-card">
+    <h2>ورود امن به حساب راننده</h2>
+    <p>برای ورود از پیامک یا ایمیل استفاده کن.</p>
+    <div class="auth-tabs">
+      <button type="button" id="phoneTab" class="secondary-btn">ورود با پیامک</button>
+      <button type="button" id="emailTab" class="secondary-btn">ورود با ایمیل</button>
+    </div>
+    <button type="button" id="localModeBtn" class="secondary-btn local-mode-btn">ورود محلی بدون پیامک (فقط همین گوشی)</button>
+    <div id="phoneAuthPanel">
+      <label for="authPhone">شماره موبایل با کد کشور</label>
+      <input id="authPhone" type="tel" inputmode="tel" placeholder="+989xxxxxxxxx" autocomplete="tel">
+      <button id="sendPhoneOtpBtn" class="primary-btn">درخواست کد پیامک</button>
+      <label for="phoneOtp">کد تأیید</label>
+      <input id="phoneOtp" type="text" inputmode="numeric" maxlength="6" placeholder="کد ۶ رقمی">
+      <button id="verifyPhoneOtpBtn" class="success-btn">تأیید کد و ورود</button>
+    </div>
+    <div id="emailAuthPanel" hidden>
+      <label for="authEmail">ایمیل</label>
+      <input id="authEmail" type="email" placeholder="name@example.com" autocomplete="email">
+      <button id="sendEmailLinkBtn" class="primary-btn">ارسال لینک ورود به ایمیل</button>
+    </div>
+    <p id="authMessage" class="auth-message" role="status">در حال بررسی اتصال…</p>
+    <small>ارسال پیامک به فعال‌بودن و پیکربندی سرویس پیامکی در Supabase وابسته است. ورود ایمیلی روش جایگزین است.</small>
+  </div>
+</section>
 
 <main class="container">
 
   <div id="localDataNotice" class="notice">
-    توجه: در این نسخه اطلاعات روی همین گوشی و مرورگر ذخیره می‌شود.
-    هنوز حساب آنلاین و همگام‌سازی بین گوشی‌ها فعال نیست.
+    در حالت ورود با حساب، اطلاعات پس از ذخیره با فضای ابری همگام می‌شود و روی دستگاه‌های دیگر همان حساب قابل دریافت است.
+    در حالت محلی، اطلاعات فقط روی همین گوشی و همین مرورگر می‌ماند.
   </div>
+
+  <section class="panel" aria-labelledby="installHelpTitle">
+    <h3 id="installHelpTitle">استفاده از برنامه در آیفون، آیپد و کامپیوتر</h3>
+    <p>این برنامه فقط مخصوص اندروید نیست؛ با مرورگرهای جدید و آدرس اینترنتی امن (HTTPS) روی آیفون، آیپد، گوشی اندرویدی و کامپیوتر قابل استفاده است. برای دیدن اطلاعات یکسان روی چند دستگاه، در همه آن‌ها با همان حساب وارد شوید.</p>
+    <ul>
+      <li><strong>آیفون و آیپد:</strong> صفحه را در Safari باز کنید، دکمه اشتراک‌گذاری را بزنید و «Add to Home Screen» یا «افزودن به صفحه اصلی» را انتخاب کنید.</li>
+      <li><strong>اندروید:</strong> صفحه را در Chrome باز کنید و از منوی مرورگر «Install app» یا «افزودن به صفحه اصلی» را انتخاب کنید.</li>
+      <li><strong>کامپیوتر:</strong> در Chrome یا Edge از گزینه Install app در نوار آدرس یا منوی مرورگر استفاده کنید؛ در غیر این صورت برنامه را مستقیماً در مرورگر باز کنید.</li>
+    </ul>
+    <p class="muted">نصب روی صفحه اصلی اختیاری است؛ بدون نصب هم می‌توانید از مرورگر استفاده کنید. در حالت «ورود محلی»، اطلاعات بین دستگاه‌ها منتقل نمی‌شود.</p>
+  </section>
 
   <nav class="main-nav">
     <button class="nav-btn active" data-page="home">خانه</button>
@@ -34,6 +78,8 @@
     <button class="nav-btn" data-page="vehicles">وسایل نقلیه</button>
     <button class="nav-btn" data-page="expenses">هزینه‌ها</button>
     <button class="nav-btn" data-page="reports">گزارش‌ها</button>
+    <button class="nav-btn" data-page="payments">اشتراک و پرداخت</button>
+    <button class="nav-btn" data-page="support">پیام‌ها و پشتیبانی</button>
     <button class="nav-btn" data-page="admin">مدیریت</button>
   </nav>
 
@@ -113,10 +159,8 @@
     </div>
 
     <div class="panel">
-      <h3>ثبت اطلاعات شیفت</h3>
-
-      <label for="shiftIncome">درآمد این شیفت (تومان)</label>
-      <input id="shiftIncome" type="number" min="0" placeholder="مثلاً ۸۰۰۰۰۰">
+      <h3>هزینه‌ها و اصلاح مسافت شیفت</h3>
+      <p>درآمد را اینجا وارد نکنید؛ مجموع درآمد تمام شیفت‌های امروز را یک‌بار در پایان روز در بخش درآمد کل روز ثبت کنید. اگر چند شیفت داشتید، فقط جمع نهایی را وارد کنید.</p>
 
       <label for="shiftManualKm">کیلومتر دستی (در صورت نیاز)</label>
       <input id="shiftManualKm" type="number" min="0" step="0.1" placeholder="اگر GPS کار نکرد">
@@ -133,7 +177,23 @@
       <label for="shiftNote">توضیحات</label>
       <textarea id="shiftNote" placeholder="توضیحات دلخواه"></textarea>
 
-      <button id="saveShiftBtn" class="primary-btn">ذخیره اطلاعات شیفت</button>
+      <p class="muted">هزینه‌های واردشده با زدن «پایان شیفت» همراه همان شیفت ذخیره می‌شوند. برای هزینه‌های بعدی از بخش ثبت هزینه استفاده کنید.</p>
+    </div>
+
+    <div class="panel">
+      <h3>ثبت مجموع درآمد روزانه</h3>
+      <label for="dailyIncomeDriver">راننده</label>
+      <select id="dailyIncomeDriver"><option value="">انتخاب راننده</option></select>
+      <label for="dailyIncomeVehicle">وسیله نقلیه (اختیاری)</label>
+      <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
+      <label for="dailyIncomeDate">تاریخ</label>
+      <input id="dailyIncomeDate" type="date">
+      <label for="dailyIncomeAmount">مجموع درآمد همه شیفت‌های این روز (تومان)</label>
+      <input id="dailyIncomeAmount" type="number" min="1" placeholder="مجموع درآمد همه شیفت‌های امروز">
+      <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
+      <textarea id="dailyIncomeNote" placeholder="توضیحات"></textarea>
+      <button id="saveDailyIncomeBtn" class="primary-btn">ذخیره درآمد کل روز</button>
+      <div id="dailyIncomeHistory"></div>
     </div>
 
     <div class="panel">
@@ -232,8 +292,9 @@
       <label for="vehiclePrice">قیمت فعلی وسیله (تومان)</label>
       <input id="vehiclePrice" type="number" min="0" placeholder="مثلاً ۴۰۰۰۰۰۰۰۰">
 
-      <label for="vehicleWear">استهلاک هر کیلومتر (تومان)</label>
-      <input id="vehicleWear" type="number" min="0" placeholder="نرخ قابل تنظیم">
+      <label for="vehicleYear">سال ساخت وسیله (شمسی یا میلادی)</label>
+      <input id="vehicleYear" type="number" min="1300" max="2100" placeholder="مثلاً ۱۳۹۲">
+      <p class="muted">استهلاک به‌صورت تخمینی از قیمت روز، نوع وسیله و سال ساخت محاسبه می‌شود؛ دیگر نیازی به واردکردن نرخ استهلاک هر کیلومتر نیست.</p>
 
       <label for="vehicleConsumption">مصرف سوخت در ۱۰۰ کیلومتر</label>
       <input id="vehicleConsumption" type="number" min="0" step="0.1">
@@ -306,6 +367,70 @@
     </div>
   </section>
 
+
+  <!-- اشتراک و پرداخت -->
+  <section id="page-payments" class="page">
+    <h2>اشتراک و پرداخت</h2>
+    <div class="panel">
+      <h3>وضعیت اشتراک من</h3>
+      <div id="mySubscriptionStatus">در حال بررسی…</div>
+    </div>
+    <div class="panel">
+      <h3>اطلاعات کارت مدیر</h3>
+      <p id="paymentCardInfo">در حال دریافت اطلاعات پرداخت…</p>
+      <p class="muted">رسید فقط برای بررسی است و به‌تنهایی تأیید پرداخت محسوب نمی‌شود. مدیر پس از بررسی تراکنش در حساب بانکی، درخواست را تأیید یا رد می‌کند.</p>
+    </div>
+    <div class="panel">
+      <h3>ارسال درخواست پرداخت</h3>
+      <label for="paymentPlan">مدت اشتراک</label>
+      <select id="paymentPlan">
+        <option value="1">یک ماهه</option>
+        <option value="2">دو ماهه</option>
+        <option value="3">سه ماهه</option>
+        <option value="12">دوازده ماهه</option>
+      </select>
+      <p>مبلغ قابل پرداخت: <strong id="paymentAmount">۳۰٬۰۰۰</strong> تومان</p>
+      <p>کد معرف شما: <strong id="myReferralCode">در حال دریافت…</strong></p>
+      <label for="paymentReward">تخفیف معرفی‌های موفق</label>
+      <select id="paymentReward"><option value="">بدون تخفیف</option></select>
+      <label for="paymentReferralCode">کد معرف شخصی که شما را معرفی کرده (اختیاری)</label>
+      <input id="paymentReferralCode" type="text" maxlength="20" placeholder="کد معرف راننده">
+      <label for="paymentDate">تاریخ واریز</label>
+      <input id="paymentDate" type="date">
+      <label for="paymentTracking">شماره پیگیری (در صورت وجود)</label>
+      <input id="paymentTracking" type="text" maxlength="100" placeholder="شماره پیگیری یا کد مرجع">
+      <label for="paymentReceipt">تصویر رسید یا فایل PDF (حداکثر ۵ مگابایت)</label>
+      <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <button id="submitPaymentBtn" class="primary-btn">ارسال رسید برای بررسی مدیر</button>
+      <div id="myPaymentRequests" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- پیام‌ها و پشتیبانی -->
+  <section id="page-support" class="page">
+    <h2>پیام‌ها و پشتیبانی</h2>
+    <div class="panel">
+      <p class="muted">پیام‌ها و اطلاعیه‌ها هنگام باز بودن برنامه به‌روزرسانی می‌شوند. برای هشدار صوتی، صدای مرورگر را فعال کنید. اعلان هنگام بسته‌بودن برنامه هنوز به سرویس Push نیاز دارد.</p>
+      <button id="enableSupportSoundBtn" type="button" class="secondary-btn">فعال‌سازی صدای هشدار</button>
+      <div id="myNotifications" class="message-list" aria-live="polite"></div>
+      <h3>گفتگو با پشتیبانی</h3>
+      <label class="admin-only" for="supportDriverSelect">انتخاب راننده (فقط مدیر)</label>
+      <select id="supportDriverSelect" class="admin-only"><option value="">انتخاب راننده</option></select>
+      <div id="supportMessages" class="message-list" aria-live="polite">در حال دریافت پیام‌ها…</div>
+      <label for="supportMessageText">متن پیام</label>
+      <textarea id="supportMessageText" maxlength="2000" placeholder="پیام خود را بنویسید"></textarea>
+      <button id="sendSupportMessageBtn" class="primary-btn">ارسال پیام</button>
+    </div>
+    <div class="panel admin-only" id="adminBroadcastPanel">
+      <h3>ارسال اطلاعیه به همه راننده‌ها</h3>
+      <label for="broadcastTitle">عنوان اطلاعیه</label>
+      <input id="broadcastTitle" maxlength="120" placeholder="عنوان">
+      <label for="broadcastBody">متن اطلاعیه</label>
+      <textarea id="broadcastBody" maxlength="2000" placeholder="متن پیام برای همه راننده‌ها"></textarea>
+      <button id="sendBroadcastBtn" class="primary-btn">ارسال اطلاعیه به همه</button>
+    </div>
+  </section>
+
   <!-- گزارش‌ها -->
   <section id="page-reports" class="page">
     <h2>گزارش‌های مالی</h2>
@@ -321,6 +446,7 @@
         <option value="custom">بازه دلخواه</option>
       </select>
 
+      <p>برای گزارش یک روز، ماه، سال یا هر بازه دلخواه، تاریخ‌ها را انتخاب کنید و گزارش را ببینید.</p>
       <label for="reportFrom">از تاریخ</label>
       <input id="reportFrom" type="date">
 
@@ -373,7 +499,7 @@
 
     <div class="panel">
       <h3>تنظیم اشتراک‌ها</h3>
-      <p>این قیمت‌ها فقط تنظیمات نمایشی نسخه فعلی هستند و پرداخت آنلاین فعال نیست.</p>
+      <p>قیمت‌ها و تعداد روزهای آزمایشی در سرور ذخیره می‌شوند. پرداخت به‌صورت کارت‌به‌کارت و با بررسی رسید توسط مدیر انجام می‌شود؛ پس از تأیید مدیر، اشتراک خودکار فعال می‌شود.</p>
 
       <label for="price1Month">اشتراک یک ماهه (تومان)</label>
       <input id="price1Month" type="number" min="0">
@@ -387,8 +513,9 @@
       <label for="price12Month">اشتراک یک ساله (تومان)</label>
       <input id="price12Month" type="number" min="0">
 
-      <label for="trialDays">روزهای آزمایشی</label>
-      <input id="trialDays" type="number" min="0">
+      <label for="trialDays">تعداد روزهای رایگان برای ثبت‌نام‌های جدید</label>
+      <input id="trialDays" type="number" min="0" max="3650" step="1">
+      <small>پیش‌فرض ۳ روز است. عدد را تغییر بده و «ذخیره تنظیمات اشتراک» را بزن. صفر یعنی بدون دوره رایگان؛ تغییرات برای راننده‌های جدید اعمال می‌شود و دوره راننده‌های قبلی را عوض نمی‌کند.</small>
 
       <button id="saveSubscriptionSettingsBtn" class="primary-btn">ذخیره تنظیمات اشتراک</button>
     </div>
@@ -396,7 +523,7 @@
     <div class="panel">
       <h3>کد معرف</h3>
 
-      <label for="referralCode">کد معرف</label>
+      <label for="referralCode">کد معرف عمومی قدیمی (اختیاری؛ هر راننده کد شخصی خود را دارد)</label>
       <input id="referralCode" type="text" placeholder="کد معرف">
 
       <label for="referralType">نوع تخفیف</label>
@@ -416,13 +543,31 @@
     </div>
 
     <div class="panel">
-      <h3>مدیریت راننده‌ها و اشتراک‌ها</h3>
+      <h3>حساب‌های ثبت‌نام‌شده با شماره خود راننده</h3>
+      <p>این فهرست از حساب‌های تأییدشده Supabase خوانده می‌شود و فقط برای مدیر تأییدشده قابل مشاهده است.</p>
+      <div id="registeredAccountList">فهرست حساب‌ها پس از ورود مدیر نمایش داده می‌شود.</div>
+      <h3>راننده‌های ثبت‌شده در دفتر محلی مدیر</h3>
       <div id="subscriptionDriverList">اطلاعات اشتراکی ثبت نشده است.</div>
     </div>
 
+
+    <div class="panel admin-only">
+      <h3>اطلاعات کارت برای پرداخت دستی</h3>
+      <label for="adminBankName">نام بانک</label>
+      <input id="adminBankName" type="text" maxlength="100" placeholder="نام بانک">
+      <label for="adminCardNumber">شماره کارت</label>
+      <input id="adminCardNumber" type="text" inputmode="numeric" maxlength="32" placeholder="شماره کارت">
+      <label for="adminCardHolder">نام صاحب کارت</label>
+      <input id="adminCardHolder" type="text" maxlength="120" placeholder="نام صاحب کارت">
+      <button id="savePaymentSettingsBtn" class="primary-btn">ذخیره اطلاعات کارت</button>
+    </div>
+    <div class="panel admin-only">
+      <h3>درخواست‌های پرداخت راننده‌ها</h3>
+      <div id="adminPaymentRequests">در حال دریافت درخواست‌ها…</div>
+    </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۰</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۴</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -441,11 +586,13 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۰.۰</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۰.۴</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="auth.js"></script>
 <script src="app.js"></script>
 
 <!-- پشتیبان مستقل برای جابه‌جایی بین صفحات -->
@@ -460,6 +607,8 @@
 
     var pageName = button.dataset.page || button.dataset.goto;
     if (!pageName) return;
+    if (pageName === "admin" &&
+        window.driverLedgerUser?.app_metadata?.role !== "admin") return;
 
     var page = document.getElementById("page-" + pageName);
     if (!page) return;
@@ -476,6 +625,21 @@
     });
   });
 })();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+      .then(function (registration) {
+        window.driverLedgerSWRegistration = registration;
+        registration.update().catch(function () {});
+      })
+      .catch(function (error) {
+        console.warn("Offline app shell could not be registered.", error);
+      });
+  });
+}
 </script>
 
 </body>

@@ -2,11 +2,11 @@
 
 /*
   حساب و کتاب راننده
-  نسخه آزمایشی 1.0.0
-  اطلاعات این نسخه فقط روی همین مرورگر ذخیره می‌شود.
+  دفتر هر حساب روی دستگاه نگهداری و پس از ذخیره با Supabase همگام می‌شود.
+  حالت محلی بدون ورود، فقط روی همین مرورگر ذخیره می‌شود.
 */
 
-const DB_KEY = "driver_account_v2";
+let DB_KEY = "driver_account_v2";
 
 const $ = id => document.getElementById(id);
 
@@ -18,7 +18,16 @@ const number = value => {
 const money = value =>
   Math.round(number(value)).toLocaleString("fa-IR");
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const get = type => parts.find(part => part.type === type)?.value || "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+};
 
 const makeId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -27,6 +36,7 @@ const defaultDB = () => ({
   drivers: [],
   vehicles: [],
   shifts: [],
+  dailyIncomes: [],
   expenses: [],
   settings: {
     price1Month: 30000,
@@ -42,7 +52,7 @@ const defaultDB = () => ({
   activeShift: null
 });
 
-let db = loadDB();
+let db = defaultDB();
 let gpsWatch = null;
 let gpsLastPoint = null;
 let gpsDistance = 0;
@@ -66,6 +76,7 @@ function loadDB() {
       drivers: Array.isArray(saved.drivers) ? saved.drivers : [],
       vehicles: Array.isArray(saved.vehicles) ? saved.vehicles : [],
       shifts: Array.isArray(saved.shifts) ? saved.shifts : [],
+      dailyIncomes: Array.isArray(saved.dailyIncomes) ? saved.dailyIncomes : [],
       expenses: Array.isArray(saved.expenses) ? saved.expenses : [],
       settings: { ...base.settings, ...(saved.settings || {}) }
     };
@@ -77,6 +88,10 @@ function loadDB() {
 function saveDB() {
   try {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
+    const user = window.driverLedgerUser;
+    if (user?.id && !user.isLocal && !window.driverLedgerCloudReadOnly) {
+      window.driverLedgerCloudSync?.schedule(user.id, db);
+    }
     return true;
   } catch (error) {
     showMessage("ذخیره اطلاعات انجام نشد. فضای مرورگر را بررسی کنید.");
@@ -155,6 +170,37 @@ function fillSelect(id, items, firstLabel, labelFunction) {
   }
 }
 
+const SHIFT_SERVICE_OPTIONS = {
+  car: [
+    ["snapp", "اسنپ خودرو"],
+    ["tapsi", "تپسی خودرو"],
+    ["taxi", "تاکسی شهری"],
+    ["snapp_tapsi", "اسنپ و تپسی خودرو"],
+    ["personal", "فعالیت شخصی"]
+  ],
+  motorcycle: [
+    ["delivery", "پیک موتوری"],
+    ["snapp_motor", "اسنپ موتوری"],
+    ["tapsi_motor", "تپسی موتوری"],
+    ["personal", "فعالیت شخصی"]
+  ]
+};
+
+function updateShiftServiceOptions() {
+  const serviceSelect = $("shiftService");
+  if (!serviceSelect) return;
+  const vehicle = getVehicle($("shiftVehicle")?.value);
+  const type = vehicle?.type === "motorcycle" ? "motorcycle" : "car";
+  const previous = serviceSelect.value;
+  const options = SHIFT_SERVICE_OPTIONS[type];
+  serviceSelect.innerHTML = options.map(([value, label]) =>
+    `<option value="${value}">${escapeHTML(label)}</option>`
+  ).join("");
+  serviceSelect.value = options.some(([value]) => value === previous)
+    ? previous
+    : options[0][0];
+}
+
 function refreshSelects() {
   fillSelect("shiftDriver", db.drivers, "انتخاب راننده", x => x.name);
   fillSelect("vehicleOwner", db.drivers, "انتخاب راننده", x => x.name);
@@ -162,11 +208,33 @@ function refreshSelects() {
   fillSelect("reportDriver", db.drivers, "همه راننده‌ها", x => x.name);
 
   fillSelect("shiftVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
+  fillSelect("dailyIncomeDriver", db.drivers, "انتخاب راننده", x => x.name);
+  fillSelect("dailyIncomeVehicle", db.vehicles, "همه وسایل", x => x.model);
   fillSelect("expenseVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
   fillSelect("reportVehicle", db.vehicles, "همه وسایل", x => x.model);
+  updateShiftServiceOptions();
+}
+
+function isAdminUser() {
+  const user = window.driverLedgerUser;
+  return !!user && !user.isLocal &&
+    user.app_metadata?.role === "admin";
+}
+
+function applyRoleVisibility() {
+  const adminButton = document.querySelector('.nav-btn[data-page="admin"]');
+  if (adminButton) adminButton.hidden = !isAdminUser();
+  if (!isAdminUser() && document.getElementById("page-admin")?.classList.contains("active")) {
+    showPage("home");
+  }
 }
 
 function showPage(name) {
+  if (name === "admin" && !isAdminUser()) {
+    showMessage("دسترسی مدیریت فقط برای حساب مدیر تأییدشده فعال است.");
+    name = "home";
+  }
+
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === "page-" + name);
   });
@@ -219,16 +287,36 @@ function saveDriver() {
     if (driver) Object.assign(driver, { name, mobile, service });
     showMessage("اطلاعات راننده ویرایش شد.");
   } else {
+    const trialDays = Math.max(0, Math.floor(number(db.settings.trialDays)));
+    const trialStartedAt = new Date().toISOString();
+    const trialEndsAt = new Date(Date.now() + trialDays * 86400000).toISOString();
+
     db.drivers.push({
       id: makeId(),
       name,
       mobile,
       service,
-      createdAt: new Date().toISOString(),
-      freeAccess: true,
-      subscriptionEnd: null
+      createdAt: trialStartedAt,
+      freeAccess: trialDays > 0,
+      trialDaysAtStart: trialDays,
+      trialStartedAt,
+      trialEndsAt: trialDays > 0 ? trialEndsAt : null,
+      subscriptionEnd: trialDays > 0 ? trialEndsAt : null
     });
     showMessage("راننده ثبت شد.");
+  }
+
+  const editedOwnDriver = editingDriverId
+    ? db.drivers.find(driver =>
+        driver.id === editingDriverId &&
+        driver.authUserId === window.driverLedgerUser?.id
+      )
+    : null;
+  if (editedOwnDriver) {
+    window.driverLedgerProfile?.updateName(name).catch(error => {
+      console.error("Driver profile name update failed", error);
+      showMessage("نام در دفتر ثبت شد، اما همگام‌سازی نام حساب انجام نشد.");
+    });
   }
 
   saveDB();
@@ -301,6 +389,29 @@ function deleteDriver(id) {
 
 /* وسایل نقلیه */
 
+function getCurrentPersianYear() {
+  const part = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric"
+  }).formatToParts(new Date()).find(x => x.type === "year");
+  return Number(part?.value || new Date().getFullYear());
+}
+
+function estimateVehicleWear(price, type, year) {
+  const value = number(price);
+  const made = Number(year);
+  if (!value) return 0;
+  const currentYear = getCurrentPersianYear();
+  const age = Number.isFinite(made) && made >= 1300 && made <= 1499
+    ? Math.max(0, currentYear - made)
+    : Number.isFinite(made) && made >= 1900 && made <= 2100
+      ? Math.max(0, new Date().getFullYear() - made) : 5;
+  const motorcycle = type === "motorcycle";
+  const annualRate = Math.min(motorcycle ? 0.28 : 0.22,
+    (motorcycle ? 0.14 : 0.10) + age * (motorcycle ? 0.005 : 0.004));
+  const annualKm = motorcycle ? 18000 : 30000;
+  return Math.round(value * annualRate / annualKm);
+}
+
 function saveVehicle() {
   const ownerId = $("vehicleOwner").value;
   const type = $("vehicleType").value;
@@ -309,7 +420,8 @@ function saveVehicle() {
 
   const fuel = $("vehicleFuel").value;
   const price = number($("vehiclePrice").value);
-  const wear = number($("vehicleWear").value);
+  const year = number($("vehicleYear").value);
+  const wear = estimateVehicleWear(price, type, year);
   const consumption = number($("vehicleConsumption").value);
   const startKm = number($("vehicleStartKm").value);
 
@@ -337,7 +449,7 @@ function saveVehicle() {
     }
 
     Object.assign(vehicle, {
-      ownerId, type, model, fuel, price, wear, consumption
+      ownerId, type, model, fuel, price, year, wear, consumption
     });
 
     showMessage("وسیله ویرایش شد.");
@@ -349,6 +461,7 @@ function saveVehicle() {
       model,
       fuel,
       price,
+      year,
       wear,
       consumption,
       startKm,
@@ -377,7 +490,7 @@ function clearVehicleForm() {
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = "gasoline";
   $("vehiclePrice").value = "";
-  $("vehicleWear").value = "";
+  $("vehicleYear").value = "";
   $("vehicleConsumption").value = "";
   $("vehicleStartKm").value = "";
 }
@@ -399,7 +512,7 @@ function renderVehicles() {
           <p>نوع: ${escapeHTML(vehicle.type)}</p>
           <p>سوخت: ${escapeHTML(vehicle.fuel)}</p>
           <p>قیمت: ${money(vehicle.price)} تومان</p>
-          <p>استهلاک هر کیلومتر: ${money(vehicle.wear)} تومان</p>
+          <p>استهلاک تخمینی هر کیلومتر: ${money(estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || vehicle.wear)} تومان</p>
           <button class="secondary-btn" data-edit-vehicle="${vehicle.id}">ویرایش</button>
           <button class="danger-btn" data-delete-vehicle="${vehicle.id}">حذف</button>
         </div>
@@ -434,7 +547,7 @@ function editVehicle(id) {
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = vehicle.fuel;
   $("vehiclePrice").value = vehicle.price;
-  $("vehicleWear").value = vehicle.wear;
+  $("vehicleYear").value = vehicle.year || "";
   $("vehicleConsumption").value = vehicle.consumption;
   $("vehicleStartKm").value = vehicle.startKm || "";
 
@@ -458,7 +571,6 @@ function startShift() {
     showMessage("یک شیفت باز دارید. ابتدا آن را پایان دهید.");
     return;
   }
-
   const driverId = $("shiftDriver").value;
   const vehicleId = $("shiftVehicle").value;
 
@@ -481,7 +593,7 @@ function startShift() {
     service: $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
-    wearSnapshot: vehicle?.wear || 0,
+    wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || number(vehicle.wear)) : 0,
     distance: 0,
     movingSeconds: 0,
     status: "open"
@@ -517,12 +629,28 @@ function startGPS() {
         accuracy: coords.accuracy
       };
 
+      if (!db.activeShift) return;
       if (current.accuracy > 60) {
         $("gpsStatus").textContent = "دقت GPS پایین است.";
         return;
       }
 
       $("gpsStatus").textContent = "GPS فعال است.";
+      db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints)
+        ? db.activeShift.routePoints
+        : [];
+      if (!db.activeShift.routePoints.length ||
+          current.time - db.activeShift.routePoints[db.activeShift.routePoints.length - 1].time >= 15000) {
+        db.activeShift.routePoints.push({
+          lat: current.lat,
+          lon: current.lon,
+          time: current.time,
+          accuracy: current.accuracy
+        });
+        if (db.activeShift.routePoints.length > 2000) {
+          db.activeShift.routePoints.shift();
+        }
+      }
 
       if (gpsLastPoint) {
         const meters = distanceBetween(
@@ -594,6 +722,7 @@ function startTimer() {
 
     $("shiftTimer").textContent =
       "مدت شیفت: " + formatDuration(elapsed);
+    renderShiftStatus();
   }, 1000);
 }
 
@@ -604,14 +733,16 @@ function renderShiftStatus() {
     ? "یک شیفت باز دارید."
     : "در حال حاضر شیفت بازی ثبت نشده است.";
 
+  const displayedDistance = active ? number(active.distance) : gpsDistance;
+  const displayedMovingSeconds = active ? number(active.movingSeconds) : movingSeconds;
   $("shiftDistance").textContent =
-    "مسافت ثبت‌شده: " + gpsDistance.toFixed(2) + " کیلومتر";
+    "مسافت ثبت‌شده: " + displayedDistance.toFixed(2) + " کیلومتر";
 
   $("waitingTime").textContent =
     "زمان توقف تقریبی: " +
     formatDuration(Math.max(0,
       active
-        ? (Date.now() - new Date(active.start).getTime()) / 1000 - movingSeconds
+        ? (Date.now() - new Date(active.start).getTime()) / 1000 - displayedMovingSeconds
         : 0
     ));
 }
@@ -635,49 +766,61 @@ function endShift() {
   clearInterval(timerInterval);
 
   const manualKm = number($("shiftManualKm").value);
-  active.distance = manualKm > 0 ? manualKm : gpsDistance;
-  active.movingSeconds = movingSeconds;
+  active.distance = manualKm > 0 ? manualKm : number(active.distance);
+  active.movingSeconds = number(active.movingSeconds);
+  active.income = 0;
+  active.fuel = number($("shiftFuel")?.value);
+  active.gas = number($("shiftGas")?.value);
+  active.other = number($("shiftOther")?.value);
+  active.note = $("shiftNote")?.value.trim() || "";
+  active.depreciation = active.distance * number(active.wearSnapshot);
+  active.detailsSaved = true;
+  active.costsSaved = true;
 
   db.shifts.push(active);
   db.activeShift = null;
 
   saveDB();
   renderShiftStatus();
-  showMessage("شیفت پایان یافت. اطلاعات درآمد را ثبت کنید.");
-}
-
-function saveShiftDetails() {
-  const last = db.shifts[db.shifts.length - 1];
-
-  if (!last || last.detailsSaved) {
-    showMessage("ابتدا یک شیفت را پایان دهید.");
-    return;
-  }
-
-  last.income = number($("shiftIncome").value);
-  last.fuel = number($("shiftFuel").value);
-  last.gas = number($("shiftGas").value);
-  last.other = number($("shiftOther").value);
-  last.note = $("shiftNote").value.trim();
-
-  const vehicle = getVehicle(last.vehicleId);
-  last.depreciation = number(last.distance) *
-    number(last.wearSnapshot ?? vehicle?.wear);
-
-  last.detailsSaved = true;
-
-  saveDB();
   clearShiftInputs();
   renderShiftHistory();
   renderHome();
-  showMessage("اطلاعات شیفت ذخیره شد.");
+  showMessage("شیفت پایان یافت و ذخیره شد؛ هر زمان خواستید می‌توانید شیفت جدید شروع کنید.");
 }
 
 function clearShiftInputs() {
-  ["shiftIncome", "shiftManualKm", "shiftFuel",
-   "shiftGas", "shiftOther", "shiftNote"].forEach(id => {
-    $(id).value = "";
+  ["shiftManualKm", "shiftFuel", "shiftGas", "shiftOther", "shiftNote"].forEach(id => {
+    if ($(id)) $(id).value = "";
   });
+}
+
+function saveDailyIncome() {
+  const amount = number($("dailyIncomeAmount").value);
+  const driverId = $("dailyIncomeDriver").value;
+  const date = $("dailyIncomeDate").value || today();
+  if (db.activeShift) {
+    showMessage("ابتدا شیفت باز را پایان دهید، سپس مجموع درآمد روز را ثبت کنید.");
+    return;
+  }
+  if (!driverId || !amount) { showMessage("راننده و مجموع درآمد روز را وارد کنید."); return; }
+  db.dailyIncomes = db.dailyIncomes || [];
+  const old = db.dailyIncomes.find(x => x.driverId === driverId && x.date === date);
+  const data = { amount, note: $("dailyIncomeNote").value.trim(), vehicleId: $("dailyIncomeVehicle").value || "", updatedAt: new Date().toISOString() };
+  if (old) {
+    if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
+    Object.assign(old, data);
+  } else {
+    db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
+  }
+  saveDB(); $("dailyIncomeAmount").value = ""; $("dailyIncomeNote").value = "";
+  renderDailyIncomeHistory(); renderHome(); runReport();
+  showMessage("مجموع درآمد روزانه ذخیره شد.");
+}
+
+function renderDailyIncomeHistory() {
+  const list = $("dailyIncomeHistory"); if (!list) return;
+  const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
+  list.innerHTML = rows.length ? rows.map(item => `<div class="item-card"><strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong><p>${formatDate(item.date + "T12:00:00")} — ${money(item.amount)} تومان</p>${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}</div>`).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
 }
 
 function renderShiftHistory() {
@@ -696,7 +839,7 @@ function renderShiftHistory() {
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(shift.depreciation)} تومان</p>
-      <p>وضعیت: ${shift.detailsSaved ? "تکمیل شده" : "نیازمند ثبت درآمد و هزینه"}</p>
+      <p>وضعیت: ${shift.costsSaved === false ? "هزینه‌ها هنوز ثبت نشده" : "ثبت شده"}</p>
     </div>
   `).join("");
 }
@@ -817,29 +960,60 @@ function deleteExpense(id) {
 
 /* گزارش‌ها */
 
+function jalaliParts(date) {
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric"
+  }).formatToParts(date);
+  const get = type => Number(parts.find(part => part.type === type)?.value || 0);
+  return { year: get("year"), month: get("month"), day: get("day") };
+}
+
 function getPeriodDates(period) {
   const now = new Date();
   const end = new Date(now);
   const start = new Date(now);
 
   if (period === "today") {
-    start.setHours(0, 0, 0, 0);
-  } else if (period === "week") {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(now);
+    const get = type => parts.find(part => part.type === type)?.value || "0";
+    return {
+      start: new Date(`${get("year")}-${get("month")}-${get("day")}T00:00:00+03:30`),
+      end: new Date(`${get("year")}-${get("month")}-${get("day")}T23:59:59+03:30`)
+    };
+  }
+  if (period === "week") {
     start.setDate(start.getDate() - 6);
     start.setHours(0, 0, 0, 0);
-  } else if (period === "month") {
-    start.setDate(1);
+  } else if (period === "month" || period === "year") {
+    const current = jalaliParts(now);
     start.setHours(0, 0, 0, 0);
-  } else if (period === "year") {
-    start.setMonth(0, 1);
-    start.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 370; i++) {
+      const previous = new Date(start);
+      previous.setDate(previous.getDate() - 1);
+      const parts = jalaliParts(previous);
+      const samePeriod = period === "month"
+        ? parts.year === current.year && parts.month === current.month
+        : parts.year === current.year;
+      if (!samePeriod) break;
+      start.setTime(previous.getTime());
+    }
   } else if (period === "custom") {
     const from = $("reportFrom").value;
     const to = $("reportTo").value;
 
+    if (from && to && from > to) {
+      showMessage("تاریخ شروع بازه نباید بعد از تاریخ پایان باشد.");
+      return { start: new Date(1), end: new Date(0) };
+    }
     return {
-      start: from ? new Date(from + "T00:00:00") : new Date(0),
-      end: to ? new Date(to + "T23:59:59") : new Date()
+      start: from ? new Date(from + "T00:00:00+03:30") : new Date(0),
+      end: to ? new Date(to + "T23:59:59.999+03:30") : new Date()
     };
   } else {
     return { start: new Date(0), end: new Date() };
@@ -874,7 +1048,14 @@ function runReport() {
       (!vehicleId || expense.vehicleId === vehicleId);
   });
 
-  const income = shifts.reduce((sum, x) => sum + number(x.income), 0);
+  const dailyRows = (db.dailyIncomes || []).filter(item => {
+    const date = new Date(item.date + "T12:00:00");
+    return date >= dates.start && date <= dates.end &&
+      (!driverId || item.driverId === driverId) &&
+      (!vehicleId || item.vehicleId === vehicleId);
+  });
+  const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
+    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -905,8 +1086,7 @@ function runReport() {
 }
 
 function renderHome() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
+  const start = getPeriodDates("today").start;
 
   const shifts = db.shifts.filter(x =>
     new Date(x.start) >= start
@@ -916,7 +1096,9 @@ function renderHome() {
     new Date(x.date + "T12:00:00") >= start
   );
 
-  const income = shifts.reduce((sum, x) => sum + number(x.income), 0);
+  const dailyRows = (db.dailyIncomes || []).filter(item => item.date === today());
+  const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
+    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -940,6 +1122,7 @@ function renderHome() {
 
   renderShiftStatus();
   renderShiftHistory();
+  renderDailyIncomeHistory();
 
   const recent = $("recentActivities");
 
@@ -961,7 +1144,18 @@ function renderHome() {
 /* تنظیمات و اشتراک نمایشی */
 
 function renderAdmin() {
+  if (!isAdminUser()) {
+    showMessage("دسترسی مدیریت برای این حساب فعال نیست.");
+    return;
+  }
   const settings = db.settings;
+  const adminApi = window.driverLedgerAdminData;
+  adminApi?.getSubscriptionConfig?.().then(serverConfig => {
+    if (!isAdminUser() || !serverConfig) return;
+    Object.assign(db.settings, serverConfig);
+    ["price1Month", "price2Month", "price3Month", "price12Month", "trialDays"]
+      .forEach(id => { if ($(id)) $(id).value = db.settings[id] ?? ""; });
+  }).catch(error => console.error("Subscription settings load failed", error));
 
   [
     "price1Month",
@@ -978,50 +1172,473 @@ function renderAdmin() {
   });
 
   const list = $("subscriptionDriverList");
-
   if (list) {
     list.innerHTML = db.drivers.length
       ? db.drivers.map(driver => `
         <div class="item-card">
           <strong>${escapeHTML(driver.name)}</strong>
-          <p>وضعیت: ${driver.freeAccess ? "دسترسی آزمایشی محلی" : "اشتراک"}</p>
+          <p>وضعیت: ${driver.trialEndsAt
+            ? (new Date(driver.trialEndsAt).getTime() > Date.now() ? "دوره رایگان فعال" : "دوره رایگان پایان یافته")
+            : "بدون دوره رایگان ثبت‌شده"}</p>
+          <p>مدت آزمایشی ثبت‌شده: ${money(driver.trialDaysAtStart ?? 0)} روز</p>
+          <p>پایان دوره رایگان: ${driver.trialEndsAt ? formatDate(driver.trialEndsAt) : "ندارد"}</p>
+          <p>روز باقی‌مانده: ${driver.trialEndsAt && new Date(driver.trialEndsAt).getTime() > Date.now()
+            ? Math.ceil((new Date(driver.trialEndsAt).getTime() - Date.now()) / 86400000) + " روز"
+            : "۰ روز"}</p>
         </div>
       `).join("")
-      : "راننده‌ای ثبت نشده است.";
+      : "راننده محلی ثبت نشده است.";
+  }
+
+  const registered = $("registeredAccountList");
+  if (registered) {
+    registered.textContent = "در حال دریافت فهرست حساب‌های ثبت‌نام‌شده…";
+    const loader = window.driverLedgerAdminData?.listRegisteredDrivers;
+    if (typeof loader !== "function") {
+      registered.textContent = "اتصال فهرست حساب‌ها در دسترس نیست.";
+      return;
+    }
+    loader.call(window.driverLedgerAdminData).then(accounts => {
+      if (!isAdminUser() || !registered.isConnected) return;
+      if (!accounts.length) {
+        registered.textContent = "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
+        return;
+      }
+      registered.innerHTML = accounts.map(account => {
+        const subscription = account.subscription;
+        const subscriptionExpired = !!subscription?.ends_at &&
+          new Date(subscription.ends_at).getTime() <= Date.now();
+        const subscriptionStatus = subscription
+          ? (subscriptionExpired || subscription.status === "expired" ? "پایان‌یافته"
+            : subscription.status === "active" ? "فعال"
+            : subscription.status === "trial" ? "آزمایشی"
+            : escapeHTML(subscription.status || "نامشخص"))
+          : "اشتراک ثبت نشده";
+        const endDate = subscription?.ends_at
+          ? formatDate(subscription.ends_at)
+          : "ثبت نشده";
+        const remainingDays = subscription?.ends_at && !subscriptionExpired
+          ? Math.ceil((new Date(subscription.ends_at).getTime() - Date.now()) / 86400000)
+          : 0;
+        return `
+          <div class="item-card">
+            <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
+            <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
+            <p>تاریخ ثبت‌نام: ${formatDate(account.created_at)}</p>
+            <p>وضعیت اشتراک: ${subscriptionStatus}</p>
+            <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
+            <p>پایان اشتراک: ${endDate}</p>
+            <p>روز باقی‌مانده: ${remainingDays} روز</p>
+            <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
+            <div class="button-row">
+              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
+              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
+              <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }).catch(error => {
+      console.error("Admin account list failed", error);
+      if (registered.isConnected) {
+        registered.textContent = "دریافت فهرست حساب‌ها ناموفق بود؛ دسترسی مدیر و اتصال اینترنت را بررسی کنید.";
+      }
+    });
   }
 }
 
-function saveSubscriptionSettings() {
-  [
-    "price1Month",
-    "price2Month",
-    "price3Month",
-    "price12Month",
-    "trialDays",
-    "referralCode",
-    "referralType",
-    "referralValue",
-    "referralCount"
-  ].forEach(id => {
-    const input = $(id);
-    if (!input) return;
+async function saveSubscriptionSettings() {
+  const trialInput = $("trialDays");
+  const trialText = String(trialInput?.value ?? "").trim();
+  const requestedTrialDays = Number(trialText);
 
-    db.settings[id] =
-      input.type === "number" ? number(input.value) : input.value;
-  });
+  if (!trialText || !Number.isInteger(requestedTrialDays) ||
+      requestedTrialDays < 0 || requestedTrialDays > 3650) {
+    showMessage("روزهای رایگان باید عدد صحیح بین صفر تا ۳۶۵۰ باشد.");
+    if (trialInput) trialInput.value = db.settings.trialDays;
+    return;
+  }
 
-  saveDB();
-  showMessage("تنظیمات ذخیره شد.");
+  const config = {
+    price1Month: number($("price1Month").value),
+    price2Month: number($("price2Month").value),
+    price3Month: number($("price3Month").value),
+    price12Month: number($("price12Month").value),
+    trialDays: requestedTrialDays
+  };
+
+  try {
+    const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
+    const mergedConfig = { ...current, ...config };
+    await window.driverLedgerAdminData?.saveSubscriptionConfig(mergedConfig);
+    await window.driverLedgerPayments.syncSubscriptionConfig(mergedConfig);
+    Object.assign(db.settings, mergedConfig);
+    saveDB();
+    showMessage("تنظیمات اشتراک در سرور ذخیره شد؛ دوره رایگان جدید برای ثبت‌نام‌های بعدی اعمال می‌شود.");
+  } catch (error) {
+    console.error("Subscription config save failed", error);
+    showMessage("ذخیره تنظیمات سرور انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+  }
 }
 
-function saveReferral() {
-  db.settings.referralCode = $("referralCode").value.trim();
-  db.settings.referralType = $("referralType").value;
-  db.settings.referralValue = number($("referralValue").value);
-  db.settings.referralCount = number($("referralCount").value);
+async function saveReferral() {
+  const referralCode = $("referralCode")?.value.trim() || "";
+  const referralType = $("referralType").value;
+  const referralValue = number($("referralValue").value);
+  const referralCount = number($("referralCount").value);
 
-  saveDB();
-  showMessage("قانون معرف ذخیره شد.");
+  if (referralCount < 1 ||
+      (referralType !== "percent" && referralType !== "fixed") ||
+      (referralType === "percent" && referralValue > 100)) {
+    showMessage("کد معرف، تعداد خرید و مقدار تخفیف را بررسی کنید.");
+    return;
+  }
+
+  try {
+    const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
+    const config = {
+      ...db.settings,
+      ...current,
+      referralCode,
+      referralType,
+      referralValue,
+      referralCount
+    };
+    await window.driverLedgerAdminData?.saveSubscriptionConfig(config);
+    Object.assign(db.settings, config);
+    saveDB();
+    showMessage("قانون معرف ذخیره شد؛ فقط پس از تأیید پرداخت راننده معرفی‌شده، خرید او در شمارش معرف ثبت می‌شود و در هر آستانه پاداش تخفیف برای معرف ساخته می‌شود.");
+  } catch (error) {
+    console.error("Referral settings save failed", error);
+    showMessage("ذخیره قانون معرف انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+  }
+}
+
+
+/* پرداخت دستی، پیام‌رسانی و اعلان‌ها */
+let paymentSettingsCache = {};
+let referralRewardsCache = [];
+let supportOtherUserId = null;
+let supportRealtimeChannel = null;
+let supportSoundEnabled = localStorage.getItem("driverLedgerSoundEnabled") === "1";
+
+function playSupportAlert(force = false) {
+  if (!supportSoundEnabled && !force) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.045;
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.16);
+    oscillator.onended = () => ctx.close();
+  } catch (error) {
+    console.warn("Sound alert unavailable", error);
+  }
+}
+
+function getPlanPrice(months, config) {
+  const key = "price" + Number(months) + "Month";
+  const base = number(config?.[key] ?? db.settings[key]);
+  const rewardId = $("paymentReward")?.value || "";
+  const reward = referralRewardsCache.find(item => item.id === rewardId && Number(item.uses_remaining)>0);
+  if (!reward) return base;
+  const discount = reward.discount_type === "percent"
+    ? Math.round(base * Math.min(100,number(reward.discount_value)) / 100)
+    : Math.min(base,number(reward.discount_value));
+  return Math.max(0,base-discount);
+}
+
+function renderPaymentAmount() {
+  const months = Number($("paymentPlan")?.value || 1);
+  const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
+  if ($("paymentAmount")) $("paymentAmount").textContent = money(amount);
+}
+
+async function loadSubscriptionStatus() {
+  const target=$("mySubscriptionStatus");
+  if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
+  try {
+    const row=await window.driverLedgerPayments.getMySubscription();
+    if(!row){target.textContent="اشتراک ثبت نشده است؛ برای شروع از مدیر راهنمایی بگیرید.";return;}
+    const valid=["active","trial"].includes(row.status)&&new Date(row.ends_at).getTime()>Date.now();
+    const remaining=valid?Math.ceil((new Date(row.ends_at).getTime()-Date.now())/86400000):0;
+    target.textContent=(row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
+      " | پایان: "+formatDate(row.ends_at)+" | روز باقی‌مانده: "+money(remaining);
+    if(!valid) target.textContent += " | اطلاعات قبلی قابل مشاهده است؛ برای ثبت تغییرات جدید، اشتراک را تمدید کنید.";
+  } catch(error) {
+    console.error("Subscription status load failed",error);
+    target.textContent="وضعیت اشتراک دریافت نشد.";
+  }
+}
+
+async function loadPaymentSettings() {
+  try {
+    paymentSettingsCache = await window.driverLedgerPayments.getSettings();
+    const card = $("paymentCardInfo");
+    if (card) {
+      card.textContent = paymentSettingsCache.card_number
+        ? "بانک: " + (paymentSettingsCache.bank_name || "ثبت نشده") +
+          " | شماره کارت: " + paymentSettingsCache.card_number +
+          " | به نام: " + (paymentSettingsCache.card_holder || "ثبت نشده")
+        : "اطلاعات کارت هنوز توسط مدیر ثبت نشده است.";
+    }
+    const config = paymentSettingsCache.subscription_config || {};
+    Object.assign(db.settings, config);
+    if (isAdminUser()) {
+      if ($("adminBankName")) $("adminBankName").value = paymentSettingsCache.bank_name || "";
+      if ($("adminCardNumber")) $("adminCardNumber").value = paymentSettingsCache.card_number || "";
+      if ($("adminCardHolder")) $("adminCardHolder").value = paymentSettingsCache.card_holder || "";
+    }
+    renderPaymentAmount();
+  } catch (error) {
+    console.error("Payment settings load failed", error);
+    if ($("paymentCardInfo")) $("paymentCardInfo").textContent = "اطلاعات پرداخت دریافت نشد؛ اتصال حساب را بررسی کنید.";
+  }
+}
+
+async function renderMyPaymentRequests() {
+  const target = $("myPaymentRequests");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  target.textContent = "در حال دریافت درخواست‌های قبلی…";
+  try {
+    const rows = await window.driverLedgerPayments.listMine();
+    target.innerHTML = rows.length ? rows.map(row => {
+      const status = row.status === "approved" ? "تأیید و اشتراک فعال شد"
+        : row.status === "rejected" ? "رد شده" : "در انتظار بررسی مدیر";
+      return '<div class="payment-item"><strong>' + status + '</strong>' +
+        '<p>مدت: ' + money(row.plan_months) + ' ماه | مبلغ: ' + money(row.amount) + ' تومان</p>' +
+        '<p>تاریخ واریز: ' + escapeHTML(row.transferred_at || "") + ' | ثبت: ' + formatDate(row.created_at) + '</p>' +
+        (row.admin_note ? '<p>توضیح مدیر: ' + escapeHTML(row.admin_note) + '</p>' : '') +
+        '</div>';
+    }).join("") : '<p class="empty-state">هنوز درخواست پرداختی ثبت نکرده‌اید.</p>';
+  } catch (error) {
+    target.textContent = "دریافت وضعیت پرداخت‌ها ممکن نشد.";
+    console.error(error);
+  }
+}
+
+async function submitPaymentRequest() {
+  const file = $("paymentReceipt")?.files?.[0];
+  const months = Number($("paymentPlan")?.value || 1);
+  const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
+  const transferredAt = $("paymentDate")?.value;
+  if (!file) return showMessage("تصویر یا PDF رسید را انتخاب کنید.");
+  if (!transferredAt) return showMessage("تاریخ واریز را وارد کنید.");
+  if (!amount) return showMessage("مبلغ این طرح توسط مدیر تنظیم نشده است.");
+  const button = $("submitPaymentBtn");
+  if (button) button.disabled = true;
+  try {
+    await window.driverLedgerPayments.submit({
+      file, amount, months, transferredAt,
+      tracking: $("paymentTracking")?.value || "",
+      referralCode: $("paymentReferralCode")?.value || "",
+      rewardId: $("paymentReward")?.value || null
+    });
+    $("paymentReceipt").value = "";
+    $("paymentTracking").value = "";
+    if ($("paymentReferralCode")) $("paymentReferralCode").value = "";
+    showMessage("رسید ارسال شد. پس از بررسی تراکنش توسط مدیر، نتیجه در همین صفحه نمایش داده می‌شود.");
+    await renderMyPaymentRequests();
+  } catch (error) {
+    console.error("Payment submission failed", error);
+    showMessage(error.message || "ارسال رسید ناموفق بود.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function renderAdminPaymentRequests() {
+  const target = $("adminPaymentRequests");
+  if (!target || !isAdminUser()) return;
+  target.textContent = "در حال دریافت درخواست‌ها…";
+  try {
+    const rows = await window.driverLedgerPayments.listForAdmin();
+    target.innerHTML = rows.length ? rows.map(row => {
+      const status = row.status === "pending" ? "در انتظار بررسی"
+        : row.status === "approved" ? "تأیید شده" : "رد شده";
+      return '<div class="payment-item" data-payment-id="' + escapeHTML(row.id) + '">' +
+        '<strong>' + escapeHTML(row.profile?.full_name || "راننده") + '</strong>' +
+        '<p>شماره: ' + escapeHTML(row.profile?.phone || "ثبت نشده") + '</p>' +
+        '<p>طرح: ' + money(row.plan_months) + ' ماه | مبلغ پرداختی: ' + money(row.amount) + ' تومان' +
+        (number(row.discount_amount) ? ' | تخفیف: ' + money(row.discount_amount) + ' تومان' : '') + '</p>' +
+        '<p>تاریخ واریز: ' + escapeHTML(row.transferred_at || "") +
+        ' | کد پیگیری: ' + escapeHTML(row.transaction_ref || "ثبت نشده") + '</p>' +
+        '<p>وضعیت: ' + status + '</p>' +
+        (row.receipt_url ? '<p><a href="' + escapeHTML(row.receipt_url) + '" target="_blank" rel="noopener">مشاهده رسید (لینک موقت)</a></p>' : '<p>فایل رسید در دسترس نیست.</p>') +
+        (row.admin_note ? '<p>توضیح: ' + escapeHTML(row.admin_note) + '</p>' : '') +
+        (row.status === "pending" ? '<div class="button-row">' +
+          '<button type="button" class="success-btn" data-payment-approve="' + escapeHTML(row.id) + '">تأیید و فعال‌سازی اشتراک</button>' +
+          '<button type="button" class="danger-btn" data-payment-reject="' + escapeHTML(row.id) + '">رد درخواست</button>' +
+          '</div>' : '') + '</div>';
+    }).join("") : '<p class="empty-state">درخواست پرداختی ثبت نشده است.</p>';
+  } catch (error) {
+    target.textContent = "دریافت درخواست‌های پرداخت ناموفق بود؛ دسترسی مدیر را بررسی کنید.";
+    console.error(error);
+  }
+}
+
+async function saveAdminPaymentSettings() {
+  try {
+    paymentSettingsCache = await window.driverLedgerPayments.saveSettings({
+      bank_name: $("adminBankName")?.value || "",
+      card_number: $("adminCardNumber")?.value || "",
+      card_holder: $("adminCardHolder")?.value || ""
+    });
+    showMessage("اطلاعات کارت ذخیره شد و برای راننده‌ها نمایش داده می‌شود.");
+    await loadPaymentSettings();
+  } catch (error) {
+    showMessage(error.message || "ذخیره اطلاعات کارت انجام نشد.");
+  }
+}
+
+async function reviewPayment(id, status) {
+  const note = status === "rejected"
+    ? prompt("دلیل رد درخواست را بنویسید:") : prompt("توضیح مدیر (اختیاری):") || "";
+  if (status === "rejected" && !String(note || "").trim()) return showMessage("برای رد درخواست، دلیل را بنویسید.");
+  const label = status === "approved" ? "تأیید و فعال‌سازی اشتراک" : "رد درخواست";
+  if (!confirm(label + " انجام شود؟ ابتدا مبلغ را در حساب بانکی خود بررسی کنید.")) return;
+  try {
+    await window.driverLedgerPayments.review(id, status, note);
+    showMessage(status === "approved" ? "پرداخت تأیید شد و اشتراک به‌صورت خودکار فعال شد." : "درخواست رد شد و دلیل برای راننده نمایش داده می‌شود.");
+    await renderAdminPaymentRequests();
+    await renderMyPaymentRequests();
+    if (isAdminUser()) renderAdmin();
+  } catch (error) {
+    console.error("Payment review failed", error);
+    showMessage(error.message || "ثبت نتیجه بررسی ناموفق بود.");
+  }
+}
+
+async function loadMyReferralInfo() {
+  const target=$("myReferralCode");
+  if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
+  try {
+    const info=await window.driverLedgerPayments.getMyReferralInfo();
+    referralRewardsCache=info.rewards||[];
+    target.textContent=info.code ? info.code+" | معرفی‌های پرداخت‌شده: "+money(info.paidCount) : "کد معرف در دسترس نیست";
+    const select=$("paymentReward");
+    if(select) {
+      select.innerHTML='<option value="">بدون تخفیف</option>'+referralRewardsCache.map(item=>{
+        const label=item.discount_type==="percent"
+          ? money(item.discount_value)+" درصد تخفیف (مرحله "+money(item.milestone)+")"
+          : money(item.discount_value)+" تومان تخفیف (مرحله "+money(item.milestone)+")";
+        return '<option value="'+escapeHTML(item.id)+'">'+escapeHTML(label)+'</option>';
+      }).join("");
+    }
+    renderPaymentAmount();
+  } catch(error) {
+    console.error("Referral info load failed",error);
+    target.textContent="کد معرف دریافت نشد";
+  }
+}
+
+async function loadNotifications() {
+  const target = $("myNotifications");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  try {
+    const rows = await window.driverLedgerSupport.listNotifications();
+    target.innerHTML = rows.length ? '<h3>اطلاعیه‌ها</h3>' + rows.map(row =>
+      '<div class="message-item"><strong>' + escapeHTML(row.title) + '</strong>' +
+      '<p>' + escapeHTML(row.body) + '</p><small>' + formatDate(row.created_at) + '</small>' +
+      (!row.read_at ? '<button type="button" class="secondary-btn" data-notification-read="' + escapeHTML(row.id) + '">خواندم</button>' : '') +
+      '</div>'
+    ).join("") : '<p class="muted">اطلاعیه جدیدی ندارید.</p>';
+  } catch (error) { console.error("Notification list failed", error); }
+}
+
+async function loadSupportConversation() {
+  const target = $("supportMessages");
+  if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  try {
+    if (isAdminUser()) supportOtherUserId = $("supportDriverSelect")?.value || supportOtherUserId;
+    else supportOtherUserId = await window.driverLedgerSupport.getAdminId();
+    if (!supportOtherUserId) {
+      target.textContent = "مدیر هنوز اطلاعات پشتیبانی را ثبت نکرده است.";
+      return;
+    }
+    const rows = await window.driverLedgerSupport.listConversation(supportOtherUserId);
+    target.innerHTML = rows.length ? rows.map(row =>
+      '<div class="message-item ' + (row.sender_id === window.driverLedgerUser.id ? "mine" : "") + '">' +
+      '<p>' + escapeHTML(row.body) + '</p><small>' + formatDate(row.created_at) +
+      (row.sender_id === window.driverLedgerUser.id ? " | شما" : " | " + (isAdminUser() ? "راننده" : "پشتیبانی")) +
+      '</small></div>'
+    ).join("") : '<p class="muted">هنوز پیامی در این گفتگو وجود ندارد.</p>';
+    target.scrollTop = target.scrollHeight;
+    await window.driverLedgerSupport.markRead(supportOtherUserId);
+  } catch (error) {
+    console.error("Support conversation load failed", error);
+    target.textContent = "دریافت پیام‌ها انجام نشد.";
+  }
+}
+
+function enableSupportSound() {
+  supportSoundEnabled=true;
+  localStorage.setItem("driverLedgerSoundEnabled","1");
+  playSupportAlert(true);
+  showMessage("صدای هشدار فعال شد.");
+}
+
+async function sendSupportMessage() {
+  const body = $("supportMessageText")?.value || "";
+  try {
+    if (isAdminUser()) supportOtherUserId = $("supportDriverSelect")?.value || "";
+    else supportOtherUserId = await window.driverLedgerSupport.getAdminId();
+    if (!supportOtherUserId) return showMessage("گیرنده پیام مشخص نیست؛ مدیر باید ابتدا اطلاعات کارت را ذخیره کند.");
+    await window.driverLedgerSupport.send(supportOtherUserId, body);
+    $("supportMessageText").value = "";
+    await loadSupportConversation();
+  } catch (error) {
+    showMessage(error.message || "ارسال پیام انجام نشد.");
+  }
+}
+
+async function sendDriverBroadcast() {
+  try {
+    const count = await window.driverLedgerSupport.broadcast($("broadcastTitle")?.value, $("broadcastBody")?.value);
+    $("broadcastTitle").value = "";
+    $("broadcastBody").value = "";
+    showMessage("اطلاعیه برای " + money(count) + " راننده ارسال شد.");
+  } catch (error) {
+    showMessage(error.message || "ارسال اطلاعیه ناموفق بود.");
+  }
+}
+
+async function initPaymentSupport() {
+  if (!window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
+  await loadPaymentSettings();
+  await Promise.all([renderMyPaymentRequests(), loadNotifications(), loadSubscriptionStatus(), loadMyReferralInfo()]);
+  if (isAdminUser()) {
+    await renderAdminPaymentRequests();
+    try {
+      const accounts = await window.driverLedgerAdminData.listRegisteredDrivers();
+      const select = $("supportDriverSelect");
+      if (select) {
+        select.innerHTML = '<option value="">انتخاب راننده</option>' + accounts
+          .filter(x => x.id !== window.driverLedgerUser.id)
+          .map(x => '<option value="' + escapeHTML(x.id) + '">' +
+            escapeHTML(x.full_name || x.phone || "راننده") + '</option>').join("");
+      }
+    } catch (error) { console.error("Support driver list failed", error); }
+  }
+  await loadSupportConversation();
+  if (!supportRealtimeChannel) {
+    supportRealtimeChannel = window.driverLedgerSupport.subscribe(event => {
+      if (event?.alert) playSupportAlert();
+      void loadNotifications();
+      void renderMyPaymentRequests();
+      void loadSubscriptionStatus();
+      void loadMyReferralInfo();
+      if (isAdminUser()) void renderAdminPaymentRequests();
+      void loadSupportConversation();
+    });
+  }
 }
 
 /* پشتیبان */
@@ -1089,23 +1706,77 @@ function importBackup() {
   reader.readAsText(file);
 }
 
-/* به‌روزرسانی */
+/* به‌روزرسانی آنلاین برنامه */
+const APP_VERSION = "1.0.4";
 
-function checkUpdate() {
-  if ($("newVersion")) {
-    $("newVersion").textContent = "۱.۰.۰";
+function compareAppVersions(a, b) {
+  const aa = String(a || "0").split(".").map(Number);
+  const bb = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+    const diff = (aa[i] || 0) - (bb[i] || 0);
+    if (diff !== 0) return diff;
   }
-
-  if ($("updateNotes")) {
-    $("updateNotes").textContent =
-      "این نسخه آزمایشی است. هنوز سرور انتشار نسخه جدید تنظیم نشده است.";
-  }
-
-  showMessage("بررسی نمایشی انجام شد؛ سرور به‌روزرسانی فعال نیست.");
+  return 0;
 }
 
-function updateApp() {
-  showMessage("به‌روزرسانی آنلاین هنوز راه‌اندازی نشده است.");
+async function checkUpdate() {
+  const versionEl = $("newVersion");
+  const notesEl = $("updateNotes");
+  if (versionEl) versionEl.textContent = "در حال بررسی...";
+  if (notesEl) notesEl.textContent = "در حال دریافت اطلاعات آخرین نسخه...";
+  try {
+    const response = await fetch("./version.json?check=" + Date.now(), {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" }
+    });
+    if (!response.ok) throw new Error("version manifest unavailable");
+    const release = await response.json();
+    const latest = String(release.version || "");
+    if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error("invalid version");
+    if (versionEl) versionEl.textContent = latest;
+    if (compareAppVersions(latest, APP_VERSION) > 0) {
+      if (notesEl) notesEl.textContent = release.notes || "نسخه جدید آماده دریافت است.";
+      showMessage("نسخه جدید برنامه منتشر شده است. برای دریافت، «به‌روزرسانی برنامه» را بزنید.");
+      return true;
+    }
+    if (notesEl) notesEl.textContent = "شما از آخرین نسخه منتشرشده استفاده می‌کنید.";
+    showMessage("برنامه به‌روز است.");
+    return false;
+  } catch (error) {
+    console.error("Update check failed", error);
+    if (versionEl) versionEl.textContent = "نامشخص";
+    if (notesEl) notesEl.textContent = "بررسی نسخه ممکن نشد؛ اتصال اینترنت و انتشار فایل نسخه را بررسی کنید.";
+    showMessage("بررسی نسخه جدید انجام نشد.");
+    return false;
+  }
+}
+
+async function updateApp() {
+  showMessage("در حال دریافت نسخه جدید...");
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = window.driverLedgerSWRegistration || await navigator.serviceWorker.ready;
+      let changedController = false;
+      const onControllerChange = () => {
+        changedController = true;
+        
+        location.reload();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
+      await registration.update();
+      if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      await new Promise(resolve => setTimeout(resolve, 1800));
+      if (!changedController) {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        location.reload();
+      }
+      return;
+    }
+    location.reload();
+  } catch (error) {
+    console.error("App update failed", error);
+    showMessage("به‌روزرسانی انجام نشد؛ اینترنت را بررسی و دوباره تلاش کنید.");
+  }
 }
 
 /* اتصال دکمه‌ها */
@@ -1122,14 +1793,30 @@ function bindEvents() {
 
   $("startShiftBtn").addEventListener("click", startShift);
   $("endShiftBtn").addEventListener("click", endShift);
-  $("saveShiftBtn").addEventListener("click", saveShiftDetails);
+  $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
+  $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
+  if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = today();
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
   $("cancelExpenseEditBtn").addEventListener("click", clearExpenseForm);
 
   $("runReportBtn").addEventListener("click", runReport);
-  $("reportPeriod").addEventListener("change", runReport);
+  ["reportPeriod", "reportFrom", "reportTo", "reportDriver", "reportVehicle"].forEach(id => {
+    $(id)?.addEventListener("change", runReport);
+  });
 
+
+  $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
+  $("paymentReward")?.addEventListener("change", renderPaymentAmount);
+  $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
+  $("savePaymentSettingsBtn")?.addEventListener("click", saveAdminPaymentSettings);
+  $("sendSupportMessageBtn")?.addEventListener("click", sendSupportMessage);
+  $("enableSupportSoundBtn")?.addEventListener("click", enableSupportSound);
+  $("sendBroadcastBtn")?.addEventListener("click", sendDriverBroadcast);
+  $("supportDriverSelect")?.addEventListener("change", () => {
+    supportOtherUserId = $("supportDriverSelect").value || null;
+    void loadSupportConversation();
+  });
   $("saveSubscriptionSettingsBtn")
     .addEventListener("click", saveSubscriptionSettings);
 
@@ -1142,16 +1829,44 @@ function bindEvents() {
   $("updateAppBtn").addEventListener("click", updateApp);
 
   document.addEventListener("click", event => {
-    const target = event.target;
 
-    if (target.dataset.editDriver) editDriver(target.dataset.editDriver);
-    if (target.dataset.deleteDriver) deleteDriver(target.dataset.deleteDriver);
+    const approveButton = event.target?.closest?.("[data-payment-approve]");
+    const rejectButton = event.target?.closest?.("[data-payment-reject]");
+    const notificationButton = event.target?.closest?.("[data-notification-read]");
+    if (approveButton) { void reviewPayment(approveButton.dataset.paymentApprove, "approved"); return; }
+    if (rejectButton) { void reviewPayment(rejectButton.dataset.paymentReject, "rejected"); return; }
+    if (notificationButton) {
+      window.driverLedgerSupport.markNotificationRead(notificationButton.dataset.notificationRead)
+        .then(loadNotifications).catch(error => showMessage("ثبت خوانده‌شدن اطلاعیه ناموفق بود."));
+      return;
+    }
+    const target = event.target?.closest ? event.target.closest("[data-grant-days]") : event.target;
+    if (target?.dataset?.grantDays && target?.dataset?.userId) {
+      const days = Number(target.dataset.grantDays);
+      const userId = target.dataset.userId;
+      if (confirm("اشتراک رایگان مدیریتی برای این راننده فعال شود؟")) {
+        window.driverLedgerAdminData?.grantSubscription(userId, days)
+          .then(() => {
+            showMessage("اشتراک مدیریتی فعال شد.");
+            renderAdmin();
+          })
+          .catch(error => {
+            console.error("Manual subscription grant failed", error);
+            showMessage("فعال‌سازی اشتراک انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+          });
+      }
+      return;
+    }
+    const originalTarget = event.target;
 
-    if (target.dataset.editVehicle) editVehicle(target.dataset.editVehicle);
-    if (target.dataset.deleteVehicle) deleteVehicle(target.dataset.deleteVehicle);
+    if (originalTarget.dataset.editDriver) editDriver(originalTarget.dataset.editDriver);
+    if (originalTarget.dataset.deleteDriver) deleteDriver(originalTarget.dataset.deleteDriver);
 
-    if (target.dataset.editExpense) editExpense(target.dataset.editExpense);
-    if (target.dataset.deleteExpense) deleteExpense(target.dataset.deleteExpense);
+    if (originalTarget.dataset.editVehicle) editVehicle(originalTarget.dataset.editVehicle);
+    if (originalTarget.dataset.deleteVehicle) deleteVehicle(originalTarget.dataset.deleteVehicle);
+
+    if (originalTarget.dataset.editExpense) editExpense(originalTarget.dataset.editExpense);
+    if (originalTarget.dataset.deleteExpense) deleteExpense(originalTarget.dataset.deleteExpense);
   });
 }
 
@@ -1168,19 +1883,167 @@ function renderAll() {
 
 function init() {
   bindEvents();
+  applyRoleVisibility();
 
   if ($("expenseDate")) {
     $("expenseDate").value = today();
   }
 
   renderAll();
+  void initPaymentSupport();
+  if ($("paymentDate") && !$("paymentDate").value) $("paymentDate").value = today();
+
+  const signedInUserId = window.driverLedgerUser?.id;
+  if (signedInUserId && db.drivers.some(driver => driver.id === signedInUserId)) {
+    ["shiftDriver", "vehicleOwner", "expenseDriver"].forEach(id => {
+      const select = $(id);
+      if (select && !select.value) select.value = signedInUserId;
+    });
+  }
+  updateShiftServiceOptions();
 
   if (db.activeShift) {
     gpsDistance = number(db.activeShift.distance);
     movingSeconds = number(db.activeShift.movingSeconds);
-    showMessage("یک شیفت باز از قبل وجود دارد. برای ادامه، وضعیت را بررسی کنید.");
+    showMessage("یک شیفت باز از قبل وجود دارد. GPS برای ادامه فعال می‌شود.");
     renderShiftStatus();
+    // Resume foreground GPS tracking and elapsed-time updates after a page reload.
+    startGPS();
+    startTimer();
   }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+function normalizeDB(saved) {
+  const base = defaultDB();
+  const source = saved && typeof saved === "object" ? saved : {};
+  return {
+    ...base,
+    ...source,
+    drivers: Array.isArray(source.drivers) ? source.drivers : [],
+    vehicles: Array.isArray(source.vehicles) ? source.vehicles : [],
+    shifts: Array.isArray(source.shifts) ? source.shifts : [],
+    dailyIncomes: Array.isArray(source.dailyIncomes) ? source.dailyIncomes : [],
+    expenses: Array.isArray(source.expenses) ? source.expenses : [],
+    settings: { ...base.settings, ...(source.settings || {}) }
+  };
+}
+
+function hasLedgerData(value) {
+  return !!value && ["drivers", "vehicles", "shifts", "dailyIncomes", "expenses"].some(
+    key => Array.isArray(value[key]) && value[key].length > 0
+  );
+}
+
+function mergeLedgerData(cloudData, localData) {
+  const cloud = normalizeDB(cloudData);
+  const local = normalizeDB(localData);
+  for (const key of ["drivers", "vehicles", "shifts", "expenses"]) {
+    const rows = new Map();
+    cloud[key].forEach(item => rows.set(item.id, item));
+    local[key].forEach(item => rows.set(item.id, item));
+    cloud[key] = Array.from(rows.values());
+  }
+  cloud.settings = { ...cloud.settings, ...local.settings };
+  const incomeMap = new Map();
+  cloud.dailyIncomes.forEach(item => incomeMap.set(item.id, item));
+  local.dailyIncomes.forEach(item => incomeMap.set(item.id, item));
+  cloud.dailyIncomes = Array.from(incomeMap.values());
+  if (local.activeShift) cloud.activeShift = local.activeShift;
+  return cloud;
+}
+
+async function startForSignedInUser(user) {
+  if (!user?.id || window.__driverLedgerStartPromise) return;
+  window.__driverLedgerStartPromise = (async () => {
+    DB_KEY = "driver_account_v2_" + user.id;
+
+    // Offer older single-device and local-only databases for explicit import.
+    const legacy = localStorage.getItem("driver_account_v2") ||
+      localStorage.getItem("driver_account_v2_local-device");
+    if (!localStorage.getItem(DB_KEY) && legacy &&
+        confirm("اطلاعات قبلی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
+      localStorage.setItem(DB_KEY, legacy);
+    }
+
+    const localRaw = localStorage.getItem(DB_KEY);
+    let localData = null;
+    try { localData = localRaw ? JSON.parse(localRaw) : null; } catch (_) {}
+
+    let cloudData = null;
+    let cloudLoadSucceeded = user.isLocal;
+    if (!user.isLocal) {
+      try {
+        cloudData = await window.driverLedgerCloudSync?.load(user.id);
+        cloudLoadSucceeded = true;
+        window.driverLedgerCloudReadOnly = false;
+      } catch (error) {
+        console.error("Cloud ledger load failed", error);
+        window.driverLedgerCloudReadOnly = true;
+        showMessage("اتصال ابری برقرار نشد؛ اطلاعات محلی فقط برای مشاهده باز می‌شود و فعلاً به ابر نوشته نمی‌شود.");
+        const status = document.getElementById("cloudSyncStatus");
+        if (status) status.textContent = "اتصال ابری در دسترس نیست؛ اطلاعات محلی باز شد و نوشتن ابری متوقف است.";
+      }
+    }
+
+    if (cloudData) {
+      if (hasLedgerData(localData)) {
+        localStorage.setItem(DB_KEY + "_local_backup", localRaw);
+        if (confirm("برای این حساب اطلاعات ابری و اطلاعات همین گوشی هر دو وجود دارد. ادغام شوند؟ (در صورت رد، نسخه محلی جداگانه پشتیبان می‌ماند.)")) {
+          db = mergeLedgerData(cloudData, localData);
+        } else {
+          db = normalizeDB(cloudData);
+        }
+      } else {
+        db = normalizeDB(cloudData);
+      }
+    } else {
+      db = normalizeDB(localData);
+    }
+
+    // Give each signed-in account its own driver entry so a newly
+    // registered driver can start using shifts without creating a duplicate.
+    const normalizeMobileForMatch = value => {
+      let digits = String(value || "").replace(/\D/g, "");
+      if (digits.startsWith("98")) digits = "0" + digits.slice(2);
+      return digits;
+    };
+    const accountPhone = user.phone || "";
+    let ownDriver = db.drivers.find(driver =>
+      driver.authUserId === user.id ||
+      (accountPhone && normalizeMobileForMatch(driver.mobile) === normalizeMobileForMatch(accountPhone))
+    );
+    if (!ownDriver) {
+      ownDriver = {
+        id: user.id,
+        authUserId: user.id,
+        name: user.user_metadata?.full_name || accountPhone || "راننده",
+        mobile: accountPhone,
+        service: "snapp",
+        createdAt: new Date().toISOString()
+      };
+      db.drivers.unshift(ownDriver);
+    } else {
+      ownDriver.authUserId = user.id;
+      if (!ownDriver.mobile && accountPhone) ownDriver.mobile = accountPhone;
+    }
+
+    init();
+    if (!user.isLocal && cloudLoadSucceeded) {
+      saveDB();
+      const status = document.getElementById("cloudSyncStatus");
+      if (status) status.textContent = "همگام‌سازی ابری فعال است؛ تغییرات پس از ذخیره به حساب شما ارسال می‌شود.";
+    }
+  })();
+  return window.__driverLedgerStartPromise;
+}
+
+window.onDriverLedgerSignedIn = startForSignedInUser;
+window.driverLedgerAuthReady?.then(session => {
+  if (session?.user) startForSignedInUser(session.user);
+  else if (localStorage.getItem("driverLedgerLocalMode") === "1") {
+    startForSignedInUser({ id: "local-device", isLocal: true });
+  }
+});
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.driverLedgerUser) startForSignedInUser(window.driverLedgerUser);
+});

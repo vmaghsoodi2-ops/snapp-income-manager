@@ -298,3 +298,23 @@ textarea:focus {
     padding: 10px 13px;
   }
 }
+
+
+/* Supabase sign-in panel */
+.auth-gate { width:min(560px,94%); margin:18px auto; }
+.auth-card { background:#fff; border:1px solid #dce4ed; border-radius:14px; padding:18px; box-shadow:0 3px 14px rgba(20,45,70,.06); }
+.auth-card h2 { margin-top:0; }
+.auth-tabs { display:flex; gap:8px; margin:10px 0; }
+.auth-tabs button { flex:1; }
+.auth-message { min-height:28px; color:#176b87; font-weight:bold; }
+.auth-card small { display:block; color:#64748b; margin-top:12px; }
+body.authenticated #authGate { display:none; }
+
+body:not(.authenticated) .container,
+body:not(.authenticated) .app-footer { display:none; }
+#signOutBtn { margin:0; }
+
+
+.local-mode-btn { width:100%; margin:8px 0 0; border:1px dashed #64748b; }
+
+.cloud-sync-status { font-size:11px; opacity:.9; margin:4px 0 0; white-space:normal; }

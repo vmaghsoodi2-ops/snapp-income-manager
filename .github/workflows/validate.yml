@@ -1,0 +1,72 @@
+name: Validate app and PWA assets
+
+on:
+  push:
+    branches:
+      - main
+      - driver-ledger-safe-work-2026-12-29
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check auth.js
+          node --check sw.js
+      - name: Validate PWA manifest and release version
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          node -e "const fs=require('node:fs'); const v=JSON.parse(fs.readFileSync('version.json','utf8')); const app=fs.readFileSync('app.js','utf8'); if (!/^\\d+\\.\\d+\\.\\d+$/.test(v.version)) process.exit(1); if (!app.includes('const APP_VERSION = \"'+v.version+'\"')) process.exit(1)"
+      - name: Check page IDs and local app references
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('index.html','utf8');
+          const app=fs.readFileSync('app.js','utf8');
+          const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(x=>x[1]);
+          const duplicates=ids.filter((id,i)=>ids.indexOf(id)!==i);
+          if(duplicates.length) throw new Error('Duplicate HTML IDs: '+[...new Set(duplicates)].join(', '));
+          const missing=[...app.matchAll(/\\$\\(["']([^"']+)["']\\)/g)].map(x=>x[1]).filter(id=>!ids.includes(id));
+          if(missing.length) throw new Error('Missing HTML IDs: '+[...new Set(missing)].join(', '));
+          NODE
+      - name: Check required app assets and database migrations
+        run: |
+          test -f style.css
+          test -f auth.js
+          test -f app.js
+          test -f icon.svg
+          test -f sw.js
+          test -f manifest.webmanifest
+          test -f version.json
+          test -f supabase/migrations/20261230094212_create_user_ledgers_cloud_sync.sql
+          test -f supabase/migrations/20261230094824_enable_pgtap_for_rls_tests.sql
+          test -f supabase/migrations/20261230104650_driver_payments_notifications_and_chat_security.sql
+          test -f supabase/migrations/20261230104658_payment_card_and_support_settings.sql
+          test -f supabase/migrations/20261230104724_expose_subscription_prices_to_signed_in_drivers.sql
+          test -f supabase/migrations/20261230104735_tighten_chat_and_notification_permissions.sql
+          test -f supabase/migrations/20261230104827_enforce_active_subscription_for_cloud_ledger_writes.sql
+          test -f supabase/migrations/20261230104910_create_unique_referral_code_for_each_driver.sql
+          test -f supabase/migrations/20261230104935_add_foreign_key_indexes_and_reduce_policy_overlap.sql
+          test -f supabase/migrations/20261230104954_validate_payment_amount_and_referral_code_server_side.sql
+          test -f supabase/migrations/20261230105008_add_referral_reward_credits_and_discounted_payment_validation.sql
+          test -f supabase/migrations/20261230105148_consume_referral_rewards_only_after_payment_approval.sql
+          test -f supabase/migrations/20261230105331_enable_realtime_for_payment_review_updates.sql
+          test -f supabase/migrations/20261230105512_secure_admin_recipient_check_for_chat.sql
+          test -f supabase/migrations/20261230105537_index_payment_request_referral_reward_fk.sql
+          test -f supabase/migrations/20261230105751_enable_realtime_for_referral_reward_alerts.sql
+          test -f supabase/tests/user_ledgers_rls_test.sql
+          grep -q 'rel="manifest"' index.html
+          grep -q 'apple-mobile-web-app-capable' index.html
