@@ -7,6 +7,8 @@
   const message = (text) => {
     const node = document.getElementById("authMessage");
     if (node) node.textContent = text;
+    const status = document.getElementById("cloudSyncStatus");
+    if (status) status.textContent = text;
   };
 
   const LOCAL_MODE_KEY = "driverLedgerLocalMode";
