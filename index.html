@@ -414,8 +414,9 @@
       <label for="price12Month">اشتراک یک ساله (تومان)</label>
       <input id="price12Month" type="number" min="0">
 
-      <label for="trialDays">روزهای آزمایشی</label>
-      <input id="trialDays" type="number" min="0">
+      <label for="trialDays">تعداد روزهای رایگان برای ثبت‌نام‌های جدید</label>
+      <input id="trialDays" type="number" min="0" max="3650" step="1">
+      <small>پیش‌فرض ۳ روز است. عدد را تغییر بده و «ذخیره تنظیمات اشتراک» را بزن. صفر یعنی بدون دوره رایگان؛ تغییرات برای راننده‌های جدید اعمال می‌شود و دوره راننده‌های قبلی را عوض نمی‌کند.</small>
 
       <button id="saveSubscriptionSettingsBtn" class="primary-btn">ذخیره تنظیمات اشتراک</button>
     </div>
