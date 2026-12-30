@@ -37,6 +37,7 @@
       ? "حالت محلی فعال است؛ اطلاعات فقط روی همین گوشی ذخیره می‌شود."
       : "کتابخانه ورود بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره باز کن.");
     console.error("Supabase JS SDK did not load.");
+    window.driverLedgerAuthReady = Promise.resolve(null);
     return;
   }
 
