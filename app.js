@@ -1167,14 +1167,37 @@ async function saveSubscriptionSettings() {
   }
 }
 
-function saveReferral() {
-  db.settings.referralCode = $("referralCode").value.trim();
-  db.settings.referralType = $("referralType").value;
-  db.settings.referralValue = number($("referralValue").value);
-  db.settings.referralCount = number($("referralCount").value);
+async function saveReferral() {
+  const referralCode = $("referralCode").value.trim();
+  const referralType = $("referralType").value;
+  const referralValue = number($("referralValue").value);
+  const referralCount = number($("referralCount").value);
 
-  saveDB();
-  showMessage("قانون معرف ذخیره شد.");
+  if (!referralCode || referralCount < 1 ||
+      (referralType !== "percent" && referralType !== "fixed") ||
+      (referralType === "percent" && referralValue > 100)) {
+    showMessage("کد معرف، تعداد خرید و مقدار تخفیف را بررسی کنید.");
+    return;
+  }
+
+  try {
+    const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
+    const config = {
+      ...current,
+      ...db.settings,
+      referralCode,
+      referralType,
+      referralValue,
+      referralCount
+    };
+    await window.driverLedgerAdminData?.saveSubscriptionConfig(config);
+    Object.assign(db.settings, config);
+    saveDB();
+    showMessage("قانون تخفیف معرف در سرور ذخیره شد. شمارش خریدهای پرداخت‌شده هنوز به درگاه پرداخت متصل نیست.");
+  } catch (error) {
+    console.error("Referral settings save failed", error);
+    showMessage("ذخیره قانون معرف انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+  }
 }
 
 /* پشتیبان */
