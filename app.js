@@ -1378,7 +1378,7 @@ async function checkUpdate() {
     if (!response.ok) throw new Error("version manifest unavailable");
     const release = await response.json();
     const latest = String(release.version || "");
-    if (!/^\\d+\\.\\d+\\.\\d+$/.test(latest)) throw new Error("invalid version");
+    if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error("invalid version");
     if (versionEl) versionEl.textContent = latest;
     if (compareAppVersions(latest, APP_VERSION) > 0) {
       if (notesEl) notesEl.textContent = release.notes || "نسخه جدید آماده دریافت است.";
@@ -1405,7 +1405,7 @@ async function updateApp() {
       let changedController = false;
       const onControllerChange = () => {
         changedController = true;
-        window.removeEventListener("app-sw-controller-change", onControllerChange);
+        
         location.reload();
       };
       navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
