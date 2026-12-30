@@ -1261,10 +1261,11 @@ async function startForSignedInUser(user) {
   window.__driverLedgerStartPromise = (async () => {
     DB_KEY = "driver_account_v2_" + user.id;
 
-    // Offer the older single-device database for explicit import.
-    const legacy = localStorage.getItem("driver_account_v2");
+    // Offer older single-device and local-only databases for explicit import.
+    const legacy = localStorage.getItem("driver_account_v2") ||
+      localStorage.getItem("driver_account_v2_local-device");
     if (!localStorage.getItem(DB_KEY) && legacy &&
-        confirm("اطلاعات قدیمی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
+        confirm("اطلاعات قبلی همین گوشی پیدا شد. به حساب فعلی منتقل شود؟")) {
       localStorage.setItem(DB_KEY, legacy);
     }
 
@@ -1279,6 +1280,8 @@ async function startForSignedInUser(user) {
       } catch (error) {
         console.error("Cloud ledger load failed", error);
         showMessage("اتصال ابری برقرار نشد؛ فعلاً اطلاعات همین گوشی باز می‌شود.");
+        const status = document.getElementById("cloudSyncStatus");
+        if (status) status.textContent = "همگام‌سازی ابری در دسترس نیست؛ اطلاعات محلی باز شد.";
       }
     }
 
