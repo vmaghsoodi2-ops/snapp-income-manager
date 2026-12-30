@@ -316,3 +316,5 @@ body:not(.authenticated) .app-footer { display:none; }
 
 
 .local-mode-btn { width:100%; margin:8px 0 0; border:1px dashed #64748b; }
+
+.cloud-sync-status { font-size:11px; opacity:.9; margin:4px 0 0; white-space:normal; }
