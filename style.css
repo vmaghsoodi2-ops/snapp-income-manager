@@ -508,3 +508,30 @@ button {
 .service-option-row span { flex:1; font-weight:700; }
 .service-option-row small { color:#718198; }
 .service-option-row button { padding:6px 10px; font-size:12px; }
+
+
+/* Multi-service shift picker */
+#shiftService[multiple] {
+  width:100%;
+  min-height:150px;
+  padding:8px;
+  background:#fff;
+  border:1px solid #cbd9eb;
+  border-radius:14px;
+}
+#shiftService[multiple] option {
+  padding:11px 12px;
+  margin:3px 0;
+  border-radius:9px;
+  font-weight:700;
+}
+#shiftService[multiple] option:checked {
+  color:#fff;
+  background:linear-gradient(135deg,#0b2b62,#1769df);
+}
+#shiftServiceHelp { margin-top:6px; font-size:12px; }
+.app-header .app-brand-icon {
+  display:block;
+  background:#fff;
+  padding:2px;
+}
