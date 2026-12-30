@@ -68,7 +68,7 @@ class MainActivity : Activity() {
             }
         }
         @JavascriptInterface fun stopTracking() {
-            stopService(Intent(this@MainActivity, ShiftLocationService::class.java))
+            startService(Intent(this@MainActivity, ShiftLocationService::class.java).apply { action = ShiftLocationService.ACTION_STOP })
         }
         @JavascriptInterface fun drainPoints(): String = ShiftLocationService.drainPoints(this@MainActivity)
     }
