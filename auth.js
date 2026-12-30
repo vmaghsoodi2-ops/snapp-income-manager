@@ -171,7 +171,7 @@
         card_number: String(values.card_number || "").replace(/[^0-9]/g, ""),
         card_holder: String(values.card_holder || "").trim(),
         support_admin_user_id: user.id,
-        subscription_config: await window.driverLedgerAdminData.getSubscriptionConfig(),
+        subscription_config: (await window.driverLedgerAdminData.getSubscriptionConfig()) || {},
         updated_at: new Date().toISOString()
       };
       if (row.card_number && !/^\d{16}$/.test(row.card_number)) throw new Error("شماره کارت باید ۱۶ رقم باشد.");
