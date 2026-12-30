@@ -174,17 +174,27 @@ const SHIFT_SERVICE_OPTIONS = {
   car: [
     ["snapp", "اسنپ خودرو"],
     ["tapsi", "تپسی خودرو"],
+    ["intercity", "مسافر بین‌راهی / خارج شهر"],
     ["taxi", "تاکسی شهری"],
-    ["snapp_tapsi", "اسنپ و تپسی خودرو"],
-    ["personal", "فعالیت شخصی"]
+    ["personal", "فعالیت شخصی / سایر"]
   ],
   motorcycle: [
     ["delivery", "پیک موتوری"],
     ["snapp_motor", "اسنپ موتوری"],
     ["tapsi_motor", "تپسی موتوری"],
-    ["personal", "فعالیت شخصی"]
+    ["personal", "فعالیت شخصی / سایر"]
   ]
 };
+
+function updateShiftVehicleOptions() {
+  const type = $("shiftVehicleType")?.value || "car";
+  const driverId = $("shiftDriver")?.value || "";
+  const available = db.vehicles.filter(vehicle =>
+    vehicle.type === type && (!driverId || vehicle.ownerId === driverId)
+  );
+  fillSelect("shiftVehicle", available, available.length ? "انتخاب وسیله" : "برای این نوع وسیله، وسیله‌ای ثبت نشده", x => x.model);
+  updateShiftServiceOptions();
+}
 
 function updateShiftServiceOptions() {
   const serviceSelect = $("shiftService");
@@ -207,7 +217,7 @@ function refreshSelects() {
   fillSelect("expenseDriver", db.drivers, "انتخاب راننده", x => x.name);
   fillSelect("reportDriver", db.drivers, "همه راننده‌ها", x => x.name);
 
-  fillSelect("shiftVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
+  updateShiftVehicleOptions();
   fillSelect("dailyIncomeDriver", db.drivers, "انتخاب راننده", x => x.name);
   fillSelect("dailyIncomeVehicle", db.vehicles, "همه وسایل", x => x.model);
   fillSelect("expenseVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
@@ -614,6 +624,7 @@ function startShift() {
     id: makeId(),
     driverId,
     vehicleId,
+    vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
     service: $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
@@ -805,17 +816,30 @@ function saveDailyIncome() {
     showMessage("ابتدا شیفت باز را پایان دهید، سپس مجموع درآمد روز را ثبت کنید.");
     return;
   }
-  if (!driverId || !amount) { showMessage("راننده و مجموع درآمد روز را وارد کنید."); return; }
+  if (!driverId || (!amount && !["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].some(id => number($(id)?.value)))) { showMessage("راننده و مجموع درآمد یا مبالغ سرویس‌ها را وارد کنید."); return; }
   db.dailyIncomes = db.dailyIncomes || [];
   const old = db.dailyIncomes.find(x => x.driverId === driverId && x.date === date);
-  const data = { amount, note: $("dailyIncomeNote").value.trim(), vehicleId: $("dailyIncomeVehicle").value || "", updatedAt: new Date().toISOString() };
+  const sourceAmounts = {
+    snapp: number($("dailyIncomeSnapp")?.value),
+    tapsi: number($("dailyIncomeTapsi")?.value),
+    intercity: number($("dailyIncomeIntercity")?.value),
+    taxi: number($("dailyIncomeTaxi")?.value),
+    motorcycle: number($("dailyIncomeMotorcycle")?.value),
+    other: number($("dailyIncomeOther")?.value)
+  };
+  const hasSourceBreakdown = Object.values(sourceAmounts).some(value => value > 0);
+  const calculatedAmount = Object.values(sourceAmounts).reduce((sum, value) => sum + value, 0);
+  const finalAmount = hasSourceBreakdown ? calculatedAmount : amount;
+  if (!finalAmount) { showMessage("مجموع درآمد یا درآمد هر سرویس را وارد کنید."); return; }
+  const data = { amount: finalAmount, sourceAmounts, note: $("dailyIncomeNote").value.trim(), vehicleId: $("dailyIncomeVehicle").value || "", updatedAt: new Date().toISOString() };
   if (old) {
     if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
     Object.assign(old, data);
   } else {
     db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
   }
-  saveDB(); $("dailyIncomeAmount").value = ""; $("dailyIncomeNote").value = "";
+  saveDB();
+  ["dailyIncomeAmount","dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther","dailyIncomeNote"].forEach(id => { if ($(id)) $(id).value = ""; });
   renderDailyIncomeHistory(); renderDailyIncomeAllocation(); renderHome(); runReport();
   showMessage("مجموع درآمد روزانه ذخیره شد. در صورت تمایل درآمد را بین شیفت‌ها تقسیم کنید.");
 }
@@ -1097,8 +1121,11 @@ function runReport() {
       (!driverId || item.driverId === driverId) &&
       (!vehicleId || item.vehicleId === vehicleId);
   });
+  // A daily total is a fallback until it is manually allocated to shifts.
+  // Once allocated, count the shift amounts only to prevent double counting.
+  const unallocatedDailyRows = dailyRows.filter(item => !Array.isArray(item.allocations) || !item.allocations.length);
   const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
-    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
+    unallocatedDailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -1140,8 +1167,9 @@ function renderHome() {
   );
 
   const dailyRows = (db.dailyIncomes || []).filter(item => item.date === today());
+  const unallocatedDailyRows = dailyRows.filter(item => !Array.isArray(item.allocations) || !item.allocations.length);
   const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
-    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
+    unallocatedDailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -1836,7 +1864,15 @@ function bindEvents() {
 
   $("startShiftBtn").addEventListener("click", startShift);
   $("endShiftBtn").addEventListener("click", endShift);
+  $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
+  $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
+  ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].forEach(id => {
+    $(id)?.addEventListener("input", () => {
+      const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
+      if ($("dailyIncomeAmount")) $("dailyIncomeAmount").value = total || "";
+    });
+  });
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
   $("dailyIncomeDriver")?.addEventListener("change", renderDailyIncomeAllocation);
   $("dailyIncomeDate")?.addEventListener("change", renderDailyIncomeAllocation);
