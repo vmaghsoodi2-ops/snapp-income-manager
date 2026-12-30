@@ -1320,8 +1320,10 @@ let paymentSettingsCache = {};
 let referralRewardsCache = [];
 let supportOtherUserId = null;
 let supportRealtimeChannel = null;
+let supportSoundEnabled = localStorage.getItem("driverLedgerSoundEnabled") === "1";
 
-function playSupportAlert() {
+function playSupportAlert(force = false) {
+  if (!supportSoundEnabled && !force) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -1575,6 +1577,13 @@ async function loadSupportConversation() {
   }
 }
 
+function enableSupportSound() {
+  supportSoundEnabled=true;
+  localStorage.setItem("driverLedgerSoundEnabled","1");
+  playSupportAlert(true);
+  showMessage("صدای هشدار فعال شد.");
+}
+
 async function sendSupportMessage() {
   const body = $("supportMessageText")?.value || "";
   try {
@@ -1798,6 +1807,7 @@ function bindEvents() {
   $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
   $("savePaymentSettingsBtn")?.addEventListener("click", saveAdminPaymentSettings);
   $("sendSupportMessageBtn")?.addEventListener("click", sendSupportMessage);
+  $("enableSupportSoundBtn")?.addEventListener("click", enableSupportSound);
   $("sendBroadcastBtn")?.addEventListener("click", sendDriverBroadcast);
   $("supportDriverSelect")?.addEventListener("change", () => {
     supportOtherUserId = $("supportDriverSelect").value || null;
