@@ -54,14 +54,24 @@
     if (!user?.id) return;
     const { data, error } = await client
       .from("profiles")
-      .select("id")
+      .select("id,full_name")
       .eq("id", user.id)
       .maybeSingle();
     if (error) throw error;
-    if (data) return;
+    const fullName = String(user.user_metadata?.full_name || "").trim();
+    if (data) {
+      if (fullName && data.full_name !== fullName) {
+        const { error: updateError } = await client.from("profiles")
+          .update({ full_name: fullName, phone: user.phone || null })
+          .eq("id", user.id);
+        if (updateError) throw updateError;
+      }
+      return;
+    }
     const { error: insertError } = await client.from("profiles").insert({
       id: user.id,
-      phone: user.phone || null
+      phone: user.phone || null,
+      full_name: fullName || null
     });
     if (insertError && insertError.code !== "23505") throw insertError;
   };
@@ -471,53 +481,84 @@
     }
   });
 
-  document.getElementById("sendPhoneOtpBtn")?.addEventListener("click", async () => {
-    const phone = normalizePhone(document.getElementById("authPhone")?.value);
-    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-      message("شماره را با کد کشور وارد کن؛ نمونه: +989xxxxxxxxx");
-      return;
+  const setAuthMode = (mode) => {
+    const registering = mode === "register";
+    const registerFields = document.getElementById("registerFields");
+    const confirmField = document.getElementById("confirmPasswordField");
+    const registerButton = document.getElementById("registerPhonePasswordBtn");
+    const loginButton = document.getElementById("loginPhonePasswordBtn");
+    const registerTab = document.getElementById("registerTab");
+    const loginTab = document.getElementById("loginTab");
+    if (registerFields) registerFields.hidden = !registering;
+    if (confirmField) confirmField.hidden = !registering;
+    if (registerButton) registerButton.hidden = !registering;
+    if (loginButton) loginButton.hidden = registering;
+    if (registerTab) {
+      registerTab.classList.toggle("active", registering);
+      registerTab.setAttribute("aria-pressed", String(registering));
     }
-    message("در حال درخواست پیامک…");
-    try {
-      const { error } = await client.auth.signInWithOtp({ phone });
-      message(error
-        ? "پیامک ارسال نشد: " + error.message + " — فعال‌بودن سرویس پیامکی در تنظیمات Supabase لازم است."
-        : "درخواست ارسال شد. اگر سرویس پیامکی تنظیم باشد، کد برایت می‌آید.");
-    } catch (error) {
-      message("ارتباط با سرویس ورود برقرار نشد. اینترنت را بررسی کن.");
-      console.error("SMS request failed", error);
+    if (loginTab) {
+      loginTab.classList.toggle("active", !registering);
+      loginTab.setAttribute("aria-pressed", String(!registering));
     }
-  });
+    const password = document.getElementById("authPassword");
+    const confirm = document.getElementById("authPasswordConfirm");
+    if (password) password.autocomplete = registering ? "new-password" : "current-password";
+    if (confirm) confirm.value = "";
+    message(registering
+      ? "برای ساخت حساب، نام، شماره موبایل و یک رمز حداقل ۸ نویسه‌ای وارد کن."
+      : "شماره موبایل و رمز عبوری را که هنگام ثبت‌نام انتخاب کردی وارد کن.");
+  };
+  document.getElementById("registerTab")?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("loginTab")?.addEventListener("click", () => setAuthMode("login"));
 
-  document.getElementById("verifyPhoneOtpBtn")?.addEventListener("click", async () => {
+  document.getElementById("registerPhonePasswordBtn")?.addEventListener("click", async () => {
+    const fullName = String(document.getElementById("authFullName")?.value || "").trim();
     const phone = normalizePhone(document.getElementById("authPhone")?.value);
-    const token = String(document.getElementById("phoneOtp")?.value || "").trim();
-    if (!/^\+[1-9]\d{7,14}$/.test(phone)) return message("ابتدا شماره موبایل معتبر را وارد کن.");
-    if (!/^\d{6}$/.test(token)) return message("کد ۶ رقمی را وارد کن.");
-    message("در حال بررسی کد…");
+    const password = String(document.getElementById("authPassword")?.value || "");
+    const confirmation = String(document.getElementById("authPasswordConfirm")?.value || "");
+    if (fullName.length < 2) return message("نام و نام خانوادگی را کامل وارد کن.");
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) return message("شماره موبایل معتبر وارد کن؛ نمونه: 0912xxxxxxx");
+    if (password.length < 8) return message("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
+    if (password !== confirmation) return message("تکرار رمز عبور با رمز اصلی یکسان نیست.");
+    message("در حال ساخت حساب بدون ارسال پیامک…");
     try {
-      const { data, error } = await client.auth.verifyOtp({ phone, token, type: "sms" });
-      if (error) return message("کد تأیید نشد: " + error.message);
-      setSignedIn(data.session);
-    } catch (error) {
-      message("بررسی کد انجام نشد. اتصال اینترنت را بررسی کن.");
-      console.error("SMS verification failed", error);
-    }
-  });
-
-  document.getElementById("sendEmailLinkBtn")?.addEventListener("click", async () => {
-    const email = String(document.getElementById("authEmail")?.value || "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message("ایمیل معتبر وارد کن.");
-    message("در حال ارسال لینک ورود به ایمیل…");
-    try {
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      const { data, error } = await client.auth.signUp({
+        phone,
+        password,
+        options: { data: { full_name: fullName } }
       });
-      message(error ? "ارسال ایمیل انجام نشد: " + error.message : "لینک ورود به ایمیلت ارسال شد. ایمیل را باز کن و روی لینک بزن.");
+      if (error) {
+        const text = /already|registered|exists/i.test(error.message)
+          ? "این شماره قبلاً حساب دارد؛ از بخش «ورود» استفاده کن."
+          : "ثبت‌نام انجام نشد: " + error.message;
+        return message(text);
+      }
+      if (!data?.session) {
+        return message("حساب ساخته شد اما ورود بدون پیامک فعال نیست. در تنظیمات احراز هویت Supabase باید تأیید شماره موبایل خاموش و ورود با شماره فعال باشد؛ تا آن زمان این حساب نمی‌تواند وارد شود.");
+      }
+      setSignedIn(data.session);
+      message("ثبت‌نام انجام شد؛ خوش آمدی.");
     } catch (error) {
-      message("ارسال لینک انجام نشد. اتصال اینترنت را بررسی کن.");
-      console.error("Email link request failed", error);
+      console.error("Phone/password signup failed", error);
+      message("ثبت‌نام انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.");
+    }
+  });
+
+  document.getElementById("loginPhonePasswordBtn")?.addEventListener("click", async () => {
+    const phone = normalizePhone(document.getElementById("authPhone")?.value);
+    const password = String(document.getElementById("authPassword")?.value || "");
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) return message("شماره موبایل معتبر وارد کن.");
+    if (!password) return message("رمز عبور را وارد کن.");
+    message("در حال ورود به حساب…");
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ phone, password });
+      if (error) return message("ورود انجام نشد؛ شماره یا رمز عبور را بررسی کن. " + error.message);
+      setSignedIn(data.session);
+      message("ورود موفق بود؛ اطلاعات حساب در حال بارگذاری است.");
+    } catch (error) {
+      console.error("Phone/password login failed", error);
+      message("ورود انجام نشد. اتصال اینترنت را بررسی کن.");
     }
   });
 
@@ -538,12 +579,5 @@
     }
   });
 
-  document.getElementById("phoneTab")?.addEventListener("click", () => {
-    document.getElementById("phoneAuthPanel").hidden = false;
-    document.getElementById("emailAuthPanel").hidden = true;
-  });
-  document.getElementById("emailTab")?.addEventListener("click", () => {
-    document.getElementById("phoneAuthPanel").hidden = true;
-    document.getElementById("emailAuthPanel").hidden = false;
-  });
+  setAuthMode("register");
 })();
