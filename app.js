@@ -39,6 +39,7 @@ const defaultDB = () => ({
   dailyIncomes: [],
   expenses: [],
   settings: {
+    serviceCatalog: null,
     price1Month: 30000,
     price2Month: 60000,
     price3Month: 90000,
@@ -196,19 +197,89 @@ function updateShiftVehicleOptions() {
   updateShiftServiceOptions();
 }
 
+function defaultServiceCatalog() {
+  return Object.entries(SHIFT_SERVICE_OPTIONS).flatMap(([type, items]) =>
+    items.map(([id, name]) => ({ id, type, name, enabled: true, builtIn: true }))
+  );
+}
+
+function getServiceCatalog() {
+  if (!Array.isArray(db.settings.serviceCatalog)) {
+    db.settings.serviceCatalog = defaultServiceCatalog();
+  }
+  return db.settings.serviceCatalog;
+}
+
+function getEnabledServices(type) {
+  return getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
+}
+
 function updateShiftServiceOptions() {
   const serviceSelect = $("shiftService");
   if (!serviceSelect) return;
   const vehicle = getVehicle($("shiftVehicle")?.value);
   const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
   const previous = serviceSelect.value;
-  const options = SHIFT_SERVICE_OPTIONS[type];
-  serviceSelect.innerHTML = options.map(([value, label]) =>
-    `<option value="${value}">${escapeHTML(label)}</option>`
-  ).join("");
-  serviceSelect.value = options.some(([value]) => value === previous)
+  const options = getEnabledServices(type);
+  serviceSelect.innerHTML = options.length
+    ? options.map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`).join("")
+    : '<option value="">ابتدا یک سرویس برای این وسیله فعال کن</option>';
+  serviceSelect.value = options.some(item => item.id === previous)
     ? previous
-    : options[0][0];
+    : (options[0]?.id || "");
+  renderServiceCatalog();
+}
+
+function renderServiceCatalog() {
+  const list = $("serviceCatalogList");
+  if (!list) return;
+  const type = $("serviceCatalogType")?.value || $("shiftVehicleType")?.value || "car";
+  const items = getServiceCatalog().filter(item => item.type === type);
+  list.innerHTML = items.map(item => `
+    <label class="service-option-row">
+      <input type="checkbox" data-service-toggle="${escapeHTML(item.id)}" ${item.enabled !== false ? "checked" : ""}>
+      <span>${escapeHTML(item.name)}</span>
+      ${item.builtIn ? '<small>پیش‌فرض</small>' : `<button type="button" class="danger-btn" data-service-delete="${escapeHTML(item.id)}">حذف</button>`}
+    </label>
+  `).join("") || '<p class="empty-state">سرویسی ثبت نشده است.</p>';
+}
+
+function addCustomService() {
+  const type = $("serviceCatalogType")?.value || "car";
+  const input = $("newServiceName");
+  const name = String(input?.value || "").trim();
+  if (name.length < 2) return showMessage("نام سرویس جدید را وارد کن.");
+  const catalog = getServiceCatalog();
+  if (catalog.some(item => item.type === type && item.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+    return showMessage("این سرویس قبلاً در فهرست وجود دارد.");
+  }
+  catalog.push({ id: "custom_" + makeId(), type, name, enabled: true, builtIn: false });
+  if (input) input.value = "";
+  saveDB();
+  updateShiftServiceOptions();
+  showMessage("سرویس جدید اضافه شد.");
+}
+
+function toggleService(id, enabled) {
+  const item = getServiceCatalog().find(service => service.id === id);
+  if (!item) return;
+  item.enabled = !!enabled;
+  if (!getEnabledServices(item.type).length) {
+    item.enabled = true;
+    showMessage("حداقل یک سرویس برای هر نوع وسیله باید فعال باشد.");
+  }
+  saveDB();
+  updateShiftServiceOptions();
+}
+
+function deleteCustomService(id) {
+  const item = getServiceCatalog().find(service => service.id === id);
+  if (!item || item.builtIn) return;
+  if (!confirm("این سرویس از فهرست انتخاب حذف شود؟ سوابق شیفت‌های قبلی باقی می‌ماند.")) return;
+  db.settings.serviceCatalog = getServiceCatalog().filter(service => service.id !== id);
+  saveDB();
+  updateShiftServiceOptions();
+  showMessage("سرویس از فهرست حذف شد؛ سوابق قبلی باقی است.");
 }
 
 function refreshSelects() {
@@ -1899,6 +1970,16 @@ function bindEvents() {
   $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
+  $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
+  $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
+  $("serviceCatalogList")?.addEventListener("change", event => {
+    const checkbox = event.target?.closest?.("[data-service-toggle]");
+    if (checkbox) toggleService(checkbox.dataset.serviceToggle, checkbox.checked);
+  });
+  $("serviceCatalogList")?.addEventListener("click", event => {
+    const button = event.target?.closest?.("[data-service-delete]");
+    if (button) { event.preventDefault(); deleteCustomService(button.dataset.serviceDelete); }
+  });
   ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => {
     $(id)?.addEventListener("input", () => {
       const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
