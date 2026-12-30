@@ -1307,6 +1307,14 @@ function init() {
 
   renderAll();
 
+  const signedInUserId = window.driverLedgerUser?.id;
+  if (signedInUserId && db.drivers.some(driver => driver.id === signedInUserId)) {
+    ["shiftDriver", "vehicleOwner", "expenseDriver"].forEach(id => {
+      const select = $(id);
+      if (select && !select.value) select.value = signedInUserId;
+    });
+  }
+
   if (db.activeShift) {
     gpsDistance = number(db.activeShift.distance);
     movingSeconds = number(db.activeShift.movingSeconds);
@@ -1398,6 +1406,33 @@ async function startForSignedInUser(user) {
       }
     } else {
       db = normalizeDB(localData);
+    }
+
+    // Give each signed-in account its own driver entry so a newly
+    // registered driver can start using shifts without creating a duplicate.
+    const normalizeMobileForMatch = value => {
+      let digits = String(value || "").replace(/\\D/g, "");
+      if (digits.startsWith("98")) digits = "0" + digits.slice(2);
+      return digits;
+    };
+    const accountPhone = user.phone || "";
+    let ownDriver = db.drivers.find(driver =>
+      driver.authUserId === user.id ||
+      (accountPhone && normalizeMobileForMatch(driver.mobile) === normalizeMobileForMatch(accountPhone))
+    );
+    if (!ownDriver) {
+      ownDriver = {
+        id: user.id,
+        authUserId: user.id,
+        name: user.user_metadata?.full_name || accountPhone || "راننده",
+        mobile: accountPhone,
+        service: "snapp",
+        createdAt: new Date().toISOString()
+      };
+      db.drivers.unshift(ownDriver);
+    } else {
+      ownDriver.authUserId = user.id;
+      if (!ownDriver.mobile && accountPhone) ownDriver.mobile = accountPhone;
     }
 
     init();
