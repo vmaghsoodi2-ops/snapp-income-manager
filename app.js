@@ -594,6 +594,7 @@ function startTimer() {
 
     $("shiftTimer").textContent =
       "مدت شیفت: " + formatDuration(elapsed);
+    renderShiftStatus();
   }, 1000);
 }
 
@@ -1178,8 +1179,11 @@ function init() {
   if (db.activeShift) {
     gpsDistance = number(db.activeShift.distance);
     movingSeconds = number(db.activeShift.movingSeconds);
-    showMessage("یک شیفت باز از قبل وجود دارد. برای ادامه، وضعیت را بررسی کنید.");
+    showMessage("یک شیفت باز از قبل وجود دارد. GPS برای ادامه فعال می‌شود.");
     renderShiftStatus();
+    // Resume foreground GPS tracking and elapsed-time updates after a page reload.
+    startGPS();
+    startTimer();
   }
 }
 
