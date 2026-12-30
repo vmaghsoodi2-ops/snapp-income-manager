@@ -200,7 +200,7 @@ function updateShiftServiceOptions() {
   const serviceSelect = $("shiftService");
   if (!serviceSelect) return;
   const vehicle = getVehicle($("shiftVehicle")?.value);
-  const type = vehicle?.type === "motorcycle" ? "motorcycle" : "car";
+  const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
   const previous = serviceSelect.value;
   const options = SHIFT_SERVICE_OPTIONS[type];
   serviceSelect.innerHTML = options.map(([value, label]) =>
@@ -1893,6 +1893,9 @@ function bindEvents() {
       const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
       if ($("dailyIncomeAmount")) $("dailyIncomeAmount").value = total || "";
     });
+  });
+  $("dailyIncomeAmount")?.addEventListener("input", () => {
+    ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeMotorcycle","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
   });
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
   $("dailyIncomeDriver")?.addEventListener("change", renderDailyIncomeAllocation);
