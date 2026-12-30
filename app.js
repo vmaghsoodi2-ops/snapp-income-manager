@@ -992,9 +992,14 @@ function renderAdmin() {
       ? db.drivers.map(driver => `
         <div class="item-card">
           <strong>${escapeHTML(driver.name)}</strong>
-          <p>وضعیت: ${driver.freeAccess ? "دوره آزمایشی" : "اشتراک/پایان دوره رایگان"}</p>
+          <p>وضعیت: ${driver.trialEndsAt
+            ? (new Date(driver.trialEndsAt).getTime() > Date.now() ? "دوره رایگان فعال" : "دوره رایگان پایان یافته")
+            : "بدون دوره رایگان ثبت‌شده"}</p>
           <p>مدت آزمایشی ثبت‌شده: ${money(driver.trialDaysAtStart ?? 0)} روز</p>
-          <p>پایان دوره آزمایشی: ${driver.trialEndsAt ? formatDate(driver.trialEndsAt) : "ندارد"}</p>
+          <p>پایان دوره رایگان: ${driver.trialEndsAt ? formatDate(driver.trialEndsAt) : "ندارد"}</p>
+          <p>روز باقی‌مانده: ${driver.trialEndsAt && new Date(driver.trialEndsAt).getTime() > Date.now()
+            ? Math.ceil((new Date(driver.trialEndsAt).getTime() - Date.now()) / 86400000) + " روز"
+            : "۰ روز"}</p>
         </div>
       `).join("")
       : "راننده‌ای ثبت نشده است.";
