@@ -1048,7 +1048,6 @@ function renderAdmin() {
   });
 
   const list = $("subscriptionDriverList");
-
   if (list) {
     list.innerHTML = db.drivers.length
       ? db.drivers.map(driver => `
@@ -1064,7 +1063,51 @@ function renderAdmin() {
             : "۰ روز"}</p>
         </div>
       `).join("")
-      : "راننده‌ای ثبت نشده است.";
+      : "راننده محلی ثبت نشده است.";
+  }
+
+  const registered = $("registeredAccountList");
+  if (registered) {
+    registered.textContent = "در حال دریافت فهرست حساب‌های ثبت‌نام‌شده…";
+    const loader = window.driverLedgerAdminData?.listRegisteredDrivers;
+    if (typeof loader !== "function") {
+      registered.textContent = "اتصال فهرست حساب‌ها در دسترس نیست.";
+      return;
+    }
+    loader.call(window.driverLedgerAdminData).then(accounts => {
+      if (!isAdminUser() || !registered.isConnected) return;
+      if (!accounts.length) {
+        registered.textContent = "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
+        return;
+      }
+      registered.innerHTML = accounts.map(account => {
+        const subscription = account.subscription;
+        const subscriptionStatus = subscription
+          ? (subscription.status === "active" ? "فعال"
+            : subscription.status === "trial" ? "آزمایشی"
+            : subscription.status === "expired" ? "پایان‌یافته"
+            : escapeHTML(subscription.status || "نامشخص"))
+          : "اشتراک ثبت نشده";
+        const endDate = subscription?.ends_at
+          ? formatDate(subscription.ends_at)
+          : "ثبت نشده";
+        return `
+          <div class="item-card">
+            <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
+            <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
+            <p>تاریخ ثبت‌نام: ${formatDate(account.created_at)}</p>
+            <p>وضعیت اشتراک: ${subscriptionStatus}</p>
+            <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
+            <p>پایان اشتراک: ${endDate}</p>
+          </div>
+        `;
+      }).join("");
+    }).catch(error => {
+      console.error("Admin account list failed", error);
+      if (registered.isConnected) {
+        registered.textContent = "دریافت فهرست حساب‌ها ناموفق بود؛ دسترسی مدیر و اتصال اینترنت را بررسی کنید.";
+      }
+    });
   }
 }
 
