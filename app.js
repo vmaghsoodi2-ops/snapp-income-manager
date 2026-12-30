@@ -1628,8 +1628,8 @@ async function initPaymentSupport() {
     } catch (error) { console.error("Support driver list failed", error); }
   }
   if (!supportRealtimeChannel) {
-    supportRealtimeChannel = window.driverLedgerSupport.subscribe(() => {
-      playSupportAlert();
+    supportRealtimeChannel = window.driverLedgerSupport.subscribe(event => {
+      if (event?.alert) playSupportAlert();
       void loadNotifications();
       void renderMyPaymentRequests();
       if (isAdminUser()) void renderAdminPaymentRequests();
