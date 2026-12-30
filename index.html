@@ -78,6 +78,8 @@
     <button class="nav-btn" data-page="vehicles">وسایل نقلیه</button>
     <button class="nav-btn" data-page="expenses">هزینه‌ها</button>
     <button class="nav-btn" data-page="reports">گزارش‌ها</button>
+    <button class="nav-btn" data-page="payments">اشتراک و پرداخت</button>
+    <button class="nav-btn" data-page="support">پیام‌ها و پشتیبانی</button>
     <button class="nav-btn" data-page="admin">مدیریت</button>
   </nav>
 
@@ -365,6 +367,70 @@
     </div>
   </section>
 
+
+  <!-- اشتراک و پرداخت -->
+  <section id="page-payments" class="page">
+    <h2>اشتراک و پرداخت</h2>
+    <div class="panel">
+      <h3>وضعیت اشتراک من</h3>
+      <div id="mySubscriptionStatus">در حال بررسی…</div>
+    </div>
+    <div class="panel">
+      <h3>اطلاعات کارت مدیر</h3>
+      <p id="paymentCardInfo">در حال دریافت اطلاعات پرداخت…</p>
+      <p class="muted">رسید فقط برای بررسی است و به‌تنهایی تأیید پرداخت محسوب نمی‌شود. مدیر پس از بررسی تراکنش در حساب بانکی، درخواست را تأیید یا رد می‌کند.</p>
+    </div>
+    <div class="panel">
+      <h3>ارسال درخواست پرداخت</h3>
+      <label for="paymentPlan">مدت اشتراک</label>
+      <select id="paymentPlan">
+        <option value="1">یک ماهه</option>
+        <option value="2">دو ماهه</option>
+        <option value="3">سه ماهه</option>
+        <option value="12">دوازده ماهه</option>
+      </select>
+      <p>مبلغ قابل پرداخت: <strong id="paymentAmount">۳۰٬۰۰۰</strong> تومان</p>
+      <p>کد معرف شما: <strong id="myReferralCode">در حال دریافت…</strong></p>
+      <label for="paymentReward">تخفیف معرفی‌های موفق</label>
+      <select id="paymentReward"><option value="">بدون تخفیف</option></select>
+      <label for="paymentReferralCode">کد معرف شخصی که شما را معرفی کرده (اختیاری)</label>
+      <input id="paymentReferralCode" type="text" maxlength="20" placeholder="کد معرف راننده">
+      <label for="paymentDate">تاریخ واریز</label>
+      <input id="paymentDate" type="date">
+      <label for="paymentTracking">شماره پیگیری (در صورت وجود)</label>
+      <input id="paymentTracking" type="text" maxlength="100" placeholder="شماره پیگیری یا کد مرجع">
+      <label for="paymentReceipt">تصویر رسید یا فایل PDF (حداکثر ۵ مگابایت)</label>
+      <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <button id="submitPaymentBtn" class="primary-btn">ارسال رسید برای بررسی مدیر</button>
+      <div id="myPaymentRequests" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- پیام‌ها و پشتیبانی -->
+  <section id="page-support" class="page">
+    <h2>پیام‌ها و پشتیبانی</h2>
+    <div class="panel">
+      <p class="muted">پیام‌ها و اطلاعیه‌ها هنگام باز بودن برنامه به‌روزرسانی می‌شوند. برای هشدار صوتی، صدای مرورگر را فعال کنید. اعلان هنگام بسته‌بودن برنامه هنوز به سرویس Push نیاز دارد.</p>
+      <button id="enableSupportSoundBtn" type="button" class="secondary-btn">فعال‌سازی صدای هشدار</button>
+      <div id="myNotifications" class="message-list" aria-live="polite"></div>
+      <h3>گفتگو با پشتیبانی</h3>
+      <label class="admin-only" for="supportDriverSelect">انتخاب راننده (فقط مدیر)</label>
+      <select id="supportDriverSelect" class="admin-only"><option value="">انتخاب راننده</option></select>
+      <div id="supportMessages" class="message-list" aria-live="polite">در حال دریافت پیام‌ها…</div>
+      <label for="supportMessageText">متن پیام</label>
+      <textarea id="supportMessageText" maxlength="2000" placeholder="پیام خود را بنویسید"></textarea>
+      <button id="sendSupportMessageBtn" class="primary-btn">ارسال پیام</button>
+    </div>
+    <div class="panel admin-only" id="adminBroadcastPanel">
+      <h3>ارسال اطلاعیه به همه راننده‌ها</h3>
+      <label for="broadcastTitle">عنوان اطلاعیه</label>
+      <input id="broadcastTitle" maxlength="120" placeholder="عنوان">
+      <label for="broadcastBody">متن اطلاعیه</label>
+      <textarea id="broadcastBody" maxlength="2000" placeholder="متن پیام برای همه راننده‌ها"></textarea>
+      <button id="sendBroadcastBtn" class="primary-btn">ارسال اطلاعیه به همه</button>
+    </div>
+  </section>
+
   <!-- گزارش‌ها -->
   <section id="page-reports" class="page">
     <h2>گزارش‌های مالی</h2>
@@ -484,6 +550,21 @@
       <div id="subscriptionDriverList">اطلاعات اشتراکی ثبت نشده است.</div>
     </div>
 
+
+    <div class="panel admin-only">
+      <h3>اطلاعات کارت برای پرداخت دستی</h3>
+      <label for="adminBankName">نام بانک</label>
+      <input id="adminBankName" type="text" maxlength="100" placeholder="نام بانک">
+      <label for="adminCardNumber">شماره کارت</label>
+      <input id="adminCardNumber" type="text" inputmode="numeric" maxlength="32" placeholder="شماره کارت">
+      <label for="adminCardHolder">نام صاحب کارت</label>
+      <input id="adminCardHolder" type="text" maxlength="120" placeholder="نام صاحب کارت">
+      <button id="savePaymentSettingsBtn" class="primary-btn">ذخیره اطلاعات کارت</button>
+    </div>
+    <div class="panel admin-only">
+      <h3>درخواست‌های پرداخت راننده‌ها</h3>
+      <div id="adminPaymentRequests">در حال دریافت درخواست‌ها…</div>
+    </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
       <p>نسخه فعلی: <strong id="currentVersion">۱.۰.۳</strong></p>
