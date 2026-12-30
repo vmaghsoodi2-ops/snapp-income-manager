@@ -1707,7 +1707,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.0.7";
+const APP_VERSION = "1.0.8";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);

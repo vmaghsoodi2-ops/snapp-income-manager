@@ -324,3 +324,4 @@ body:not(.authenticated) .app-footer { display:none; }
 .auth-tabs button.active { background:#123b5d; color:#fff; }
 .auth-card input[type="password"] { letter-spacing:.03em; }
 .auth-card .auth-message { overflow-wrap:anywhere; }
+\n.auth-support { margin-top: 12px; text-align: center; font-weight: 600; }\n.auth-support a { direction: ltr; unicode-bidi: isolate; display: inline-block; }\n
