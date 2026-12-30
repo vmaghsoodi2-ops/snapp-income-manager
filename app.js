@@ -1229,6 +1229,7 @@ function renderAdmin() {
             <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
             <p>پایان اشتراک: ${endDate}</p>
             <p>روز باقی‌مانده: ${remainingDays} روز</p>
+            <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
             <div class="button-row">
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
@@ -1427,10 +1428,11 @@ async function submitPaymentRequest() {
     await window.driverLedgerPayments.submit({
       file, amount, months, transferredAt,
       tracking: $("paymentTracking")?.value || "",
-      referralCode: db.settings.referralCode || ""
+      referralCode: $("paymentReferralCode")?.value || ""
     });
     $("paymentReceipt").value = "";
     $("paymentTracking").value = "";
+    if ($("paymentReferralCode")) $("paymentReferralCode").value = "";
     showMessage("رسید ارسال شد. پس از بررسی تراکنش توسط مدیر، نتیجه در همین صفحه نمایش داده می‌شود.");
     await renderMyPaymentRequests();
   } catch (error) {
@@ -1502,6 +1504,18 @@ async function reviewPayment(id, status) {
   }
 }
 
+async function loadMyReferralInfo() {
+  const target=$("myReferralCode");
+  if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
+  try {
+    const info=await window.driverLedgerPayments.getMyReferralInfo();
+    target.textContent=info.code ? info.code+" | پرداخت‌شده: "+money(info.paidCount) : "کد معرف در دسترس نیست";
+  } catch(error) {
+    console.error("Referral info load failed",error);
+    target.textContent="کد معرف دریافت نشد";
+  }
+}
+
 async function loadNotifications() {
   const target = $("myNotifications");
   if (!target || !window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
@@ -1569,7 +1583,7 @@ async function sendDriverBroadcast() {
 async function initPaymentSupport() {
   if (!window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
   await loadPaymentSettings();
-  await Promise.all([renderMyPaymentRequests(), loadNotifications(), loadSubscriptionStatus()]);
+  await Promise.all([renderMyPaymentRequests(), loadNotifications(), loadSubscriptionStatus(), loadMyReferralInfo()]);
   if (isAdminUser()) {
     await renderAdminPaymentRequests();
     try {
