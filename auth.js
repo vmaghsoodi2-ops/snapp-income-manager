@@ -9,6 +9,24 @@
     if (node) node.textContent = text;
   };
 
+  const LOCAL_MODE_KEY = "driverLedgerLocalMode";
+  const activateLocalMode = () => {
+    localStorage.setItem(LOCAL_MODE_KEY, "1");
+    document.body.classList.add("authenticated");
+    window.driverLedgerUser = { id: "local-device", isLocal: true };
+    window.driverLedgerUserId = "local-device";
+    message("حالت محلی فعال است: اطلاعات فقط روی همین گوشی و همین مرورگر ذخیره می‌شود و به فضای ابری نمی‌رود.");
+    const signOut = document.getElementById("signOutBtn");
+    if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی"; }
+    if (typeof window.onDriverLedgerSignedIn === "function") window.onDriverLedgerSignedIn(window.driverLedgerUser);
+  };
+  if (localStorage.getItem(LOCAL_MODE_KEY) === "1") {
+    document.body.classList.add("authenticated");
+    window.driverLedgerUser = { id: "local-device", isLocal: true };
+    window.driverLedgerUserId = "local-device";
+  }
+  document.getElementById("localModeBtn")?.addEventListener("click", activateLocalMode);
+
   if (!window.supabase?.createClient) {
     message("کتابخانه ورود بارگذاری نشد. اینترنت را بررسی و صفحه را دوباره باز کن.");
     console.error("Supabase JS SDK did not load.");
