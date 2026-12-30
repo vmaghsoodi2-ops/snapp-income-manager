@@ -84,7 +84,7 @@ function saveDB() {
   try {
     localStorage.setItem(DB_KEY, JSON.stringify(db));
     const user = window.driverLedgerUser;
-    if (user?.id && !user.isLocal) {
+    if (user?.id && !user.isLocal && !window.driverLedgerCloudReadOnly) {
       window.driverLedgerCloudSync?.schedule(user.id, db);
     }
     return true;
@@ -1303,8 +1303,10 @@ async function startForSignedInUser(user) {
       try {
         cloudData = await window.driverLedgerCloudSync?.load(user.id);
         cloudLoadSucceeded = true;
+        window.driverLedgerCloudReadOnly = false;
       } catch (error) {
         console.error("Cloud ledger load failed", error);
+        window.driverLedgerCloudReadOnly = true;
         showMessage("اتصال ابری برقرار نشد؛ اطلاعات محلی فقط برای مشاهده باز می‌شود و فعلاً به ابر نوشته نمی‌شود.");
         const status = document.getElementById("cloudSyncStatus");
         if (status) status.textContent = "اتصال ابری در دسترس نیست؛ اطلاعات محلی باز شد و نوشتن ابری متوقف است.";
