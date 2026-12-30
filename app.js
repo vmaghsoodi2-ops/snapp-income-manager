@@ -1411,7 +1411,7 @@ async function startForSignedInUser(user) {
     // Give each signed-in account its own driver entry so a newly
     // registered driver can start using shifts without creating a duplicate.
     const normalizeMobileForMatch = value => {
-      let digits = String(value || "").replace(/\\D/g, "");
+      let digits = String(value || "").replace(/\D/g, "");
       if (digits.startsWith("98")) digits = "0" + digits.slice(2);
       return digits;
     };
