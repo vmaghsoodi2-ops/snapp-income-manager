@@ -152,6 +152,17 @@
   })();
   window.driverLedgerCloudSync = cloudSync;
 
+  window.driverLedgerProfile = {
+    async updateName(fullName) {
+      const user = window.driverLedgerUser;
+      if (!user?.id || user.isLocal) return;
+      const { error } = await client.from("profiles")
+        .update({ full_name: String(fullName || "").trim() })
+        .eq("id", user.id);
+      if (error) throw error;
+    }
+  };
+
   const normalizePhone = (value) => {
     let phone = String(value || "").trim().replace(/[\s()-]/g, "");
     if (phone.startsWith("00")) phone = "+" + phone.slice(2);
