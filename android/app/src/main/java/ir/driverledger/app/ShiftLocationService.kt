@@ -28,7 +28,9 @@ class ShiftLocationService : Service() {
         if (intent?.action == ACTION_STOP) { stopTracking(); stopSelf(); return START_NOT_STICKY }
         if (intent?.action == ACTION_START) {
             shiftId = intent.getStringExtra(EXTRA_SHIFT_ID) ?: ""
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("active_shift_id", shiftId).putString(QUEUE_KEY, "[]").apply()
+            val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+            if (prefs.getString("active_shift_id", "") != shiftId) prefs.edit().putString(QUEUE_KEY, "[]").apply()
+            prefs.edit().putString("active_shift_id", shiftId).apply()
             startForegroundCompat()
             startTracking()
         }
