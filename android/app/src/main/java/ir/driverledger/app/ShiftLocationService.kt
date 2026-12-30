@@ -77,7 +77,7 @@ class ShiftLocationService : Service() {
     private fun stopTracking() {
         callback?.let { fused.removeLocationUpdates(it) }
         callback = null
-        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else { @Suppress("DEPRECATION") stopForeground(true) }
     }
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
