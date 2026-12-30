@@ -1232,6 +1232,9 @@ function startForSignedInUser(user) {
 window.onDriverLedgerSignedIn = startForSignedInUser;
 window.driverLedgerAuthReady?.then(session => {
   if (session?.user) startForSignedInUser(session.user);
+  else if (localStorage.getItem("driverLedgerLocalMode") === "1") {
+    startForSignedInUser({ id: "local-device", isLocal: true });
+  }
 });
 document.addEventListener("DOMContentLoaded", () => {
   if (window.driverLedgerUser) startForSignedInUser(window.driverLedgerUser);
