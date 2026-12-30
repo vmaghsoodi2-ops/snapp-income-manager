@@ -46,6 +46,61 @@
   });
   window.driverLedgerSupabase = client;
 
+  // One private JSON ledger row per authenticated user. RLS on user_ledgers
+  // restricts every read/write to auth.uid() = user_id.
+  const cloudSync = (() => {
+    let timer = null;
+    let pending = null;
+    let running = false;
+
+    async function flush() {
+      if (running || !pending) return;
+      running = true;
+      const item = pending;
+      pending = null;
+      try {
+        const { error } = await client.from("user_ledgers").upsert({
+          user_id: item.userId,
+          data: item.data,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+        message("همگام‌سازی ابری انجام شد.");
+      } catch (error) {
+        pending = item;
+        message("ذخیره ابری ناموفق بود؛ اتصال اینترنت یا دسترسی حساب را بررسی کن.");
+        console.error("Cloud ledger sync failed", error);
+        clearTimeout(timer);
+        timer = setTimeout(() => { void flush(); }, 12000);
+      } finally {
+        running = false;
+      }
+      if (pending && !timer) void flush();
+    }
+
+    return {
+      async load(userId) {
+        const { data, error } = await client
+          .from("user_ledgers")
+          .select("data,updated_at")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (error) throw error;
+        return data?.data ?? null;
+      },
+      schedule(userId, data) {
+        if (!userId || !data) return;
+        pending = { userId, data: JSON.parse(JSON.stringify(data)) };
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          void flush();
+        }, 1200);
+      }
+    };
+  })();
+  window.driverLedgerCloudSync = cloudSync;
+
   const normalizePhone = (value) => {
     let phone = String(value || "").trim().replace(/[\s()-]/g, "");
     if (phone.startsWith("00")) phone = "+" + phone.slice(2);
