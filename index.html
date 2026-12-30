@@ -174,6 +174,20 @@
         <option value="personal">فعالیت شخصی</option>
       </select>
 
+      <div class="service-manager">
+        <h3>مدیریت سرویس‌های کاری</h3>
+        <p class="muted">هر سرویسی را که استفاده می‌کنی فعال کن؛ سرویس‌های غیرفعال در فهرست شیفت نشان داده نمی‌شوند. برای هر شیفت یک سرویس انتخاب می‌شود. اگر چند سرویس کار کردی، برای هرکدام شیفت جدا ثبت کن.</p>
+        <label for="serviceCatalogType">فهرست مربوط به</label>
+        <select id="serviceCatalogType">
+          <option value="car">ماشین</option>
+          <option value="motorcycle">موتور</option>
+        </select>
+        <div id="serviceCatalogList"></div>
+        <label for="newServiceName">افزودن سرویس جدید</label>
+        <input id="newServiceName" type="text" maxlength="60" placeholder="مثلاً سرویس یا شرکت جدید">
+        <button id="addCustomServiceBtn" type="button" class="secondary-btn">افزودن به فهرست</button>
+      </div>
+
       <div class="button-row">
         <button id="startShiftBtn" class="success-btn">شروع شیفت</button>
         <button id="endShiftBtn" class="danger-btn">پایان شیفت</button>
