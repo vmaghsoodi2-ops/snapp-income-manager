@@ -705,6 +705,7 @@ function editVehicle(id) {
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = vehicle.fuel;
   $("vehiclePrice").value = vehicle.price;
+  formatMoneyInput($("vehiclePrice"));
   $("vehicleYear").value = vehicle.year || "";
   $("vehicleConsumption").value = vehicle.consumption;
   $("vehicleStartKm").value = vehicle.startKm || "";
@@ -1392,7 +1393,7 @@ function renderAdmin() {
     if (!isAdminUser() || !serverConfig) return;
     Object.assign(db.settings, serverConfig);
     ["price1Month", "price2Month", "price3Month", "price12Month", "trialDays"]
-      .forEach(id => { if ($(id)) $(id).value = db.settings[id] ?? ""; });
+      .forEach(id => { if ($(id)) { $(id).value = db.settings[id] ?? ""; if (id.startsWith("price")) formatMoneyInput($(id)); } });
   }).catch(error => console.error("Subscription settings load failed", error));
 
   [
@@ -1406,7 +1407,10 @@ function renderAdmin() {
     "referralValue",
     "referralCount"
   ].forEach(id => {
-    if ($(id)) $(id).value = settings[id] ?? "";
+    if ($(id)) {
+      $(id).value = settings[id] ?? "";
+      if (id.startsWith("price") || id === "referralValue") formatMoneyInput($(id));
+    }
   });
 
   const list = $("subscriptionDriverList");
