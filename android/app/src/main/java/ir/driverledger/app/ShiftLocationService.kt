@@ -26,6 +26,10 @@ class ShiftLocationService : Service() {
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopTracking(); stopSelf(); return START_NOT_STICKY }
+        if (intent == null) {
+            shiftId = getSharedPreferences(PREFS, MODE_PRIVATE).getString("active_shift_id", "") ?: ""
+            if (shiftId.isNotBlank()) { startForegroundCompat(); startTracking() }
+        }
         if (intent?.action == ACTION_START) {
             shiftId = intent.getStringExtra(EXTRA_SHIFT_ID) ?: ""
             val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
@@ -73,7 +77,7 @@ class ShiftLocationService : Service() {
     private fun stopTracking() {
         callback?.let { fused.removeLocationUpdates(it) }
         callback = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
     }
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
