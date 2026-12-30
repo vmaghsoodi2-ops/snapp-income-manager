@@ -142,10 +142,8 @@
     </div>
 
     <div class="panel">
-      <h3>ثبت اطلاعات شیفت</h3>
-
-      <label for="shiftIncome">درآمد این شیفت (تومان)</label>
-      <input id="shiftIncome" type="number" min="0" placeholder="مثلاً ۸۰۰۰۰۰">
+      <h3>هزینه‌ها و اصلاح مسافت شیفت</h3>
+      <p>درآمد را اینجا وارد نکنید؛ مجموع درآمد را یک‌بار در پایان روز در بخش درآمد کل روز ثبت کنید.</p>
 
       <label for="shiftManualKm">کیلومتر دستی (در صورت نیاز)</label>
       <input id="shiftManualKm" type="number" min="0" step="0.1" placeholder="اگر GPS کار نکرد">
@@ -162,7 +160,23 @@
       <label for="shiftNote">توضیحات</label>
       <textarea id="shiftNote" placeholder="توضیحات دلخواه"></textarea>
 
-      <button id="saveShiftBtn" class="primary-btn">ذخیره اطلاعات شیفت</button>
+      <button id="saveShiftBtn" class="primary-btn">ذخیره هزینه‌ها و اصلاحات شیفت</button>
+    </div>
+
+    <div class="panel">
+      <h3>ثبت مجموع درآمد روزانه</h3>
+      <label for="dailyIncomeDriver">راننده</label>
+      <select id="dailyIncomeDriver"><option value="">انتخاب راننده</option></select>
+      <label for="dailyIncomeVehicle">وسیله نقلیه (اختیاری)</label>
+      <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
+      <label for="dailyIncomeDate">تاریخ</label>
+      <input id="dailyIncomeDate" type="date">
+      <label for="dailyIncomeAmount">مجموع درآمد روز (تومان)</label>
+      <input id="dailyIncomeAmount" type="number" min="1" placeholder="مجموع درآمد همه شیفت‌های امروز">
+      <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
+      <textarea id="dailyIncomeNote" placeholder="توضیحات"></textarea>
+      <button id="saveDailyIncomeBtn" class="primary-btn">ذخیره درآمد کل روز</button>
+      <div id="dailyIncomeHistory"></div>
     </div>
 
     <div class="panel">
