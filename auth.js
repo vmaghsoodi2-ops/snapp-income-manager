@@ -163,6 +163,28 @@
       if (error) throw error;
       return data || {};
     },
+    async getMySubscription() {
+      const user=requireSignedIn();
+      const {data,error}=await client.from("subscriptions")
+        .select("plan_code,status,starts_at,ends_at,amount")
+        .eq("user_id",user.id).order("ends_at",{ascending:false}).limit(1).maybeSingle();
+      if(error) throw error;
+      return data||null;
+    },
+    async syncSubscriptionConfig(config) {
+      requireAdmin();
+      const current=await window.driverLedgerPayments.getSettings();
+      const {error}=await client.from("payment_settings").upsert({
+        id:true,
+        bank_name:current.bank_name||"",
+        card_number:current.card_number||"",
+        card_holder:current.card_holder||"",
+        support_admin_user_id:window.driverLedgerUser.id,
+        subscription_config:config,
+        updated_at:new Date().toISOString()
+      },{onConflict:"id"});
+      if(error) throw error;
+    },
     async saveSettings(values) {
       const user = requireAdmin();
       const row = {
