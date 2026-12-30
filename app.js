@@ -219,14 +219,16 @@ function updateShiftServiceOptions() {
   if (!serviceSelect) return;
   const vehicle = getVehicle($("shiftVehicle")?.value);
   const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
-  const previous = serviceSelect.value;
+  const previous = Array.from(serviceSelect.selectedOptions || []).map(option => option.value);
   const options = getEnabledServices(type);
   serviceSelect.innerHTML = options.length
     ? options.map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`).join("")
-    : '<option value="">ابتدا یک سرویس برای این وسیله فعال کن</option>';
-  serviceSelect.value = options.some(item => item.id === previous)
-    ? previous
-    : (options[0]?.id || "");
+    : '<option value="" disabled>ابتدا یک سرویس برای این وسیله فعال کن</option>';
+  const keep = previous.filter(id => options.some(item => item.id === id));
+  Array.from(serviceSelect.options).forEach(option => {
+    option.selected = keep.includes(option.value);
+  });
+  if (!keep.length && serviceSelect.options.length) serviceSelect.options[0].selected = true;
   renderServiceCatalog();
 }
 
@@ -690,6 +692,15 @@ function startShift() {
   }
 
   const vehicle = getVehicle(vehicleId);
+  const selectedServiceIds = Array.from($("shiftService").selectedOptions || [])
+    .map(option => option.value).filter(Boolean);
+  if (!selectedServiceIds.length) {
+    showMessage("حداقل یک سرویس کاری را انتخاب کن.");
+    return;
+  }
+  const selectedServiceNames = selectedServiceIds.map(id =>
+    getServiceCatalog().find(item => item.id === id)?.name || id
+  );
 
   db.activeShift = {
     id: makeId(),
@@ -697,8 +708,9 @@ function startShift() {
     vehicleId,
     vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
     vehicleModel: vehicle?.model || "",
-    service: $("shiftService").value,
-    serviceName: getServiceCatalog().find(item => item.id === $("shiftService").value)?.name || $("shiftService").value,
+    service: selectedServiceIds,
+    serviceNames: selectedServiceNames,
+    serviceName: selectedServiceNames.join("، "),
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
     wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || number(vehicle.wear)) : 0,
