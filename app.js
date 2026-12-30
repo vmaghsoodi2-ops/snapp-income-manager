@@ -2007,7 +2007,7 @@ async function startForSignedInUser(user) {
       if (digits.startsWith("98")) digits = "0" + digits.slice(2);
       return digits;
     };
-    const accountPhone = user.phone || "";
+    const accountPhone = user.phone || user.user_metadata?.phone || "";
     let ownDriver = db.drivers.find(driver =>
       driver.authUserId === user.id ||
       (accountPhone && normalizeMobileForMatch(driver.mobile) === normalizeMobileForMatch(accountPhone))
