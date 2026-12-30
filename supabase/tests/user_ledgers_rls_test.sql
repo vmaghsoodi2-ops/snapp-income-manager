@@ -30,7 +30,7 @@ select throws_ok(
 
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
 select is_empty(
-  $$select * from public.user_ledgers$$,
+  'select * from public.user_ledgers',
   'another user cannot read the owner ledger'
 );
 select is_empty(
