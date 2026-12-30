@@ -168,6 +168,37 @@ function fillSelect(id, items, firstLabel, labelFunction) {
   }
 }
 
+const SHIFT_SERVICE_OPTIONS = {
+  car: [
+    ["snapp", "اسنپ خودرو"],
+    ["tapsi", "تپسی خودرو"],
+    ["taxi", "تاکسی شهری"],
+    ["snapp_tapsi", "اسنپ و تپسی خودرو"],
+    ["personal", "فعالیت شخصی"]
+  ],
+  motorcycle: [
+    ["delivery", "پیک موتوری"],
+    ["snapp_motor", "اسنپ موتوری"],
+    ["tapsi_motor", "تپسی موتوری"],
+    ["personal", "فعالیت شخصی"]
+  ]
+};
+
+function updateShiftServiceOptions() {
+  const serviceSelect = $("shiftService");
+  if (!serviceSelect) return;
+  const vehicle = getVehicle($("shiftVehicle")?.value);
+  const type = vehicle?.type === "motorcycle" ? "motorcycle" : "car";
+  const previous = serviceSelect.value;
+  const options = SHIFT_SERVICE_OPTIONS[type];
+  serviceSelect.innerHTML = options.map(([value, label]) =>
+    `<option value="${value}">${escapeHTML(label)}</option>`
+  ).join("");
+  serviceSelect.value = options.some(([value]) => value === previous)
+    ? previous
+    : options[0][0];
+}
+
 function refreshSelects() {
   fillSelect("shiftDriver", db.drivers, "انتخاب راننده", x => x.name);
   fillSelect("vehicleOwner", db.drivers, "انتخاب راننده", x => x.name);
@@ -177,6 +208,7 @@ function refreshSelects() {
   fillSelect("shiftVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
   fillSelect("expenseVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
   fillSelect("reportVehicle", db.vehicles, "همه وسایل", x => x.model);
+  updateShiftServiceOptions();
 }
 
 function isAdminUser() {
@@ -1328,6 +1360,7 @@ function bindEvents() {
 
   $("startShiftBtn").addEventListener("click", startShift);
   $("endShiftBtn").addEventListener("click", endShift);
+  $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
   $("saveShiftBtn").addEventListener("click", saveShiftDetails);
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
