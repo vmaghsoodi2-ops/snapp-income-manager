@@ -1984,6 +1984,12 @@ function bindEvents() {
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
   $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
+  $("selectAllShiftServicesBtn")?.addEventListener("click", () => {
+    const select = $("shiftService");
+    if (!select) return;
+    Array.from(select.options).forEach(option => { option.selected = !option.disabled; });
+    showMessage("همه سرویس‌های فعال برای این شیفت انتخاب شدند.");
+  });
   $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
   $("serviceCatalogList")?.addEventListener("change", event => {
     const checkbox = event.target?.closest?.("[data-service-toggle]");
