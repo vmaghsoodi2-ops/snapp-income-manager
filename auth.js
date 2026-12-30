@@ -166,15 +166,18 @@
   window.driverLedgerPayments = {
     async getMyReferralInfo() {
       const user=requireSignedIn();
-      const [codeResult,conversionResult]=await Promise.all([
+      const [codeResult,conversionResult,rewardResult]=await Promise.all([
         client.from("referral_codes").select("code,active").eq("user_id",user.id).maybeSingle(),
-        client.from("referral_conversions").select("id,status").eq("referrer_id",user.id)
+        client.from("referral_conversions").select("id,status").eq("referrer_id",user.id),
+        client.from("referral_rewards").select("id,discount_type,discount_value,uses_remaining,milestone")
+          .eq("user_id",user.id).gt("uses_remaining",0).order("created_at",{ascending:true})
       ]);
       if(codeResult.error) throw codeResult.error;
       if(conversionResult.error) throw conversionResult.error;
+      if(rewardResult.error) throw rewardResult.error;
       return {code:codeResult.data?.code||"",active:!!codeResult.data?.active,
         paidCount:(conversionResult.data||[]).filter(x=>x.status==="paid").length,
-        totalCount:(conversionResult.data||[]).length};
+        totalCount:(conversionResult.data||[]).length,rewards:rewardResult.data||[]};
     },
     async getSettings() {
       const { data, error } = await client.from("payment_settings")
@@ -220,7 +223,7 @@
       if (error) throw error;
       return row;
     },
-    async submit({ file, amount, months, transferredAt, tracking, referralCode }) {
+    async submit({ file, amount, months, transferredAt, tracking, referralCode, rewardId }) {
       const user = requireSignedIn();
       if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024) throw new Error("فایل رسید باید حداکثر ۵ مگابایت باشد.");
       const allowed = ["image/jpeg","image/png","image/webp","application/pdf"];
@@ -232,7 +235,7 @@
       const { data, error } = await client.from("payment_requests").insert({
         user_id:user.id, amount:Number(amount), plan_months:Number(months),
         transferred_at:transferredAt, transaction_ref:String(tracking||"").trim()||null,
-        receipt_path:path, referral_code:String(referralCode||"").trim()||null
+        receipt_path:path, referral_code:String(referralCode||"").trim()||null, referral_reward_id:rewardId||null
       }).select("id,status,created_at").single();
       if (error) {
         await client.storage.from("payment-receipts").remove([path]);
