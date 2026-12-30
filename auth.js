@@ -73,7 +73,10 @@
         message("ذخیره ابری ناموفق بود؛ اتصال اینترنت یا دسترسی حساب را بررسی کن.");
         console.error("Cloud ledger sync failed", error);
         clearTimeout(timer);
-        timer = setTimeout(() => { void flush(); }, 12000);
+        timer = setTimeout(() => {
+          timer = null;
+          void flush();
+        }, 12000);
       } finally {
         running = false;
       }
