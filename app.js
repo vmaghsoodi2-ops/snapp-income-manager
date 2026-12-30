@@ -1439,6 +1439,7 @@ function init() {
       if (select && !select.value) select.value = signedInUserId;
     });
   }
+  updateShiftServiceOptions();
 
   if (db.activeShift) {
     gpsDistance = number(db.activeShift.distance);
