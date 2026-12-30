@@ -26,3 +26,4 @@ dependencies {
     implementation 'com.google.android.gms:play-services-location:21.3.0'
 }
 // Build trigger: include Supabase auth configuration fixes in the Android package.
+// Rebuild after configurable service catalog update.
