@@ -492,6 +492,8 @@
 
     var pageName = button.dataset.page || button.dataset.goto;
     if (!pageName) return;
+    if (pageName === "admin" &&
+        window.driverLedgerUser?.app_metadata?.role !== "admin") return;
 
     var page = document.getElementById("page-" + pageName);
     if (!page) return;
