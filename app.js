@@ -816,8 +816,48 @@ function saveDailyIncome() {
     db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
   }
   saveDB(); $("dailyIncomeAmount").value = ""; $("dailyIncomeNote").value = "";
-  renderDailyIncomeHistory(); renderHome(); runReport();
-  showMessage("مجموع درآمد روزانه ذخیره شد.");
+  renderDailyIncomeHistory(); renderDailyIncomeAllocation(); renderHome(); runReport();
+  showMessage("مجموع درآمد روزانه ذخیره شد. در صورت تمایل درآمد را بین شیفت‌ها تقسیم کنید.");
+}
+
+function shiftPersianDate(iso) {
+  return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
+}
+function renderDailyIncomeAllocation() {
+  const box = $("dailyIncomeAllocation");
+  if (!box) return;
+  const driverId = $("dailyIncomeDriver")?.value || "";
+  const date = $("dailyIncomeDate")?.value || today();
+  const record = (db.dailyIncomes || []).find(x => x.driverId === driverId && x.date === date);
+  const shifts = db.shifts.filter(x => x.driverId === driverId && shiftPersianDate(x.start) === date);
+  if (!record || !shifts.length) {
+    box.innerHTML = '<p class="muted">پس از ثبت درآمد کل روز، اگر شیفت‌های آن روز ثبت شده باشند، می‌توانید مبلغ هر شیفت را جداگانه وارد کنید.</p>';
+    return;
+  }
+  box.innerHTML = '<h4>تقسیم دستی درآمد بین شیفت‌ها</h4><p class="muted">برنامه مبلغ صبح و عصر را حدس نمی‌زند. مبلغی را که خودتان می‌دانید برای هر شیفت وارد کنید.</p>' +
+    shifts.map((shift,index) => '<label for="incomeAllocation_'+escapeHTML(shift.id)+'">شیفت '+(index+1)+' — '+formatDate(shift.start)+' — '+escapeHTML(new Date(shift.start).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}))+'</label><input id="incomeAllocation_'+escapeHTML(shift.id)+'" data-income-shift="'+escapeHTML(shift.id)+'" type="number" min="0" value="'+(number(shift.income)||"")+'" placeholder="درآمد این شیفت به تومان">').join("") +
+    '<p>مجموع درآمد روز: <strong>'+money(record.amount)+'</strong> تومان</p><button type="button" class="primary-btn" id="saveIncomeAllocationBtn">ذخیره تقسیم درآمد بین شیفت‌ها</button><p id="incomeAllocationSum" class="muted"></p>';
+  const btn = $("saveIncomeAllocationBtn");
+  btn?.addEventListener("click", saveDailyIncomeAllocation);
+}
+function saveDailyIncomeAllocation() {
+  const driverId = $("dailyIncomeDriver")?.value || "";
+  const date = $("dailyIncomeDate")?.value || today();
+  const record = (db.dailyIncomes || []).find(x => x.driverId === driverId && x.date === date);
+  if (!record) return showMessage("ابتدا درآمد کل روز را ذخیره کنید.");
+  const inputs = Array.from(document.querySelectorAll("[data-income-shift]"));
+  const allocations = inputs.map(input => ({shiftId:input.dataset.incomeShift, amount:number(input.value)}));
+  const sum = allocations.reduce((total,item)=>total+item.amount,0);
+  if (sum !== number(record.amount) && !confirm("جمع مبالغ شیفت‌ها با درآمد کل روز برابر نیست. با همین مبالغ ذخیره شود؟")) return;
+  allocations.forEach(item => {
+    const shift = db.shifts.find(x=>x.id===item.shiftId);
+    if (shift) shift.income = item.amount;
+  });
+  record.allocations = allocations;
+  record.allocationTotal = sum;
+  record.allocationUpdatedAt = new Date().toISOString();
+  saveDB(); renderShiftHistory(); renderDailyIncomeAllocation(); renderHome(); runReport();
+  showMessage("تقسیم دستی درآمد ذخیره شد.");
 }
 
 function renderDailyIncomeHistory() {
@@ -1798,6 +1838,8 @@ function bindEvents() {
   $("endShiftBtn").addEventListener("click", endShift);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
+  $("dailyIncomeDriver")?.addEventListener("change", renderDailyIncomeAllocation);
+  $("dailyIncomeDate")?.addEventListener("change", renderDailyIncomeAllocation);
   if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = today();
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
@@ -1881,6 +1923,7 @@ function renderAll() {
   renderVehicles();
   renderExpenses();
   renderShiftHistory();
+  renderDailyIncomeAllocation();
   renderAdmin();
   runReport();
 }
