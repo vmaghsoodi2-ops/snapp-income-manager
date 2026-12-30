@@ -19,14 +19,39 @@ body {
 }
 
 .app-header {
-  background: linear-gradient(135deg, #123b5d, #176b87);
-  color: white;
-  padding: 22px 18px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(125deg,#06163b 0%,#0b3470 58%,#087e91 100%);
+  color:#fff;
+  padding:22px clamp(16px,4vw,34px);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:14px;
+  box-shadow:0 10px 28px rgba(6,22,59,.18);
 }
+.app-header > div:first-child {
+  display:grid;
+  grid-template-columns:58px 1fr;
+  column-gap:13px;
+  align-items:center;
+}
+.app-brand-icon {
+  grid-row:1 / span 3;
+  width:58px;
+  height:58px;
+  border-radius:17px;
+  border:1px solid rgba(255,255,255,.32);
+  box-shadow:0 5px 16px rgba(0,0,0,.2);
+}
+.app-header h1 { margin:0; font-size:clamp(18px,3vw,25px); letter-spacing:-.4px; }
+.app-header p { margin:3px 0 0; opacity:.88; }
+.app-header #cloudSyncStatus { font-size:11px; }
+.help-nav-btn { background:#e9f4ff; color:#0b3470; border-color:#a9c8e9; }
+.app-help-panel { border:1px solid #b9cee8; background:linear-gradient(145deg,#fff,#f2f7ff); }
+.app-help-panel li { margin:7px 0; }
+.app-help-panel[hidden] { display:none !important; }
+
 
 .app-header h1 {
   margin: 0;
