@@ -265,6 +265,19 @@
         .eq("recipient_id",user.id).eq("sender_id",otherUserId).is("read_at",null);
       if(error) throw error;
     },
+    async listNotifications() {
+      const user=requireSignedIn();
+      const {data,error}=await client.from("user_notifications").select("id,title,body,kind,read_at,created_at")
+        .eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);
+      if(error) throw error;
+      return data||[];
+    },
+    async markNotificationRead(id) {
+      const user=requireSignedIn();
+      const {error}=await client.from("user_notifications").update({read_at:new Date().toISOString()})
+        .eq("id",id).eq("user_id",user.id);
+      if(error) throw error;
+    },
     async broadcast(title,body) {
       requireAdmin();
       const cleanTitle=String(title||"").trim(), cleanBody=String(body||"").trim();
