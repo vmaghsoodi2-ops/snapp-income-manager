@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'ir.driverledger.app'
     compileSdk 35
+    // Keep Java and Kotlin bytecode targets aligned for reproducible CI builds.
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
