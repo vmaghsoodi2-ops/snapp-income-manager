@@ -69,7 +69,7 @@
         if (error) throw error;
         message("همگام‌سازی ابری انجام شد.");
       } catch (error) {
-        pending = item;
+        if (!pending) pending = item;
         message("ذخیره ابری ناموفق بود؛ اتصال اینترنت یا دسترسی حساب را بررسی کن.");
         console.error("Cloud ledger sync failed", error);
         clearTimeout(timer);
@@ -117,7 +117,7 @@
     document.body.classList.add("authenticated");
     window.driverLedgerUser = session.user;
     window.driverLedgerUserId = session.user.id;
-    message("ورود تأیید شد. اطلاعات حساب‌ها روی همین گوشی جداگانه نگهداری می‌شود؛ همگام‌سازی ابری هنوز فعال نیست.");
+    message("ورود تأیید شد. در حال دریافت دفتر حساب از فضای ابری…");
     const signOut = document.getElementById("signOutBtn");
     if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حساب"; }
     if (typeof window.onDriverLedgerSignedIn === "function") {
