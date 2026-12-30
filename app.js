@@ -1561,6 +1561,10 @@ function renderPaymentAmount() {
 async function loadSubscriptionStatus() {
   const target=$("mySubscriptionStatus");
   if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
+  if (isAdminUser()) {
+    target.textContent = "دسترسی رایگان مدیر فعال است؛ برای حساب مدیر نیازی به خرید اشتراک نیست.";
+    return;
+  }
   try {
     const row=await window.driverLedgerPayments.getMySubscription();
     if(!row){target.textContent="اشتراک ثبت نشده است؛ برای شروع از مدیر راهنمایی بگیرید.";return;}
