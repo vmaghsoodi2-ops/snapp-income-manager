@@ -1045,6 +1045,13 @@ function renderAdmin() {
     return;
   }
   const settings = db.settings;
+  const adminApi = window.driverLedgerAdminData;
+  adminApi?.getSubscriptionConfig?.().then(serverConfig => {
+    if (!isAdminUser() || !serverConfig) return;
+    Object.assign(db.settings, serverConfig);
+    ["price1Month", "price2Month", "price3Month", "price12Month", "trialDays"]
+      .forEach(id => { if ($(id)) $(id).value = db.settings[id] ?? ""; });
+  }).catch(error => console.error("Subscription settings load failed", error));
 
   [
     "price1Month",
@@ -1112,6 +1119,11 @@ function renderAdmin() {
             <p>وضعیت اشتراک: ${subscriptionStatus}</p>
             <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
             <p>پایان اشتراک: ${endDate}</p>
+            <div class="button-row">
+              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
+              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
+              <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
+            </div>
           </div>
         `;
       }).join("");
@@ -1124,7 +1136,7 @@ function renderAdmin() {
   }
 }
 
-function saveSubscriptionSettings() {
+async function saveSubscriptionSettings() {
   const trialInput = $("trialDays");
   const trialText = String(trialInput?.value ?? "").trim();
   const requestedTrialDays = Number(trialText);
@@ -1136,26 +1148,23 @@ function saveSubscriptionSettings() {
     return;
   }
 
-  [
-    "price1Month",
-    "price2Month",
-    "price3Month",
-    "price12Month",
-    "referralCode",
-    "referralType",
-    "referralValue",
-    "referralCount"
-  ].forEach(id => {
-    const input = $(id);
-    if (!input) return;
+  const config = {
+    price1Month: number($("price1Month").value),
+    price2Month: number($("price2Month").value),
+    price3Month: number($("price3Month").value),
+    price12Month: number($("price12Month").value),
+    trialDays: requestedTrialDays
+  };
 
-    db.settings[id] =
-      input.type === "number" ? number(input.value) : input.value;
-  });
-
-  db.settings.trialDays = requestedTrialDays;
-  saveDB();
-  showMessage("تنظیمات ذخیره شد. تعداد روزهای رایگان جدید برای راننده‌های بعدی اعمال می‌شود.");
+  try {
+    await window.driverLedgerAdminData?.saveSubscriptionConfig(config);
+    Object.assign(db.settings, config);
+    saveDB();
+    showMessage("تنظیمات اشتراک در سرور ذخیره شد؛ دوره رایگان جدید برای ثبت‌نام‌های بعدی اعمال می‌شود.");
+  } catch (error) {
+    console.error("Subscription config save failed", error);
+    showMessage("ذخیره تنظیمات سرور انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+  }
 }
 
 function saveReferral() {
@@ -1286,16 +1295,33 @@ function bindEvents() {
   $("updateAppBtn").addEventListener("click", updateApp);
 
   document.addEventListener("click", event => {
-    const target = event.target;
+    const target = event.target?.closest ? event.target.closest("[data-grant-days]") : event.target;
+    if (target?.dataset?.grantDays && target?.dataset?.userId) {
+      const days = Number(target.dataset.grantDays);
+      const userId = target.dataset.userId;
+      if (confirm("اشتراک رایگان مدیریتی برای این راننده فعال شود؟")) {
+        window.driverLedgerAdminData?.grantSubscription(userId, days)
+          .then(() => {
+            showMessage("اشتراک مدیریتی فعال شد.");
+            renderAdmin();
+          })
+          .catch(error => {
+            console.error("Manual subscription grant failed", error);
+            showMessage("فعال‌سازی اشتراک انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
+          });
+      }
+      return;
+    }
+    const originalTarget = event.target;
 
-    if (target.dataset.editDriver) editDriver(target.dataset.editDriver);
-    if (target.dataset.deleteDriver) deleteDriver(target.dataset.deleteDriver);
+    if (originalTarget.dataset.editDriver) editDriver(originalTarget.dataset.editDriver);
+    if (originalTarget.dataset.deleteDriver) deleteDriver(originalTarget.dataset.deleteDriver);
 
-    if (target.dataset.editVehicle) editVehicle(target.dataset.editVehicle);
-    if (target.dataset.deleteVehicle) deleteVehicle(target.dataset.deleteVehicle);
+    if (originalTarget.dataset.editVehicle) editVehicle(originalTarget.dataset.editVehicle);
+    if (originalTarget.dataset.deleteVehicle) deleteVehicle(originalTarget.dataset.deleteVehicle);
 
-    if (target.dataset.editExpense) editExpense(target.dataset.editExpense);
-    if (target.dataset.deleteExpense) deleteExpense(target.dataset.deleteExpense);
+    if (originalTarget.dataset.editExpense) editExpense(originalTarget.dataset.editExpense);
+    if (originalTarget.dataset.deleteExpense) deleteExpense(originalTarget.dataset.deleteExpense);
   });
 }
 
