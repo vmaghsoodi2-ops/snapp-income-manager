@@ -61,7 +61,7 @@ select results_eq(
 reset role;
 set local role anon;
 select throws_ok(
-  $select * from public.user_ledgers$,
+  'select * from public.user_ledgers',
   '42501',
   null,
   'anonymous users cannot read cloud ledgers'
