@@ -119,12 +119,24 @@
       if (!userId || !Number.isInteger(days) || days < 1 || days > 3650) {
         throw new Error("مدت اشتراک معتبر نیست.");
       }
+      const { data: current, error: readError } = await client.from("subscriptions")
+        .select("ends_at,status")
+        .eq("user_id", userId)
+        .in("status", ["active", "trial"])
+        .order("ends_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (readError) throw readError;
+      const now = Date.now();
+      const currentEnd = current?.ends_at ? new Date(current.ends_at).getTime() : 0;
+      const startsAt = currentEnd > now ? new Date(currentEnd) : new Date(now);
+      const endsAt = new Date(startsAt.getTime() + days * 86400000);
       const { error } = await client.from("subscriptions").insert({
         user_id: userId,
         plan_code: "admin_" + days + "_days",
         status: "active",
-        starts_at: new Date().toISOString(),
-        ends_at: new Date(Date.now() + days * 86400000).toISOString(),
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
         amount: 0,
         paid_at: null
       });
