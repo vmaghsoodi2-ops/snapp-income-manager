@@ -48,12 +48,13 @@
 
   const setSignedIn = (session) => {
     if (!session?.user) return;
+    localStorage.removeItem(LOCAL_MODE_KEY);
     document.body.classList.add("authenticated");
     window.driverLedgerUser = session.user;
     window.driverLedgerUserId = session.user.id;
     message("ورود تأیید شد. اطلاعات حساب‌ها روی همین گوشی جداگانه نگهداری می‌شود؛ همگام‌سازی ابری هنوز فعال نیست.");
     const signOut = document.getElementById("signOutBtn");
-    if (signOut) signOut.hidden = false;
+    if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حساب"; }
     if (typeof window.onDriverLedgerSignedIn === "function") {
       window.onDriverLedgerSignedIn(session.user);
     }
@@ -72,7 +73,7 @@
 
   client.auth.onAuthStateChange((_event, session) => {
     if (session?.user) setSignedIn(session);
-    else {
+    else if (localStorage.getItem(LOCAL_MODE_KEY) !== "1") {
       document.body.classList.remove("authenticated");
       window.driverLedgerUser = null;
       window.driverLedgerUserId = null;
@@ -130,6 +131,11 @@
   });
 
   document.getElementById("signOutBtn")?.addEventListener("click", async () => {
+    if (localStorage.getItem(LOCAL_MODE_KEY) === "1") {
+      localStorage.removeItem(LOCAL_MODE_KEY);
+      window.location.reload();
+      return;
+    }
     message("در حال خروج…");
     try {
       const { error } = await client.auth.signOut();
