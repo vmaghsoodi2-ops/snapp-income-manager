@@ -254,7 +254,7 @@
     async listForAdmin() {
       requireAdmin();
       const { data, error } = await client.from("payment_requests")
-        .select("id,user_id,amount,plan_months,transferred_at,transaction_ref,receipt_path,status,admin_note,created_at")
+        .select("id,user_id,amount,plan_months,transferred_at,transaction_ref,receipt_path,status,admin_note,created_at,discount_amount")
         .order("created_at",{ascending:false}).limit(100);
       if (error) throw error;
       const ids=[...new Set((data||[]).map(x=>x.user_id))];
