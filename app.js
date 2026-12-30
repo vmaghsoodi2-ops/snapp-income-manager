@@ -389,6 +389,29 @@ function deleteDriver(id) {
 
 /* وسایل نقلیه */
 
+function getCurrentPersianYear() {
+  const part = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric"
+  }).formatToParts(new Date()).find(x => x.type === "year");
+  return Number(part?.value || new Date().getFullYear());
+}
+
+function estimateVehicleWear(price, type, year) {
+  const value = number(price);
+  const made = Number(year);
+  if (!value) return 0;
+  const currentYear = getCurrentPersianYear();
+  const age = Number.isFinite(made) && made >= 1300 && made <= 1499
+    ? Math.max(0, currentYear - made)
+    : Number.isFinite(made) && made >= 1900 && made <= 2100
+      ? Math.max(0, new Date().getFullYear() - made) : 5;
+  const motorcycle = type === "motorcycle";
+  const annualRate = Math.min(motorcycle ? 0.28 : 0.22,
+    (motorcycle ? 0.14 : 0.10) + age * (motorcycle ? 0.005 : 0.004));
+  const annualKm = motorcycle ? 18000 : 30000;
+  return Math.round(value * annualRate / annualKm);
+}
+
 function saveVehicle() {
   const ownerId = $("vehicleOwner").value;
   const type = $("vehicleType").value;
@@ -397,7 +420,8 @@ function saveVehicle() {
 
   const fuel = $("vehicleFuel").value;
   const price = number($("vehiclePrice").value);
-  const wear = number($("vehicleWear").value);
+  const year = number($("vehicleYear").value);
+  const wear = estimateVehicleWear(price, type, year);
   const consumption = number($("vehicleConsumption").value);
   const startKm = number($("vehicleStartKm").value);
 
@@ -425,7 +449,7 @@ function saveVehicle() {
     }
 
     Object.assign(vehicle, {
-      ownerId, type, model, fuel, price, wear, consumption
+      ownerId, type, model, fuel, price, year, wear, consumption
     });
 
     showMessage("وسیله ویرایش شد.");
@@ -437,6 +461,7 @@ function saveVehicle() {
       model,
       fuel,
       price,
+      year,
       wear,
       consumption,
       startKm,
@@ -465,7 +490,7 @@ function clearVehicleForm() {
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = "gasoline";
   $("vehiclePrice").value = "";
-  $("vehicleWear").value = "";
+  $("vehicleYear").value = "";
   $("vehicleConsumption").value = "";
   $("vehicleStartKm").value = "";
 }
@@ -487,7 +512,7 @@ function renderVehicles() {
           <p>نوع: ${escapeHTML(vehicle.type)}</p>
           <p>سوخت: ${escapeHTML(vehicle.fuel)}</p>
           <p>قیمت: ${money(vehicle.price)} تومان</p>
-          <p>استهلاک هر کیلومتر: ${money(vehicle.wear)} تومان</p>
+          <p>استهلاک تخمینی هر کیلومتر: ${money(estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || vehicle.wear)} تومان</p>
           <button class="secondary-btn" data-edit-vehicle="${vehicle.id}">ویرایش</button>
           <button class="danger-btn" data-delete-vehicle="${vehicle.id}">حذف</button>
         </div>
@@ -522,7 +547,7 @@ function editVehicle(id) {
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = vehicle.fuel;
   $("vehiclePrice").value = vehicle.price;
-  $("vehicleWear").value = vehicle.wear;
+  $("vehicleYear").value = vehicle.year || "";
   $("vehicleConsumption").value = vehicle.consumption;
   $("vehicleStartKm").value = vehicle.startKm || "";
 
@@ -568,7 +593,7 @@ function startShift() {
     service: $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
-    wearSnapshot: vehicle?.wear || 0,
+    wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || number(vehicle.wear)) : 0,
     distance: 0,
     movingSeconds: 0,
     status: "open"
