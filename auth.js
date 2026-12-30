@@ -144,6 +144,149 @@
     }
   };
 
+
+  const requireSignedIn = () => {
+    const user = window.driverLedgerUser;
+    if (!user?.id || user.isLocal) throw new Error("برای این بخش باید با حساب اینترنتی وارد شوید؛ حالت محلی فقط روی همین دستگاه است.");
+    return user;
+  };
+  const requireAdmin = () => {
+    const user = requireSignedIn();
+    if (user.app_metadata?.role !== "admin") throw new Error("دسترسی مدیر تأیید نشده است.");
+    return user;
+  };
+
+  window.driverLedgerPayments = {
+    async getSettings() {
+      const { data, error } = await client.from("payment_settings")
+        .select("bank_name,card_number,card_holder,support_admin_user_id").eq("id", true).maybeSingle();
+      if (error) throw error;
+      return data || {};
+    },
+    async saveSettings(values) {
+      const user = requireAdmin();
+      const row = {
+        id: true,
+        bank_name: String(values.bank_name || "").trim(),
+        card_number: String(values.card_number || "").replace(/[^0-9]/g, ""),
+        card_holder: String(values.card_holder || "").trim(),
+        support_admin_user_id: user.id,
+        updated_at: new Date().toISOString()
+      };
+      if (row.card_number && !/^\d{16}$/.test(row.card_number)) throw new Error("شماره کارت باید ۱۶ رقم باشد.");
+      const { error } = await client.from("payment_settings").upsert(row, { onConflict: "id" });
+      if (error) throw error;
+      return row;
+    },
+    async submit({ file, amount, months, transferredAt, tracking, referralCode }) {
+      const user = requireSignedIn();
+      if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024) throw new Error("فایل رسید باید حداکثر ۵ مگابایت باشد.");
+      const allowed = ["image/jpeg","image/png","image/webp","application/pdf"];
+      if (!allowed.includes(file.type)) throw new Error("فقط JPG، PNG، WEBP یا PDF مجاز است.");
+      const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"") || "file";
+      const path = user.id + "/" + crypto.randomUUID() + "." + ext;
+      const { error: uploadError } = await client.storage.from("payment-receipts").upload(path,file,{contentType:file.type,upsert:false});
+      if (uploadError) throw uploadError;
+      const { data, error } = await client.from("payment_requests").insert({
+        user_id:user.id, amount:Number(amount), plan_months:Number(months),
+        transferred_at:transferredAt, transaction_ref:String(tracking||"").trim()||null,
+        receipt_path:path, referral_code:String(referralCode||"").trim()||null
+      }).select("id,status,created_at").single();
+      if (error) {
+        await client.storage.from("payment-receipts").remove([path]);
+        throw error;
+      }
+      return data;
+    },
+    async listMine() {
+      const user = requireSignedIn();
+      const { data, error } = await client.from("payment_requests")
+        .select("id,amount,plan_months,transferred_at,transaction_ref,status,admin_note,created_at,reviewed_at")
+        .eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);
+      if (error) throw error;
+      return data || [];
+    },
+    async listForAdmin() {
+      requireAdmin();
+      const { data, error } = await client.from("payment_requests")
+        .select("id,user_id,amount,plan_months,transferred_at,transaction_ref,receipt_path,status,admin_note,created_at")
+        .order("created_at",{ascending:false}).limit(100);
+      if (error) throw error;
+      const ids=[...new Set((data||[]).map(x=>x.user_id))];
+      let profiles=[];
+      if(ids.length){
+        const result=await client.from("profiles").select("id,full_name,phone").in("id",ids);
+        if(result.error) throw result.error;
+        profiles=result.data||[];
+      }
+      const map=new Map(profiles.map(x=>[x.id,x]));
+      const items=[];
+      for(const row of data||[]){
+        const signed=await client.storage.from("payment-receipts").createSignedUrl(row.receipt_path,300);
+        items.push({...row,profile:map.get(row.user_id)||{},receipt_url:signed.error?null:signed.data?.signedUrl||null});
+      }
+      return items;
+    },
+    async review(id,status,note) {
+      requireAdmin();
+      if(!["approved","rejected"].includes(status)) throw new Error("وضعیت بررسی معتبر نیست.");
+      const { error } = await client.from("payment_requests").update({
+        status,admin_note:String(note||"").trim()||null,reviewed_at:new Date().toISOString()
+      }).eq("id",id).eq("status","pending");
+      if(error) throw error;
+    }
+  };
+
+  window.driverLedgerSupport = {
+    async getAdminId() {
+      const settings=await window.driverLedgerPayments.getSettings();
+      return settings.support_admin_user_id || null;
+    },
+    async listConversation(otherUserId) {
+      const user=requireSignedIn();
+      if(!otherUserId) throw new Error("طرف گفتگو مشخص نیست.");
+      const {data,error}=await client.from("chat_messages").select("id,sender_id,recipient_id,body,read_at,created_at")
+        .or("and(sender_id.eq."+user.id+",recipient_id.eq."+otherUserId+"),and(sender_id.eq."+otherUserId+",recipient_id.eq."+user.id+")")
+        .order("created_at",{ascending:true}).limit(200);
+      if(error) throw error;
+      return data||[];
+    },
+    async send(otherUserId,body) {
+      const user=requireSignedIn();
+      const text=String(body||"").trim();
+      if(!otherUserId||otherUserId===user.id||!text||text.length>2000) throw new Error("متن یا گیرنده پیام معتبر نیست.");
+      const {error}=await client.from("chat_messages").insert({sender_id:user.id,recipient_id:otherUserId,body:text});
+      if(error) throw error;
+    },
+    async markRead(otherUserId) {
+      const user=requireSignedIn();
+      const {error}=await client.from("chat_messages").update({read_at:new Date().toISOString()})
+        .eq("recipient_id",user.id).eq("sender_id",otherUserId).is("read_at",null);
+      if(error) throw error;
+    },
+    async broadcast(title,body) {
+      requireAdmin();
+      const cleanTitle=String(title||"").trim(), cleanBody=String(body||"").trim();
+      if(!cleanTitle||!cleanBody||cleanTitle.length>120||cleanBody.length>2000) throw new Error("عنوان و متن اطلاعیه را کامل وارد کنید.");
+      const {data,error}=await client.from("profiles").select("id");
+      if(error) throw error;
+      const rows=(data||[]).filter(x=>x.id!==window.driverLedgerUser.id).map(x=>({
+        user_id:x.id,title:cleanTitle,body:cleanBody,kind:"announcement"
+      }));
+      if(!rows.length) throw new Error("هنوز راننده ثبت‌نام‌شده‌ای وجود ندارد.");
+      const result=await client.from("user_notifications").insert(rows);
+      if(result.error) throw result.error;
+      return rows.length;
+    },
+    subscribe(onChange) {
+      const user=requireSignedIn();
+      return client.channel("driver-ledger-live-"+user.id)
+        .on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},onChange)
+        .on("postgres_changes",{event:"*",schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id},onChange)
+        .subscribe();
+    }
+  };
+
   // One private JSON ledger row per authenticated user. RLS on user_ledgers
   // restricts every read/write to auth.uid() = user_id.
   const cloudSync = (() => {
