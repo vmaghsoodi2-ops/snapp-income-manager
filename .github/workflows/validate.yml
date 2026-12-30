@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check app.js
           node --check auth.js
+          node --check sw.js
       - name: Validate app manifest
         run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
       - name: Check local app assets
@@ -33,3 +34,6 @@ jobs:
           test -f auth.js
           test -f app.js
           test -f icon.svg
+          test -f sw.js
+          test -f supabase/migrations/20261230094212_create_user_ledgers_cloud_sync.sql
+          test -f supabase/tests/user_ledgers_rls_test.sql
