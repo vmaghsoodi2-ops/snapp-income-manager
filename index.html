@@ -152,18 +152,25 @@
         <option value="">انتخاب راننده</option>
       </select>
 
-      <label for="shiftVehicle">وسیله نقلیه</label>
+      <label for="shiftVehicleType">نوع وسیله در این شیفت</label>
+      <select id="shiftVehicleType">
+        <option value="car">ماشین</option>
+        <option value="motorcycle">موتور</option>
+      </select>
+      <label for="shiftVehicle">وسیله نقلیه ثبت‌شده</label>
       <select id="shiftVehicle">
         <option value="">انتخاب وسیله</option>
       </select>
 
       <label for="shiftService">نوع فعالیت</label>
       <select id="shiftService">
-        <option value="snapp">اسنپ</option>
-        <option value="tapsi">تپسی</option>
+        <option value="snapp">اسنپ خودرو</option>
+        <option value="tapsi">تپسی خودرو</option>
+        <option value="intercity">مسافر بین‌راهی</option>
         <option value="taxi">تاکسی شهری</option>
-        <option value="snapp_tapsi">اسنپ و تپسی</option>
         <option value="delivery">پیک موتوری</option>
+        <option value="snapp_motor">اسنپ موتوری</option>
+        <option value="tapsi_motor">تپسی موتوری</option>
         <option value="personal">فعالیت شخصی</option>
       </select>
 
@@ -208,8 +215,21 @@
       <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
       <label for="dailyIncomeDate">تاریخ</label>
       <input id="dailyIncomeDate" type="date">
-      <label for="dailyIncomeAmount">مجموع درآمد همه شیفت‌های این روز (تومان)</label>
-      <input id="dailyIncomeAmount" type="number" min="1" placeholder="مجموع درآمد همه شیفت‌های امروز">
+      <p class="muted">درآمد هر سرویس را جدا وارد کنید؛ مجموع روز به‌صورت خودکار جمع می‌شود. اگر فقط جمع کل را دارید، همان را در کادر جمع کل بنویسید.</p>
+      <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
+      <input id="dailyIncomeSnapp" type="number" min="0" placeholder="اسنپ خودرو">
+      <label for="dailyIncomeTapsi">درآمد تپسی خودرو (تومان)</label>
+      <input id="dailyIncomeTapsi" type="number" min="0" placeholder="تپسی خودرو">
+      <label for="dailyIncomeIntercity">درآمد مسافر بین‌راهی (تومان)</label>
+      <input id="dailyIncomeIntercity" type="number" min="0" placeholder="مسافر بین‌راهی">
+      <label for="dailyIncomeTaxi">درآمد تاکسی شهری (تومان)</label>
+      <input id="dailyIncomeTaxi" type="number" min="0" placeholder="تاکسی شهری">
+      <label for="dailyIncomeMotorcycle">درآمد موتور / پیک (تومان)</label>
+      <input id="dailyIncomeMotorcycle" type="number" min="0" placeholder="درآمد موتور">
+      <label for="dailyIncomeOther">سایر درآمدها (تومان)</label>
+      <input id="dailyIncomeOther" type="number" min="0" placeholder="سایر درآمدها">
+      <label for="dailyIncomeAmount">جمع کل درآمد روز (تومان)</label>
+      <input id="dailyIncomeAmount" type="number" min="1" placeholder="جمع کل درآمد روز">
       <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
       <textarea id="dailyIncomeNote" placeholder="توضیحات"></textarea>
       <button id="saveDailyIncomeBtn" class="primary-btn">ذخیره درآمد کل روز</button>
