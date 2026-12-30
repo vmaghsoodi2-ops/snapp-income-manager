@@ -6,6 +6,9 @@ on:
     paths:
       - "android/**"
       - "auth.js"
+      - "app.js"
+      - "index.html"
+      - "style.css"
       - ".github/workflows/android-build.yml"
 jobs:
   build:
