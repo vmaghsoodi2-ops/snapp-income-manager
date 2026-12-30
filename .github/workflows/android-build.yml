@@ -5,6 +5,7 @@ on:
     branches: [main, android-native-gps-and-ledger-1-2-0]
     paths:
       - "android/**"
+      - "auth.js"
       - ".github/workflows/android-build.yml"
 jobs:
   build:
