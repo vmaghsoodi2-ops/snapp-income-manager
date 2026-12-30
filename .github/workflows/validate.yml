@@ -1,4 +1,4 @@
-name: Validate app
+name: Validate app and PWA assets
 
 on:
   push:
@@ -26,9 +26,11 @@ jobs:
           node --check app.js
           node --check auth.js
           node --check sw.js
-      - name: Validate app manifest
-        run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
-      - name: Check local app assets
+      - name: Validate PWA manifest and release version
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          node -e "const fs=require('node:fs'); const v=JSON.parse(fs.readFileSync('version.json','utf8')); const app=fs.readFileSync('app.js','utf8'); if (!/^\\d+\\.\\d+\\.\\d+$/.test(v.version)) process.exit(1); if (!app.includes('const APP_VERSION = \"'+v.version+'\"')) process.exit(1)"
+      - name: Check local app assets and cross-platform install metadata
         run: |
           test -f style.css
           test -f auth.js
@@ -37,3 +39,5 @@ jobs:
           test -f sw.js
           test -f supabase/migrations/20261230094212_create_user_ledgers_cloud_sync.sql
           test -f supabase/tests/user_ledgers_rls_test.sql
+          grep -q 'rel="manifest"' index.html
+          grep -q 'apple-mobile-web-app-capable' index.html
