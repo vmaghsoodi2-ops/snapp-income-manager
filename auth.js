@@ -60,9 +60,10 @@
     if (error) throw error;
     const fullName = String(user.user_metadata?.full_name || "").trim();
     if (data) {
-      if (fullName && data.full_name !== fullName) {
+      const accountPhone = user.phone || user.user_metadata?.phone || null;
+      if ((fullName && data.full_name !== fullName) || accountPhone) {
         const { error: updateError } = await client.from("profiles")
-          .update({ full_name: fullName, phone: user.phone || null })
+          .update({ full_name: fullName || data.full_name, phone: accountPhone })
           .eq("id", user.id);
         if (updateError) throw updateError;
       }
@@ -70,7 +71,7 @@
     }
     const { error: insertError } = await client.from("profiles").insert({
       id: user.id,
-      phone: user.phone || null,
+      phone: user.phone || user.user_metadata?.phone || null,
       full_name: fullName || null
     });
     if (insertError && insertError.code !== "23505") throw insertError;
@@ -441,6 +442,13 @@
     return phone;
   };
 
+  // Supabase's native phone provider requires an SMS gateway (for example
+  // Twilio). To keep the driver's familiar phone + password experience
+  // without SMS, use a deterministic internal email identity. No email is
+  // sent; Supabase Email confirmations must be disabled in Auth settings.
+  const accountEmailForPhone = (phone) =>
+    "p" + phone.replace(/\D/g, "") + "@accounts.driver-ledger.invalid";
+
   const setSignedIn = (session) => {
     if (!session?.user) return;
     localStorage.removeItem(LOCAL_MODE_KEY);
@@ -524,9 +532,9 @@
     message("در حال ساخت حساب بدون ارسال پیامک…");
     try {
       const { data, error } = await client.auth.signUp({
-        phone,
+        email: accountEmailForPhone(phone),
         password,
-        options: { data: { full_name: fullName } }
+        options: { data: { full_name: fullName, phone } }
       });
       if (error) {
         const text = /already|registered|exists/i.test(error.message)
@@ -535,7 +543,7 @@
         return message(text);
       }
       if (!data?.session) {
-        return message("حساب ساخته شد اما ورود بدون پیامک فعال نیست. در تنظیمات احراز هویت Supabase باید تأیید شماره موبایل خاموش و ورود با شماره فعال باشد؛ تا آن زمان این حساب نمی‌تواند وارد شود.");
+        return message("حساب ساخته شد، اما ورود خودکار فعال نشد. در Supabase باید Email provider روشن و Confirm email خاموش باشد؛ سپس با همین شماره و رمز وارد شو.");
       }
       setSignedIn(data.session);
       message("ثبت‌نام انجام شد؛ خوش آمدی.");
@@ -552,8 +560,11 @@
     if (!password) return message("رمز عبور را وارد کن.");
     message("در حال ورود به حساب…");
     try {
-      const { data, error } = await client.auth.signInWithPassword({ phone, password });
-      if (error) return message("ورود انجام نشد؛ شماره یا رمز عبور را بررسی کن. " + error.message);
+      const { data, error } = await client.auth.signInWithPassword({
+        email: accountEmailForPhone(phone),
+        password
+      });
+      if (error) return message("ورود انجام نشد؛ شماره یا رمز عبور را بررسی کن. اگر حساب قبلاً با روش پیامکی ساخته شده، ممکن است نیاز به انتقال حساب داشته باشد.");
       setSignedIn(data.session);
       message("ورود موفق بود؛ اطلاعات حساب در حال بارگذاری است.");
     } catch (error) {
