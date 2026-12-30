@@ -835,6 +835,9 @@ function saveDailyIncome() {
   if (old) {
     if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
     Object.assign(old, data);
+    // A changed daily total invalidates the previous manual shift allocation.
+    old.allocations = [];
+    old.allocationTotal = 0;
   } else {
     db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
   }
@@ -887,7 +890,14 @@ function saveDailyIncomeAllocation() {
 function renderDailyIncomeHistory() {
   const list = $("dailyIncomeHistory"); if (!list) return;
   const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
-  list.innerHTML = rows.length ? rows.map(item => `<div class="item-card"><strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong><p>${formatDate(item.date + "T12:00:00")} — ${money(item.amount)} تومان</p>${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}</div>`).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
+  list.innerHTML = rows.length ? rows.map(item => {
+    const src = item.sourceAmounts || {};
+    const breakdown = Object.entries({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",motorcycle:"موتور/پیک",other:"سایر"})
+      .filter(([key]) => number(src[key]) > 0)
+      .map(([key,label]) => label + ": " + money(src[key]) + " تومان")
+      .join(" | ");
+    return `<div class="item-card"><strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong><p>${formatDate(item.date + "T12:00:00")} — جمع: ${money(item.amount)} تومان</p>${breakdown ? `<p>${escapeHTML(breakdown)}</p>` : ""}${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}</div>`;
+  }).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
 }
 
 function renderShiftHistory() {
@@ -1983,6 +1993,7 @@ function init() {
       if (select && !select.value) select.value = signedInUserId;
     });
   }
+  updateShiftVehicleOptions();
   updateShiftServiceOptions();
 
   if (db.activeShift) {
