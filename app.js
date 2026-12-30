@@ -744,12 +744,13 @@ function endShift() {
   active.distance = manualKm > 0 ? manualKm : number(active.distance);
   active.movingSeconds = number(active.movingSeconds);
   active.income = 0;
-  active.fuel = 0;
-  active.gas = 0;
-  active.other = 0;
+  active.fuel = number($("shiftFuel")?.value);
+  active.gas = number($("shiftGas")?.value);
+  active.other = number($("shiftOther")?.value);
+  active.note = $("shiftNote")?.value.trim() || "";
   active.depreciation = active.distance * number(active.wearSnapshot);
   active.detailsSaved = true;
-  active.costsSaved = false;
+  active.costsSaved = true;
 
   db.shifts.push(active);
   db.activeShift = null;
