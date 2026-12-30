@@ -335,6 +335,16 @@ function showPage(name) {
 }
 
 function bindNavigation() {
+  const helpButton = $("appHelpBtn");
+  const helpPanel = $("appHelpPanel");
+  const closeHelp = $("closeAppHelpBtn");
+  const toggleHelp = (open) => {
+    if (helpPanel) helpPanel.hidden = !open;
+    if (helpButton) helpButton.setAttribute("aria-expanded", String(open));
+    if (open) helpPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  helpButton?.addEventListener("click", () => toggleHelp(helpPanel?.hidden !== false));
+  closeHelp?.addEventListener("click", () => toggleHelp(false));
   document.querySelectorAll(".nav-btn").forEach(button => {
     button.addEventListener("click", () => showPage(button.dataset.page));
   });
