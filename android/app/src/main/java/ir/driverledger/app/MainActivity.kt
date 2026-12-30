@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private var pendingShiftId: String? = null
     private val url = "https://vmaghsoodi2-ops.github.io/snapp-income-manager/"
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,13 +42,31 @@ class MainActivity : Activity() {
         val missing = permissions.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 100)
     }
-    inner class NativeGpsBridge {
-        @JavascriptInterface fun startTracking(shiftId: String) {
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun launchTracking(shiftId: String) {
             val intent = Intent(this@MainActivity, ShiftLocationService::class.java).apply {
                 action = ShiftLocationService.ACTION_START
                 putExtra(ShiftLocationService.EXTRA_SHIFT_ID, shiftId)
             }
             ContextCompat.startForegroundService(this@MainActivity, intent)
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 100) {
+            val shift = pendingShiftId
+            pendingShiftId = null
+            if (shift != null && hasLocationPermission()) launchTracking(shift)
+        }
+    }
+    inner class NativeGpsBridge {
+        @JavascriptInterface fun startTracking(shiftId: String) {
+            runOnUiThread {
+                if (hasLocationPermission()) launchTracking(shiftId)
+                else { pendingShiftId = shiftId; askPermissions() }
+            }
         }
         @JavascriptInterface fun stopTracking() {
             stopService(Intent(this@MainActivity, ShiftLocationService::class.java))
