@@ -1352,23 +1352,77 @@ function importBackup() {
   reader.readAsText(file);
 }
 
-/* به‌روزرسانی */
+/* به‌روزرسانی آنلاین برنامه */
+const APP_VERSION = "1.0.1";
 
-function checkUpdate() {
-  if ($("newVersion")) {
-    $("newVersion").textContent = "۱.۰.۰";
+function compareAppVersions(a, b) {
+  const aa = String(a || "0").split(".").map(Number);
+  const bb = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+    const diff = (aa[i] || 0) - (bb[i] || 0);
+    if (diff !== 0) return diff;
   }
-
-  if ($("updateNotes")) {
-    $("updateNotes").textContent =
-      "این نسخه آزمایشی است. هنوز سرور انتشار نسخه جدید تنظیم نشده است.";
-  }
-
-  showMessage("بررسی نمایشی انجام شد؛ سرور به‌روزرسانی فعال نیست.");
+  return 0;
 }
 
-function updateApp() {
-  showMessage("به‌روزرسانی آنلاین هنوز راه‌اندازی نشده است.");
+async function checkUpdate() {
+  const versionEl = $("newVersion");
+  const notesEl = $("updateNotes");
+  if (versionEl) versionEl.textContent = "در حال بررسی...";
+  if (notesEl) notesEl.textContent = "در حال دریافت اطلاعات آخرین نسخه...";
+  try {
+    const response = await fetch("./version.json?check=" + Date.now(), {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" }
+    });
+    if (!response.ok) throw new Error("version manifest unavailable");
+    const release = await response.json();
+    const latest = String(release.version || "");
+    if (!/^\\d+\\.\\d+\\.\\d+$/.test(latest)) throw new Error("invalid version");
+    if (versionEl) versionEl.textContent = latest;
+    if (compareAppVersions(latest, APP_VERSION) > 0) {
+      if (notesEl) notesEl.textContent = release.notes || "نسخه جدید آماده دریافت است.";
+      showMessage("نسخه جدید برنامه منتشر شده است. برای دریافت، «به‌روزرسانی برنامه» را بزنید.");
+      return true;
+    }
+    if (notesEl) notesEl.textContent = "شما از آخرین نسخه منتشرشده استفاده می‌کنید.";
+    showMessage("برنامه به‌روز است.");
+    return false;
+  } catch (error) {
+    console.error("Update check failed", error);
+    if (versionEl) versionEl.textContent = "نامشخص";
+    if (notesEl) notesEl.textContent = "بررسی نسخه ممکن نشد؛ اتصال اینترنت و انتشار فایل نسخه را بررسی کنید.";
+    showMessage("بررسی نسخه جدید انجام نشد.");
+    return false;
+  }
+}
+
+async function updateApp() {
+  showMessage("در حال دریافت نسخه جدید...");
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = window.driverLedgerSWRegistration || await navigator.serviceWorker.ready;
+      let changedController = false;
+      const onControllerChange = () => {
+        changedController = true;
+        window.removeEventListener("app-sw-controller-change", onControllerChange);
+        location.reload();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
+      await registration.update();
+      if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      await new Promise(resolve => setTimeout(resolve, 1800));
+      if (!changedController) {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        location.reload();
+      }
+      return;
+    }
+    location.reload();
+  } catch (error) {
+    console.error("App update failed", error);
+    showMessage("به‌روزرسانی انجام نشد؛ اینترنت را بررسی و دوباره تلاش کنید.");
+  }
 }
 
 /* اتصال دکمه‌ها */
