@@ -36,6 +36,7 @@ const defaultDB = () => ({
   drivers: [],
   vehicles: [],
   shifts: [],
+  dailyIncomes: [],
   expenses: [],
   settings: {
     price1Month: 30000,
@@ -75,6 +76,7 @@ function loadDB() {
       drivers: Array.isArray(saved.drivers) ? saved.drivers : [],
       vehicles: Array.isArray(saved.vehicles) ? saved.vehicles : [],
       shifts: Array.isArray(saved.shifts) ? saved.shifts : [],
+      dailyIncomes: Array.isArray(saved.dailyIncomes) ? saved.dailyIncomes : [],
       expenses: Array.isArray(saved.expenses) ? saved.expenses : [],
       settings: { ...base.settings, ...(saved.settings || {}) }
     };
@@ -206,6 +208,8 @@ function refreshSelects() {
   fillSelect("reportDriver", db.drivers, "همه راننده‌ها", x => x.name);
 
   fillSelect("shiftVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
+  fillSelect("dailyIncomeDriver", db.drivers, "انتخاب راننده", x => x.name);
+  fillSelect("dailyIncomeVehicle", db.vehicles, "همه وسایل", x => x.model);
   fillSelect("expenseVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
   fillSelect("reportVehicle", db.vehicles, "همه وسایل", x => x.model);
   updateShiftServiceOptions();
@@ -542,11 +546,6 @@ function startShift() {
     showMessage("یک شیفت باز دارید. ابتدا آن را پایان دهید.");
     return;
   }
-  if (db.shifts.some(shift => !shift.detailsSaved)) {
-    showMessage("ابتدا درآمد و هزینه شیفت قبلی را ذخیره کنید.");
-    return;
-  }
-
   const driverId = $("shiftDriver").value;
   const vehicleId = $("shiftVehicle").value;
 
@@ -742,15 +741,24 @@ function endShift() {
   clearInterval(timerInterval);
 
   const manualKm = number($("shiftManualKm").value);
-  active.distance = manualKm > 0 ? manualKm : gpsDistance;
-  active.movingSeconds = movingSeconds;
+  active.distance = manualKm > 0 ? manualKm : number(active.distance);
+  active.movingSeconds = number(active.movingSeconds);
+  active.income = 0;
+  active.fuel = 0;
+  active.gas = 0;
+  active.other = 0;
+  active.depreciation = active.distance * number(active.wearSnapshot);
+  active.detailsSaved = true;
 
   db.shifts.push(active);
   db.activeShift = null;
 
   saveDB();
   renderShiftStatus();
-  showMessage("شیفت پایان یافت. اطلاعات درآمد را ثبت کنید.");
+  clearShiftInputs();
+  renderShiftHistory();
+  renderHome();
+  showMessage("شیفت پایان یافت و ذخیره شد؛ هر زمان خواستید می‌توانید شیفت جدید شروع کنید.");
 }
 
 function saveShiftDetails() {
@@ -781,10 +789,34 @@ function saveShiftDetails() {
 }
 
 function clearShiftInputs() {
-  ["shiftIncome", "shiftManualKm", "shiftFuel",
-   "shiftGas", "shiftOther", "shiftNote"].forEach(id => {
-    $(id).value = "";
+  ["shiftManualKm", "shiftFuel", "shiftGas", "shiftOther", "shiftNote"].forEach(id => {
+    if ($(id)) $(id).value = "";
   });
+}
+
+function saveDailyIncome() {
+  const amount = number($("dailyIncomeAmount").value);
+  const driverId = $("dailyIncomeDriver").value;
+  const date = $("dailyIncomeDate").value || today();
+  if (!driverId || !amount) { showMessage("راننده و مجموع درآمد روز را وارد کنید."); return; }
+  db.dailyIncomes = db.dailyIncomes || [];
+  const old = db.dailyIncomes.find(x => x.driverId === driverId && x.date === date);
+  const data = { amount, note: $("dailyIncomeNote").value.trim(), vehicleId: $("dailyIncomeVehicle").value || "", updatedAt: new Date().toISOString() };
+  if (old) {
+    if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
+    Object.assign(old, data);
+  } else {
+    db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
+  }
+  saveDB(); $("dailyIncomeAmount").value = ""; $("dailyIncomeNote").value = "";
+  renderDailyIncomeHistory(); renderHome(); runReport();
+  showMessage("مجموع درآمد روزانه ذخیره شد.");
+}
+
+function renderDailyIncomeHistory() {
+  const list = $("dailyIncomeHistory"); if (!list) return;
+  const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
+  list.innerHTML = rows.length ? rows.map(item => `<div class="item-card"><strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong><p>${formatDate(item.date + "T12:00:00")} — ${money(item.amount)} تومان</p>${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}</div>`).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
 }
 
 function renderShiftHistory() {
@@ -1008,7 +1040,14 @@ function runReport() {
       (!vehicleId || expense.vehicleId === vehicleId);
   });
 
-  const income = shifts.reduce((sum, x) => sum + number(x.income), 0);
+  const dailyRows = (db.dailyIncomes || []).filter(item => {
+    const date = new Date(item.date + "T12:00:00");
+    return date >= dates.start && date <= dates.end &&
+      (!driverId || item.driverId === driverId) &&
+      (!vehicleId || !item.vehicleId || item.vehicleId === vehicleId);
+  });
+  const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
+    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -1049,7 +1088,9 @@ function renderHome() {
     new Date(x.date + "T12:00:00") >= start
   );
 
-  const income = shifts.reduce((sum, x) => sum + number(x.income), 0);
+  const dailyRows = (db.dailyIncomes || []).filter(item => item.date === today());
+  const income = shifts.reduce((sum, x) => sum + number(x.income), 0) +
+    dailyRows.reduce((sum, x) => sum + number(x.amount), 0);
 
   const shiftCosts = shifts.reduce((sum, x) =>
     sum + number(x.fuel) + number(x.gas) + number(x.other), 0
@@ -1073,6 +1114,7 @@ function renderHome() {
 
   renderShiftStatus();
   renderShiftHistory();
+  renderDailyIncomeHistory();
 
   const recent = $("recentActivities");
 
@@ -1362,6 +1404,8 @@ function bindEvents() {
   $("endShiftBtn").addEventListener("click", endShift);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
   $("saveShiftBtn").addEventListener("click", saveShiftDetails);
+  $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
+  if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = today();
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
   $("cancelExpenseEditBtn").addEventListener("click", clearExpenseForm);
@@ -1461,13 +1505,14 @@ function normalizeDB(saved) {
     drivers: Array.isArray(source.drivers) ? source.drivers : [],
     vehicles: Array.isArray(source.vehicles) ? source.vehicles : [],
     shifts: Array.isArray(source.shifts) ? source.shifts : [],
+    dailyIncomes: Array.isArray(source.dailyIncomes) ? source.dailyIncomes : [],
     expenses: Array.isArray(source.expenses) ? source.expenses : [],
     settings: { ...base.settings, ...(source.settings || {}) }
   };
 }
 
 function hasLedgerData(value) {
-  return !!value && ["drivers", "vehicles", "shifts", "expenses"].some(
+  return !!value && ["drivers", "vehicles", "shifts", "dailyIncomes", "expenses"].some(
     key => Array.isArray(value[key]) && value[key].length > 0
   );
 }
@@ -1482,6 +1527,10 @@ function mergeLedgerData(cloudData, localData) {
     cloud[key] = Array.from(rows.values());
   }
   cloud.settings = { ...cloud.settings, ...local.settings };
+  const incomeMap = new Map();
+  cloud.dailyIncomes.forEach(item => incomeMap.set(item.id, item));
+  local.dailyIncomes.forEach(item => incomeMap.set(item.id, item));
+  cloud.dailyIncomes = Array.from(incomeMap.values());
   if (local.activeShift) cloud.activeShift = local.activeShift;
   return cloud;
 }
