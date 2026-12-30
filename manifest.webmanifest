@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "حساب و کتاب راننده",
+  "short_name": "حساب راننده",
+  "description": "مدیریت درآمد، هزینه، شیفت و استهلاک راننده",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#123b5d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
