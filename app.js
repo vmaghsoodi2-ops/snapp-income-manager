@@ -396,7 +396,7 @@ function getCurrentPersianYear() {
   return Number(part?.value || new Date().getFullYear());
 }
 
-function estimateVehicleWear(price, type, year) {
+function estimateVehicleWear(price, type, year, model = "") {
   const value = number(price);
   const made = Number(year);
   if (!value) return 0;
@@ -409,7 +409,14 @@ function estimateVehicleWear(price, type, year) {
   const annualRate = Math.min(motorcycle ? 0.28 : 0.22,
     (motorcycle ? 0.14 : 0.10) + age * (motorcycle ? 0.005 : 0.004));
   const annualKm = motorcycle ? 18000 : 30000;
-  return Math.round(value * annualRate / annualKm);
+  const modelText = String(model || "").toLowerCase().replace(/[ي]/g, "ی");
+  let modelFactor = motorcycle ? 1.12 : 1.0;
+  if (/پراید|pride/.test(modelText)) modelFactor = 1.08;
+  else if (/۴۰۵|405|rd/.test(modelText)) modelFactor = 1.10;
+  else if (/۲۰۶|206|۲۰۷|207/.test(modelText)) modelFactor = 0.97;
+  else if (/سمند|soren|سورن/.test(modelText)) modelFactor = 1.04;
+  else if (/کوییک|quick|ساینا|saina/.test(modelText)) modelFactor = 0.94;
+  return Math.round(value * annualRate * modelFactor / annualKm);
 }
 
 function saveVehicle() {
@@ -421,7 +428,7 @@ function saveVehicle() {
   const fuel = $("vehicleFuel").value;
   const price = number($("vehiclePrice").value);
   const year = number($("vehicleYear").value);
-  const wear = estimateVehicleWear(price, type, year);
+  const wear = estimateVehicleWear(price, type, year, model);
   const consumption = number($("vehicleConsumption").value);
   const startKm = number($("vehicleStartKm").value);
 
@@ -512,7 +519,8 @@ function renderVehicles() {
           <p>نوع: ${escapeHTML(vehicle.type)}</p>
           <p>سوخت: ${escapeHTML(vehicle.fuel)}</p>
           <p>قیمت: ${money(vehicle.price)} تومان</p>
-          <p>استهلاک تخمینی هر کیلومتر: ${money(estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0) || vehicle.wear)} تومان</p>
+          <p>استهلاک تخمینی هر کیلومتر: ${money(estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || vehicle.wear)} تومان</p>
+          <button class="secondary-btn" data-update-vehicle-price="${vehicle.id}">ثبت قیمت امروز</button>
           <button class="secondary-btn" data-edit-vehicle="${vehicle.id}">ویرایش</button>
           <button class="danger-btn" data-delete-vehicle="${vehicle.id}">حذف</button>
         </div>
@@ -533,6 +541,22 @@ function renderVehicles() {
       ? rows.join("")
       : '<p class="empty-state">تاریخچه‌ای ثبت نشده است.</p>';
   }
+}
+
+function updateVehiclePrice(id) {
+  const vehicle = getVehicle(id);
+  if (!vehicle) return;
+  const raw = prompt("قیمت امروز " + vehicle.model + " را به تومان وارد کنید:", String(vehicle.price || ""));
+  if (raw === null) return;
+  const price = number(String(raw).replace(/[,،\\s]/g, ""));
+  if (!price) { showMessage("قیمت معتبر وارد کنید."); return; }
+  vehicle.priceHistory = Array.isArray(vehicle.priceHistory) ? vehicle.priceHistory : [];
+  vehicle.priceHistory.push({price, date:new Date().toISOString()});
+  vehicle.price = price;
+  vehicle.wear = estimateVehicleWear(price, vehicle.type, vehicle.year || 0, vehicle.model);
+  saveDB();
+  renderVehicles();
+  showMessage("قیمت امروز ثبت شد و تاریخچه قبلی حفظ شد.");
 }
 
 function editVehicle(id) {
@@ -613,6 +637,7 @@ function startShift() {
 
 function processGPSFix(current) {
   if (!db.activeShift) return;
+  if (current.shiftId && current.shiftId !== String(db.activeShift.id)) return;
   if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
       current.accuracy > 35 || current.accuracy < 0) return;
   db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints) ? db.activeShift.routePoints : [];
@@ -1685,7 +1710,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -1840,6 +1865,7 @@ function bindEvents() {
     if (originalTarget.dataset.editDriver) editDriver(originalTarget.dataset.editDriver);
     if (originalTarget.dataset.deleteDriver) deleteDriver(originalTarget.dataset.deleteDriver);
 
+    if (originalTarget.dataset.updateVehiclePrice) updateVehiclePrice(originalTarget.dataset.updateVehiclePrice);
     if (originalTarget.dataset.editVehicle) editVehicle(originalTarget.dataset.editVehicle);
     if (originalTarget.dataset.deleteVehicle) deleteVehicle(originalTarget.dataset.deleteVehicle);
 
