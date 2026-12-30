@@ -625,6 +625,7 @@ function startShift() {
     driverId,
     vehicleId,
     vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
+    vehicleModel: vehicle?.model || "",
     service: $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
@@ -836,6 +837,10 @@ function saveDailyIncome() {
     if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
     Object.assign(old, data);
     // A changed daily total invalidates the previous manual shift allocation.
+    (old.allocations || []).forEach(item => {
+      const allocatedShift = db.shifts.find(shift => shift.id === item.shiftId);
+      if (allocatedShift) allocatedShift.income = 0;
+    });
     old.allocations = [];
     old.allocationTotal = 0;
   } else {
@@ -913,6 +918,8 @@ function renderShiftHistory() {
     <div class="item-card">
       <strong>${escapeHTML(getDriver(shift.driverId)?.name || "راننده")}</strong>
       <p>تاریخ: ${formatDate(shift.start)}</p>
+      <p>وسیله: ${escapeHTML(shift.vehicleModel || getVehicle(shift.vehicleId)?.model || (shift.vehicleType === "motorcycle" ? "موتور" : "ماشین"))}</p>
+      <p>نوع فعالیت: ${escapeHTML(({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",delivery:"پیک موتوری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",personal:"فعالیت شخصی"})[shift.service] || shift.service || "ثبت نشده")}</p>
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(shift.depreciation)} تومان</p>
