@@ -698,6 +698,7 @@ function startShift() {
     vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
     vehicleModel: vehicle?.model || "",
     service: $("shiftService").value,
+    serviceName: getServiceCatalog().find(item => item.id === $("shiftService").value)?.name || $("shiftService").value,
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
     wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || number(vehicle.wear)) : 0,
@@ -992,7 +993,7 @@ function renderShiftHistory() {
       <strong>${escapeHTML(getDriver(shift.driverId)?.name || "راننده")}</strong>
       <p>تاریخ: ${formatDate(shift.start)}</p>
       <p>وسیله: ${escapeHTML(shift.vehicleModel || getVehicle(shift.vehicleId)?.model || (shift.vehicleType === "motorcycle" ? "موتور" : "ماشین"))}</p>
-      <p>نوع فعالیت: ${escapeHTML(({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",delivery:"پیک موتوری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",personal:"فعالیت شخصی"})[shift.service] || shift.service || "ثبت نشده")}</p>
+      <p>نوع فعالیت: ${escapeHTML(shift.serviceName || ({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",delivery:"پیک موتوری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",personal:"فعالیت شخصی"})[shift.service] || shift.service || "ثبت نشده")}</p>
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(shift.depreciation)} تومان</p>
