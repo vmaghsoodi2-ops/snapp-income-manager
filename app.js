@@ -219,14 +219,21 @@ function saveDriver() {
     if (driver) Object.assign(driver, { name, mobile, service });
     showMessage("اطلاعات راننده ویرایش شد.");
   } else {
+    const trialDays = Math.max(0, Math.floor(number(db.settings.trialDays)));
+    const trialStartedAt = new Date().toISOString();
+    const trialEndsAt = new Date(Date.now() + trialDays * 86400000).toISOString();
+
     db.drivers.push({
       id: makeId(),
       name,
       mobile,
       service,
-      createdAt: new Date().toISOString(),
-      freeAccess: true,
-      subscriptionEnd: null
+      createdAt: trialStartedAt,
+      freeAccess: trialDays > 0,
+      trialDaysAtStart: trialDays,
+      trialStartedAt,
+      trialEndsAt: trialDays > 0 ? trialEndsAt : null,
+      subscriptionEnd: trialDays > 0 ? trialEndsAt : null
     });
     showMessage("راننده ثبت شد.");
   }
@@ -985,7 +992,9 @@ function renderAdmin() {
       ? db.drivers.map(driver => `
         <div class="item-card">
           <strong>${escapeHTML(driver.name)}</strong>
-          <p>وضعیت: ${driver.freeAccess ? "دسترسی آزمایشی محلی" : "اشتراک"}</p>
+          <p>وضعیت: ${driver.freeAccess ? "دوره آزمایشی" : "اشتراک/پایان دوره رایگان"}</p>
+          <p>مدت آزمایشی ثبت‌شده: ${money(driver.trialDaysAtStart ?? 0)} روز</p>
+          <p>پایان دوره آزمایشی: ${driver.trialEndsAt ? formatDate(driver.trialEndsAt) : "ندارد"}</p>
         </div>
       `).join("")
       : "راننده‌ای ثبت نشده است.";
@@ -998,7 +1007,6 @@ function saveSubscriptionSettings() {
     "price2Month",
     "price3Month",
     "price12Month",
-    "trialDays",
     "referralCode",
     "referralType",
     "referralValue",
@@ -1011,8 +1019,17 @@ function saveSubscriptionSettings() {
       input.type === "number" ? number(input.value) : input.value;
   });
 
+  const trialInput = $("trialDays");
+  const requestedTrialDays = Number(trialInput?.value);
+  if (!Number.isInteger(requestedTrialDays) || requestedTrialDays < 0 || requestedTrialDays > 3650) {
+    showMessage("روزهای آزمایشی باید عدد صحیح بین صفر تا ۳۶۵۰ باشد.");
+    if (trialInput) trialInput.value = db.settings.trialDays;
+    return;
+  }
+  db.settings.trialDays = requestedTrialDays;
+
   saveDB();
-  showMessage("تنظیمات ذخیره شد.");
+  showMessage("تنظیمات ذخیره شد. تعداد روزهای جدید برای راننده‌های بعدی اعمال می‌شود.");
 }
 
 function saveReferral() {
