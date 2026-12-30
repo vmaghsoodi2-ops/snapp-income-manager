@@ -6,6 +6,9 @@ values
   ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'ledger-owner@example.invalid', '', now(), now(), now()),
   ('22222222-2222-4222-8222-222222222222', 'authenticated', 'authenticated', 'ledger-other@example.invalid', '', now(), now(), now());
 
+insert into public.subscriptions(user_id,plan_code,status,starts_at,ends_at,amount)
+values('11111111-1111-4111-8111-111111111111','test_active','active',now(),now()+interval '30 days',0);
+
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 
