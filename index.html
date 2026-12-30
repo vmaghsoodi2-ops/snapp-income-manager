@@ -24,6 +24,7 @@
   </div>
   <div id="todayDate"></div>
   <button id="signOutBtn" class="secondary-btn" hidden>خروج از حساب</button>
+  <button id="changePasswordBtn" class="secondary-btn" hidden type="button">تغییر رمز عبور</button>
 </header>
 
 <section id="authGate" class="auth-gate">
@@ -53,6 +54,22 @@
     </div>
     <p id="authMessage" class="auth-message" role="status">در حال بررسی اتصال…</p>
     <small>اگر رمز عبورت را فراموش کردی، امکان بازیابی خودکار وجود ندارد؛ برای بررسی هویت و راهنمایی با پشتیبانی تماس بگیر.</small>\n    <p class="auth-support"><strong>پشتیبانی و بازیابی حساب:</strong> <a href="tel:09907225477" dir="ltr">۰۹۹۰۷۲۲۵۴۷۷</a></p>
+  </div>
+</section>
+
+<section id="changePasswordPanel" class="auth-gate" hidden>
+  <div class="auth-card">
+    <h2>تغییر رمز عبور</h2>
+    <p>برای امنیت حساب، رمز فعلی و سپس رمز جدید را وارد کن.</p>
+    <label for="currentPassword">رمز عبور فعلی</label>
+    <input id="currentPassword" type="password" autocomplete="current-password" minlength="8" placeholder="رمز فعلی">
+    <label for="newPassword">رمز عبور جدید</label>
+    <input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ نویسه">
+    <label for="confirmNewPassword">تکرار رمز جدید</label>
+    <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="رمز جدید را دوباره وارد کن">
+    <button id="saveNewPasswordBtn" class="primary-btn" type="button">ذخیره رمز جدید</button>
+    <button id="cancelChangePasswordBtn" class="secondary-btn" type="button">انصراف</button>
+    <p id="changePasswordMessage" class="auth-message" role="status"></p>
   </div>
 </section>
 
