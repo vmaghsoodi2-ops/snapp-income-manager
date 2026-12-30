@@ -1245,6 +1245,7 @@ async function saveSubscriptionSettings() {
     const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
     const mergedConfig = { ...current, ...config };
     await window.driverLedgerAdminData?.saveSubscriptionConfig(mergedConfig);
+    await window.driverLedgerPayments.syncSubscriptionConfig(mergedConfig);
     Object.assign(db.settings, mergedConfig);
     saveDB();
     showMessage("تنظیمات اشتراک در سرور ذخیره شد؛ دوره رایگان جدید برای ثبت‌نام‌های بعدی اعمال می‌شود.");
@@ -1322,6 +1323,23 @@ function renderPaymentAmount() {
   const months = Number($("paymentPlan")?.value || 1);
   const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
   if ($("paymentAmount")) $("paymentAmount").textContent = money(amount);
+}
+
+async function loadSubscriptionStatus() {
+  const target=$("mySubscriptionStatus");
+  if(!target||!window.driverLedgerUser?.id||window.driverLedgerUser.isLocal) return;
+  try {
+    const row=await window.driverLedgerPayments.getMySubscription();
+    if(!row){target.textContent="اشتراک ثبت نشده است؛ برای شروع از مدیر راهنمایی بگیرید.";return;}
+    const valid=["active","trial"].includes(row.status)&&new Date(row.ends_at).getTime()>Date.now();
+    const remaining=valid?Math.ceil((new Date(row.ends_at).getTime()-Date.now())/86400000):0;
+    target.textContent=(row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
+      " | پایان: "+formatDate(row.ends_at)+" | روز باقی‌مانده: "+money(remaining);
+    if(!valid) target.textContent += " | اطلاعات قبلی قابل مشاهده است؛ برای ثبت تغییرات جدید، اشتراک را تمدید کنید.";
+  } catch(error) {
+    console.error("Subscription status load failed",error);
+    target.textContent="وضعیت اشتراک دریافت نشد.";
+  }
 }
 
 async function loadPaymentSettings() {
@@ -1526,7 +1544,7 @@ async function sendDriverBroadcast() {
 async function initPaymentSupport() {
   if (!window.driverLedgerUser?.id || window.driverLedgerUser.isLocal) return;
   await loadPaymentSettings();
-  await Promise.all([renderMyPaymentRequests(), loadNotifications()]);
+  await Promise.all([renderMyPaymentRequests(), loadNotifications(), loadSubscriptionStatus()]);
   if (isAdminUser()) {
     await renderAdminPaymentRequests();
     try {
