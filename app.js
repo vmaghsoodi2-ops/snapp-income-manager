@@ -1553,11 +1553,11 @@ function renderAdmin() {
             </div>
             <div class="button-row admin-account-actions">
               <button type="button" class="primary-btn" data-account-action="reset-password" data-user-id="${escapeHTML(account.id)}">ساخت رمز جدید راننده</button>
-              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">۱ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="60" data-user-id="${escapeHTML(account.id)}">۲ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">۳ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">۶ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="360" data-user-id="${escapeHTML(account.id)}">۱۲ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">هدیه ۱ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="60" data-user-id="${escapeHTML(account.id)}">هدیه ۲ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">هدیه ۳ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">هدیه ۶ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="360" data-user-id="${escapeHTML(account.id)}">هدیه ۱۲ ماهه</button>
               <label class="admin-custom-months">تمدید به تعداد ماه دلخواه
                 <input type="number" min="1" max="60" step="1" value="1" inputmode="numeric" data-admin-months-input="${escapeHTML(account.id)}">
               </label>
@@ -2065,7 +2065,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.7.4";
+const APP_VERSION = "1.7.5";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2431,10 +2431,10 @@ function bindEvents() {
     if (target?.dataset?.grantDays && target?.dataset?.userId) {
       const days = Number(target.dataset.grantDays);
       const userId = target.dataset.userId;
-      if (confirm("اشتراک رایگان مدیریتی برای این راننده فعال شود؟")) {
+      if (confirm("اشتراک هدیه مدیریتی برای این راننده فعال شود؟ این گزینه پرداختی نیست.")) {
         window.driverLedgerAdminData?.grantSubscription(userId, days)
           .then(() => {
-            showMessage("اشتراک مدیریتی فعال شد.");
+            showMessage("اشتراک هدیه مدیریتی فعال شد.");
             renderAdmin();
           })
           .catch(error => {
