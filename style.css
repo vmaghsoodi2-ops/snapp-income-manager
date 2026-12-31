@@ -560,3 +560,68 @@ button {
   background:#fff;
   padding:2px;
 }
+
+
+/* Version 1.5: clearer, more visible application refresh */
+body { background:#eaf0f8 !important; color:#15243b; }
+.app-header {
+  background:linear-gradient(120deg,#06163b 0%,#124c88 52%,#0795a2 100%) !important;
+  min-height:126px !important;
+  border-bottom:4px solid #21b7a7;
+}
+.container { max-width:1120px !important; }
+.main-nav {
+  background:#fff !important;
+  border:1px solid #d5e0ee !important;
+  box-shadow:0 10px 28px rgba(13,40,78,.12) !important;
+}
+.nav-btn {
+  border:1px solid #dce5f0 !important;
+  border-radius:13px !important;
+  font-weight:700 !important;
+  padding:9px 14px !important;
+}
+.nav-btn.active {
+  background:linear-gradient(135deg,#0d3975,#087f91) !important;
+  color:#fff !important;
+  box-shadow:0 5px 13px rgba(13,57,117,.2) !important;
+}
+.panel,.stat-card,.item-card,.auth-card {
+  border:1px solid #dbe5f1 !important;
+  border-radius:18px !important;
+  box-shadow:0 8px 24px rgba(20,48,84,.07) !important;
+}
+.primary-btn {
+  background:linear-gradient(135deg,#0c3978,#087f91) !important;
+  border:0 !important;
+  border-radius:12px !important;
+  font-weight:700 !important;
+}
+.secondary-btn { border-radius:12px !important; }
+.admin-account-help {
+  padding:12px 14px;
+  margin:12px 0;
+  border:1px solid #b7d4ee;
+  border-right:4px solid #0b7895;
+  border-radius:12px;
+  background:#eff7ff;
+  color:#1e4268;
+}
+.admin-account-card { border-right:4px solid #168b9b !important; margin:12px 0; }
+.admin-account-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.account-state {
+  display:inline-flex; align-items:center; border-radius:999px;
+  padding:2px 10px; font-size:12px; font-weight:700;
+}
+.account-state.is-active { color:#12633e; background:#e2f6ec; }
+.account-state.is-blocked { color:#982f2f; background:#ffe8e8; }
+.button-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.danger-btn {
+  background:#a92d3b !important; color:#fff !important;
+  border:0 !important; border-radius:12px !important;
+}
+@media (max-width:700px) {
+  .app-header { min-height:110px !important; padding:16px 4% !important; }
+  .main-nav { border-radius:14px !important; }
+  .nav-btn { padding:8px 11px !important; }
+}
