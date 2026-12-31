@@ -819,6 +819,16 @@ function processGPSFix(current) {
   if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
       current.accuracy > 35 || current.accuracy < 0) return;
   db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints) ? db.activeShift.routePoints : [];
+  // Restore accumulated GPS state after the app/WebView is reopened. Without
+  // this, the first new location could reset a previously saved shift distance.
+  if (gpsLastPoint === null) {
+    gpsDistance = number(db.activeShift.distance);
+    movingSeconds = number(db.activeShift.movingSeconds);
+    const savedPoint = db.activeShift.routePoints[db.activeShift.routePoints.length - 1];
+    if (savedPoint && Number.isFinite(savedPoint.lat) && Number.isFinite(savedPoint.lon) && Number.isFinite(savedPoint.time)) {
+      gpsLastPoint = savedPoint;
+    }
+  }
   const previous = gpsLastPoint;
   if (!db.activeShift.routePoints.length ||
       current.time - db.activeShift.routePoints[db.activeShift.routePoints.length - 1].time >= 15000) {
