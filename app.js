@@ -104,6 +104,8 @@ let timerInterval = null;
 let editingDriverId = null;
 let editingVehicleId = null;
 let editingExpenseId = null;
+let adminAccountRequestId = 0;
+let adminSearchDebounce = null;
 
 function loadDB() {
   try {
@@ -1474,6 +1476,7 @@ function renderAdmin() {
 
   const registered = $("registeredAccountList");
   if (registered) {
+    const requestId = ++adminAccountRequestId;
     registered.textContent = "در حال دریافت فهرست حساب‌های ثبت‌نام‌شده…";
     const loader = window.driverLedgerAdminData?.listRegisteredDrivers;
     if (typeof loader !== "function") {
@@ -1481,7 +1484,7 @@ function renderAdmin() {
       return;
     }
     loader.call(window.driverLedgerAdminData).then(accounts => {
-      if (!isAdminUser() || !registered.isConnected) return;
+      if (requestId !== adminAccountRequestId || !isAdminUser() || !registered.isConnected) return;
       const searchTerm = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase();
       const visibleAccounts = accounts.filter(account =>
         !searchTerm ||
@@ -1543,6 +1546,7 @@ function renderAdmin() {
         `;
       }).join("");
     }).catch(error => {
+      if (requestId !== adminAccountRequestId) return;
       console.error("Admin account list failed", error);
       if (registered.isConnected) {
         registered.textContent = "دریافت فهرست حساب‌ها ناموفق بود؛ دسترسی مدیر و اتصال اینترنت را بررسی کنید.";
@@ -2067,30 +2071,41 @@ async function checkUpdate() {
 }
 
 async function updateApp() {
-  showMessage("در حال دریافت نسخه جدید...");
+  const button = $("updateAppBtn");
+  if (button) button.disabled = true;
+  showMessage("در حال بررسی و دریافت آخرین نسخه...");
   try {
-    if ("serviceWorker" in navigator) {
-      const registration = window.driverLedgerSWRegistration || await navigator.serviceWorker.ready;
-      let changedController = false;
-      const onControllerChange = () => {
-        changedController = true;
-        
-        location.reload();
-      };
-      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
-      await registration.update();
-      if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      await new Promise(resolve => setTimeout(resolve, 1800));
-      if (!changedController) {
-        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-        location.reload();
-      }
+    const response = await fetch("./version.json?refresh=" + Date.now(), {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" }
+    });
+    if (!response.ok) throw new Error("version manifest unavailable");
+    const release = await response.json();
+    const latest = String(release.version || "");
+    if (!/^\d+\.\d+\.\d+$/.test(latest)) throw new Error("invalid version manifest");
+
+    if (compareAppVersions(latest, APP_VERSION) <= 0) {
+      if ($("newVersion")) $("newVersion").textContent = latest;
+      if ($("updateNotes")) $("updateNotes").textContent = "شما از آخرین نسخه منتشرشده استفاده می‌کنید.";
+      showMessage("برنامه به‌روز است؛ نسخه " + latest + " نصب‌شده است.");
       return;
     }
-    location.reload();
+
+    showMessage("نسخه " + latest + " پیدا شد؛ در حال دریافت...");
+    if ("serviceWorker" in navigator) {
+      const registration = window.driverLedgerSWRegistration || await navigator.serviceWorker.ready;
+      await registration.update();
+      if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      await new Promise(resolve => setTimeout(resolve, 1200));
+    }
+    const refreshed = new URL(location.href);
+    refreshed.searchParams.set("app_refresh", String(Date.now()));
+    location.replace(refreshed.toString());
   } catch (error) {
     console.error("App update failed", error);
-    showMessage("به‌روزرسانی انجام نشد؛ اینترنت را بررسی و دوباره تلاش کنید.");
+    showMessage("دریافت نسخه جدید انجام نشد؛ اتصال اینترنت یا انتشار نسخه را بررسی کنید.");
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
@@ -2102,7 +2117,10 @@ function bindEvents() {
   $("saveDriverBtn").addEventListener("click", saveDriver);
   $("cancelDriverEditBtn").addEventListener("click", clearDriverForm);
   $("driverSearch").addEventListener("input", renderDrivers);
-  $("adminAccountSearch")?.addEventListener("input", () => renderAdmin());
+  $("adminAccountSearch")?.addEventListener("input", () => {
+    clearTimeout(adminSearchDebounce);
+    adminSearchDebounce = setTimeout(() => renderAdmin(), 350);
+  });
 
   $("saveVehicleBtn").addEventListener("click", saveVehicle);
   $("cancelVehicleEditBtn").addEventListener("click", clearVehicleForm);
@@ -2274,6 +2292,8 @@ function renderAll() {
 }
 
 function init() {
+  const currentVersionEl = $("currentVersion");
+  if (currentVersionEl) currentVersionEl.textContent = APP_VERSION;
   bindEvents();
   applyRoleVisibility();
 
