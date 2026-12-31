@@ -1070,7 +1070,7 @@ function renderDailyIncomeAllocation() {
   box.innerHTML = '<h4>تقسیم دستی درآمد بین شیفت‌ها</h4><p class="muted">برنامه مبلغ صبح و عصر را حدس نمی‌زند. مبلغی را که خودتان می‌دانید برای هر شیفت وارد کنید.</p>' +
     shifts.map((shift,index) => '<label for="incomeAllocation_'+escapeHTML(shift.id)+'">شیفت '+(index+1)+' — '+formatDate(shift.start)+' — '+escapeHTML(new Date(shift.start).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}))+'</label><input id="incomeAllocation_'+escapeHTML(shift.id)+'" data-income-shift="'+escapeHTML(shift.id)+'" type="number" min="0" value="'+(number(shift.income)||"")+'" placeholder="درآمد این شیفت به تومان">').join("") +
     '<p>مجموع درآمد روز: <strong>'+money(record.amount)+'</strong> تومان</p><button type="button" class="primary-btn" id="saveIncomeAllocationBtn">ذخیره تقسیم درآمد بین شیفت‌ها</button><p id="incomeAllocationSum" class="muted"></p>';
-  const btn = $("saveIncomeAllocationBtn");
+  const btn = document.getElementById("saveIncomeAllocationBtn");
   btn?.addEventListener("click", saveDailyIncomeAllocation);
 }
 function saveDailyIncomeAllocation() {
