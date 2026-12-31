@@ -1479,12 +1479,20 @@ function renderAdmin() {
     }
     loader.call(window.driverLedgerAdminData).then(accounts => {
       if (requestId !== adminAccountRequestId || !isAdminUser() || !registered.isConnected) return;
-      const searchTerm = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase();
-      const visibleAccounts = accounts.filter(account =>
-        !searchTerm ||
-        String(account.phone || "").toLocaleLowerCase().includes(searchTerm) ||
-        String(account.full_name || "").toLocaleLowerCase().includes(searchTerm)
-      );
+      const searchRaw = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase();
+      const normalizeDigits = value => String(value || "")
+        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+      const searchDigits = normalizeDigits(searchRaw).replace(/\\D/g, "").replace(/^98/, "").replace(/^0/, "");
+      const visibleAccounts = accounts.filter(account => {
+        if (!searchRaw) return true;
+        const name = String(account.full_name || "").trim().toLocaleLowerCase();
+        const phoneRaw = normalizeDigits(account.phone || "").replace(/\\D/g, "");
+        const phone = phoneRaw.replace(/^98/, "").replace(/^0/, "");
+        return name.includes(searchRaw) ||
+          (searchDigits && phone.includes(searchDigits)) ||
+          (searchDigits && phoneRaw.includes(searchDigits));
+      });
       if (!visibleAccounts.length) {
         registered.textContent = searchTerm ? "حسابی با این نام یا شماره پیدا نشد." : "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
         return;
@@ -1518,7 +1526,21 @@ function renderAdmin() {
               </strong>
               <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
-            <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
+            <div class="button-row admin-account-actions">
+              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">تمدید ۱ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">تمدید ۳ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">تمدید ۶ ماهه</button>
+              <label class="admin-custom-months">تمدید به تعداد ماه دلخواه
+                <input type="number" min="1" max="60" step="1" value="1" inputmode="numeric" data-admin-months-input="${escapeHTML(account.id)}">
+              </label>
+              <button type="button" class="primary-btn" data-grant-months="1" data-user-id="${escapeHTML(account.id)}">ثبت تمدید دلخواه</button>
+              ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
+              <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
+              ${accountControl.archived
+                ? '<button type="button" class="secondary-btn" data-account-action="restore" data-user-id="' + escapeHTML(account.id) + '">بازگردانی به فهرست</button>'
+                : '<button type="button" class="secondary-btn" data-account-action="archive" data-user-id="' + escapeHTML(account.id) + '">بایگانی حساب</button>'}
+            </div>
+            <p>شماره: ${escapeHTML(account.phone || "در اطلاعات حساب ثبت نشده")}</p>
             <p>تاریخ ثبت‌نام: ${formatDate(account.created_at)}</p>
             <p>وضعیت اشتراک: ${isPermanentFree ? "رایگان دائمی مدیریتی" : subscriptionStatus}</p>
             <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
@@ -1526,16 +1548,6 @@ function renderAdmin() {
             <p>روز باقی‌مانده: ${isPermanentFree ? "نامحدود" : remainingDays + " روز"}</p>
             ${accountControl.reason ? "<p>توضیح مدیر: " + escapeHTML(accountControl.reason) + "</p>" : ""}
             <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
-            <div class="button-row admin-account-actions">
-              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۱ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۶ ماهه</button>
-              ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
-              <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
-              ${accountControl.archived
-                ? '<button type="button" class="secondary-btn" data-account-action="restore" data-user-id="' + escapeHTML(account.id) + '">بازگردانی به فهرست</button>'
-                : '<button type="button" class="secondary-btn" data-account-action="archive" data-user-id="' + escapeHTML(account.id) + '">بایگانی حساب</button>'}
-            </div>
           </div>
         `;
       }).join("");
@@ -2258,6 +2270,23 @@ function bindEvents() {
             console.error("Manual subscription grant failed", error);
             showMessage("فعال‌سازی اشتراک انجام نشد؛ دسترسی مدیر و اتصال را بررسی کنید.");
           });
+      }
+      return;
+    }
+    const monthTarget = event.target?.closest?.("[data-grant-months]");
+    if (monthTarget?.dataset?.userId) {
+      const userId = monthTarget.dataset.userId;
+      const input = document.querySelector('[data-admin-months-input="' + CSS.escape(userId) + '"]');
+      const months = Number(input?.value);
+      if (!Number.isInteger(months) || months < 1 || months > 60) {
+        showMessage("تعداد ماه باید عدد صحیح بین ۱ تا ۶۰ باشد.");
+        return;
+      }
+      const days = months * 30;
+      if (confirm("اشتراک مدیریتی این راننده برای " + months + " ماه تمدید شود؟")) {
+        window.driverLedgerAdminData?.grantSubscription(userId, days)
+          .then(() => { showMessage("تمدید " + months + " ماهه انجام شد."); renderAdmin(); })
+          .catch(error => { console.error("Custom subscription grant failed", error); showMessage("تمدید اشتراک انجام نشد."); });
       }
       return;
     }
