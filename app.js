@@ -1542,14 +1542,18 @@ function renderAdmin() {
             </div>
             <div class="button-row admin-account-actions">
               <button type="button" class="primary-btn" data-account-action="reset-password" data-user-id="${escapeHTML(account.id)}">ساخت رمز جدید راننده</button>
-              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">تمدید ۱ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">تمدید ۳ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">تمدید ۶ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">۱ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="60" data-user-id="${escapeHTML(account.id)}">۲ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">۳ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">۶ ماهه</button>
+              <button type="button" class="secondary-btn" data-grant-days="360" data-user-id="${escapeHTML(account.id)}">۱۲ ماهه</button>
               <label class="admin-custom-months">تمدید به تعداد ماه دلخواه
                 <input type="number" min="1" max="60" step="1" value="1" inputmode="numeric" data-admin-months-input="${escapeHTML(account.id)}">
               </label>
               <button type="button" class="primary-btn" data-grant-months="1" data-user-id="${escapeHTML(account.id)}">ثبت تمدید دلخواه</button>
-              ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
+              ${isPermanentFree
+                ? '<button type="button" class="danger-btn" data-account-action="revoke-permanent" data-user-id="' + escapeHTML(account.id) + '">تبدیل به اشتراک عادی</button>'
+                : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
               <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
               ${accountControl.archived
                 ? '<button type="button" class="secondary-btn" data-account-action="restore" data-user-id="' + escapeHTML(account.id) + '">بازگردانی به فهرست</button>'
@@ -1709,9 +1713,10 @@ async function loadSubscriptionStatus() {
     const permanent = row.status === "active" && row.plan_code === "admin_permanent" && !row.ends_at;
     const valid=["active","trial"].includes(row.status)&&(permanent || !row.ends_at || new Date(row.ends_at).getTime()>Date.now());
     const remaining=valid && row.ends_at ? Math.ceil((new Date(row.ends_at).getTime()-Date.now())/86400000) : 0;
-    target.textContent=permanent ? "اشتراک رایگان دائمی فعال است؛ هزینه‌ای برای این حساب دریافت نمی‌شود." :
-      (row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
-      " | پایان: "+(row.ends_at ? formatDate(row.ends_at) : "نامحدود")+" | روز باقی‌مانده: "+(row.ends_at ? money(remaining) : "نامحدود");
+    target.textContent=permanent
+      ? "وضعیت اشتراک: فعال | روز باقی‌مانده: نامحدود"
+      : (row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
+        " | پایان: "+(row.ends_at ? formatDate(row.ends_at) : "ثبت نشده")+" | روز باقی‌مانده: "+(row.ends_at ? money(remaining) : "۰");
     if(!valid) target.textContent += " | اطلاعات قبلی قابل مشاهده است؛ برای ثبت تغییرات جدید، اشتراک را تمدید کنید.";
   } catch(error) {
     console.error("Subscription status load failed",error);
@@ -2049,7 +2054,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.7.1";
+const APP_VERSION = "1.7.2";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2264,6 +2269,7 @@ function bindEvents() {
   });
 
 
+  $("paymentPlan")?.addEventListener("input", renderPaymentAmount);
   $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
   $("paymentReward")?.addEventListener("change", renderPaymentAmount);
   $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
@@ -2288,6 +2294,17 @@ function bindEvents() {
 
   document.addEventListener("click", event => {
 
+    const planButton = event.target?.closest?.("[data-payment-months]");
+    if (planButton) {
+      const planInput = $("paymentPlan");
+      if (planInput) planInput.value = planButton.dataset.paymentMonths || "1";
+      document.querySelectorAll("[data-payment-months]").forEach(button => {
+        button.classList.toggle("active", button === planButton);
+        button.setAttribute("aria-pressed", String(button === planButton));
+      });
+      renderPaymentAmount();
+      return;
+    }
     const approveButton = event.target?.closest?.("[data-payment-approve]");
     const rejectButton = event.target?.closest?.("[data-payment-reject]");
     const notificationButton = event.target?.closest?.("[data-notification-read]");
@@ -2360,6 +2377,14 @@ function bindEvents() {
           window.driverLedgerAdminData.grantPermanentAccess(userId)
             .then(() => { showMessage("دسترسی رایگان دائمی فعال شد."); renderAdmin(); })
             .catch(error => { console.error(error); showMessage("فعال‌سازی رایگان دائمی ناموفق بود: " + (error?.message || "خطای نامشخص")); });
+        }
+      } else if (action === "revoke-permanent") {
+        if (confirm("دسترسی دائمی این راننده برداشته شود؟ سوابق قبلی باقی می‌ماند و راننده برای ادامه باید اشتراک عادی تهیه کند.")) {
+          accountAction.disabled = true;
+          window.driverLedgerAdminData.revokePermanentAccess(userId)
+            .then(() => { showMessage("دسترسی دائمی برداشته شد؛ راننده اکنون می‌تواند اشتراک عادی تهیه کند."); renderAdmin(); })
+            .catch(error => { console.error("Permanent access revoke failed", error); showMessage(error.message || "تبدیل به اشتراک عادی ناموفق بود."); })
+            .finally(() => { accountAction.disabled = false; });
         }
       } else if (action === "block" || action === "unblock") {
         const reason = action === "block" ? (prompt("دلیل مسدودکردن حساب را بنویسید (اختیاری):") || "") : "";
