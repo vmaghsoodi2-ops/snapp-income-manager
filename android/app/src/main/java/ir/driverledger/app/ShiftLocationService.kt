@@ -101,10 +101,23 @@ class ShiftLocationService : Service() {
         private const val PREFS = "driver_gps_queue"
         private const val QUEUE_KEY = "points"
         private fun PendingFlags(): Int = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
-        fun drainPoints(context: Context): String {
+        // Read without deleting: JavaScript acknowledges only after the
+        // location points have been persisted to the local driver ledger.
+        fun peekPoints(context: Context): String {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val value = prefs.getString(QUEUE_KEY, "[]") ?: "[]"
-            prefs.edit().putString(QUEUE_KEY, "[]").apply()
+            return prefs.getString(QUEUE_KEY, "[]") ?: "[]"
+        }
+        fun ackPoints(context: Context, count: Int) {
+            if (count <= 0) return
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val current = JSONArray(prefs.getString(QUEUE_KEY, "[]") ?: "[]")
+            val remaining = JSONArray()
+            for (i in count until current.length()) remaining.put(current.getJSONObject(i))
+            prefs.edit().putString(QUEUE_KEY, remaining.toString()).apply()
+        }
+        fun drainPoints(context: Context): String {
+            val value = peekPoints(context)
+            ackPoints(context, JSONArray(value).length())
             return value
         }
     }
