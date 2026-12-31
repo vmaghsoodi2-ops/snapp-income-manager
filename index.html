@@ -452,13 +452,10 @@
     <div class="panel">
       <h3>ارسال درخواست پرداخت</h3>
       <label for="paymentPlan">مدت اشتراک</label>
-      <select id="paymentPlan">
-        <option value="1">یک ماهه</option>
-        <option value="2">دو ماهه</option>
-        <option value="3">سه ماهه</option>
-        <option value="12">دوازده ماهه</option>
-      </select>
+      <input id="paymentPlan" type="number" min="1" max="60" step="1" value="1" inputmode="numeric">
+      <small>مدت دلخواه را از ۱ تا ۶۰ ماه وارد کنید.</small>
       <p>مبلغ قابل پرداخت: <strong id="paymentAmount">۳۰٬۰۰۰</strong> تومان</p>
+      <p class="muted">مبلغ بر اساس قیمت هر ماهی که مدیر تعیین کرده محاسبه می‌شود.</p>
       <p>کد معرف شما: <strong id="myReferralCode">در حال دریافت…</strong></p>
       <label for="paymentReward">تخفیف معرفی‌های موفق</label>
       <select id="paymentReward"><option value="">بدون تخفیف</option></select>
@@ -576,17 +573,9 @@
       <h3>تنظیم اشتراک‌ها</h3>
       <p>قیمت‌ها و تعداد روزهای آزمایشی در سرور ذخیره می‌شوند. پرداخت به‌صورت کارت‌به‌کارت و با بررسی رسید توسط مدیر انجام می‌شود؛ پس از تأیید مدیر، اشتراک خودکار فعال می‌شود.</p>
 
-      <label for="price1Month">اشتراک یک ماهه (تومان)</label>
+      <label for="price1Month">قیمت هر ماه اشتراک (تومان)</label>
       <input id="price1Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
-
-      <label for="price2Month">اشتراک دو ماهه (تومان)</label>
-      <input id="price2Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
-
-      <label for="price3Month">اشتراک سه ماهه (تومان)</label>
-      <input id="price3Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
-
-      <label for="price12Month">اشتراک یک ساله (تومان)</label>
-      <input id="price12Month" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
+      <small>قیمت همه طرح‌ها خودکار محاسبه می‌شود؛ مثلاً ۴ ماه برابر قیمت هر ماه × ۴ است.</small>
 
       <label for="trialDays">تعداد روزهای رایگان برای ثبت‌نام‌های جدید</label>
       <input id="trialDays" type="number" min="0" max="3650" step="1">
