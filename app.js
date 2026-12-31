@@ -1503,18 +1503,19 @@ function renderAdmin() {
         const endDate = subscription?.ends_at
           ? formatDate(subscription.ends_at)
           : "ثبت نشده";
-        const isPermanentFree = (subscription?.status === "active" &&
-          subscription?.plan_code === "admin_permanent" && !subscription?.ends_at) ||
-          (isAdminUser() && account.id === window.driverLedgerUser?.id);
+        // Only a real permanent subscription hides the grant button.
+        // Being the currently signed-in admin must not imply permanent-free access.
+        const isPermanentFree = subscription?.status === "active" &&
+          subscription?.plan_code === "admin_permanent" && !subscription?.ends_at;
         const remainingDays = subscription?.ends_at && !subscriptionExpired
           ? Math.ceil((new Date(subscription.ends_at).getTime() - Date.now()) / 86400000)
           : 0;
         return `
           <div class="item-card admin-account-card">
             <div class="admin-account-heading">
-              <button type="button" class="admin-account-open" data-toggle-account="${escapeHTML(account.id)}" aria-expanded="false">
-                ${escapeHTML(account.full_name || "راننده بدون نام")} <span aria-hidden="true">⌄</span>
-              </button>
+              <strong class="admin-account-open">
+                ${escapeHTML(account.full_name || "راننده بدون نام")}
+              </strong>
               <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
             <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
@@ -1525,7 +1526,7 @@ function renderAdmin() {
             <p>روز باقی‌مانده: ${isPermanentFree ? "نامحدود" : remainingDays + " روز"}</p>
             ${accountControl.reason ? "<p>توضیح مدیر: " + escapeHTML(accountControl.reason) + "</p>" : ""}
             <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
-            <div class="button-row admin-account-actions" hidden>
+            <div class="button-row admin-account-actions">
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۱ ماهه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳ ماهه</button>
               <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۶ ماهه</button>
