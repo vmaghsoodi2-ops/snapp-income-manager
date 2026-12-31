@@ -86,18 +86,21 @@
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
         throw new Error("دسترسی مدیر تأیید نشده است.");
       }
-      const [profilesResult, subscriptionsResult, referralResult] = await Promise.all([
+      const [profilesResult, subscriptionsResult, referralResult, controlsResult] = await Promise.all([
         client.from("profiles")
           .select("id,full_name,phone,created_at")
           .order("created_at", { ascending: false }),
         client.from("subscriptions")
           .select("user_id,plan_code,status,starts_at,ends_at,amount,paid_at")
           .order("starts_at", { ascending: false }),
-        client.from("referral_conversions").select("referrer_id,status")
+        client.from("referral_conversions").select("referrer_id,status"),
+        client.from("app_settings").select("value").eq("key", "account_controls").maybeSingle()
       ]);
       if (profilesResult.error) throw profilesResult.error;
       if (subscriptionsResult.error) throw subscriptionsResult.error;
       if (referralResult.error) throw referralResult.error;
+      if (controlsResult.error) throw controlsResult.error;
+      const accountControls = controlsResult.data?.value || {};
       const latest = new Map();
       for (const subscription of (subscriptionsResult.data || [])) {
         if (!latest.has(subscription.user_id)) latest.set(subscription.user_id, subscription);
@@ -109,8 +112,54 @@
       return (profilesResult.data || []).map(profile => ({
         ...profile,
         subscription: latest.get(profile.id) || null,
-        paid_referrals: paidCounts.get(profile.id) || 0
+        paid_referrals: paidCounts.get(profile.id) || 0,
+        account_control: accountControls[profile.id] || {}
       }));
+    },
+    async setAccountControl(userId, values) {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      if (!userId || userId === window.driverLedgerUser.id) {
+        throw new Error("حساب مدیر اصلی قابل مسدودکردن نیست.");
+      }
+      const { data, error } = await client.from("app_settings")
+        .select("value").eq("key", "account_controls").maybeSingle();
+      if (error) throw error;
+      const controls = data?.value && typeof data.value === "object" ? { ...data.value } : {};
+      controls[userId] = {
+        blocked: !!values.blocked,
+        archived: !!values.archived,
+        reason: String(values.reason || "").trim().slice(0, 300),
+        updated_at: new Date().toISOString(),
+        updated_by: window.driverLedgerUser.id
+      };
+      const { error: saveError } = await client.from("app_settings").upsert({
+        key: "account_controls", value: controls, updated_at: new Date().toISOString()
+      }, { onConflict: "key" });
+      if (saveError) throw saveError;
+    },
+    async getMyAccountStatus() {
+      const { data, error } = await client.rpc("get_my_account_status");
+      if (error) throw error;
+      return data || { blocked: false, reason: "" };
+    },
+    async grantPermanentAccess(userId) {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      if (!userId) throw new Error("حساب راننده مشخص نیست.");
+      const { error } = await client.from("subscriptions").insert({
+        user_id: userId,
+        plan_code: "admin_permanent",
+        status: "active",
+        starts_at: new Date().toISOString(),
+        ends_at: null,
+        amount: 0,
+        paid_at: null
+      });
+      if (error) throw error;
+      await this.setAccountControl(userId, { blocked: false, archived: false });
     },
     async getSubscriptionConfig() {
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
