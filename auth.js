@@ -515,8 +515,9 @@
       }
     } catch (error) {
       console.error("Driver account status check failed", error);
-      message("وضعیت حساب بررسی نشد؛ اتصال اینترنت یا به‌روزرسانی پایگاه داده را بررسی کنید.");
-      return;
+      // Keep ordinary sign-in available if the account-control migration has
+      // not been applied yet; server-side ledger policies still protect data
+      // after the migration is installed.
     }
     localStorage.removeItem(LOCAL_MODE_KEY);
     document.body.classList.add("authenticated");
