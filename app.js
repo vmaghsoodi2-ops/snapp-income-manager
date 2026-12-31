@@ -1449,7 +1449,6 @@ function renderAdmin() {
       registered.innerHTML = accounts.map(account => {
         const subscription = account.subscription;
         const accountControl = account.account_control || {};
-        if (accountControl.archived) return "";
         const subscriptionExpired = !!subscription?.ends_at &&
           new Date(subscription.ends_at).getTime() <= Date.now();
         const subscriptionStatus = subscription
@@ -1470,7 +1469,7 @@ function renderAdmin() {
           <div class="item-card admin-account-card">
             <div class="admin-account-heading">
               <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
-              <span class="account-state ${accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.blocked ? "مسدود" : "فعال"}</span>
+              <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
             <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
             <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
@@ -1487,7 +1486,9 @@ function renderAdmin() {
               <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
               ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
               <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
-              <button type="button" class="secondary-btn" data-account-action="archive" data-user-id="${escapeHTML(account.id)}">حذف از فهرست</button>
+              ${accountControl.archived
+                ? '<button type="button" class="secondary-btn" data-account-action="restore" data-user-id="' + escapeHTML(account.id) + '">بازگردانی به فهرست</button>'
+                : '<button type="button" class="secondary-btn" data-account-action="archive" data-user-id="' + escapeHTML(account.id) + '">بایگانی حساب</button>'}
             </div>
           </div>
         `;
@@ -2153,10 +2154,16 @@ function bindEvents() {
             .catch(error => { console.error(error); showMessage("تغییر وضعیت حساب ناموفق بود."); });
         }
       } else if (action === "archive") {
-        if (confirm("این حساب از فهرست مدیریت پنهان شود؟ حساب ورود حذف نمی‌شود و می‌توان آن را از پایگاه داده بازیابی کرد.")) {
-          window.driverLedgerAdminData.setAccountControl(userId, { blocked: true, archived: true, reason: "حذف از فهرست توسط مدیر" })
-            .then(() => { showMessage("حساب مسدود و از فهرست مدیریت پنهان شد."); renderAdmin(); })
+        if (confirm("این حساب بایگانی و مسدود شود؟ حساب ورود از Supabase پاک نمی‌شود.")) {
+          window.driverLedgerAdminData.setAccountControl(userId, { blocked: true, archived: true, reason: "بایگانی توسط مدیر" })
+            .then(() => { showMessage("حساب بایگانی و مسدود شد."); renderAdmin(); })
             .catch(error => { console.error(error); showMessage("عملیات ناموفق بود."); });
+        }
+      } else if (action === "restore") {
+        if (confirm("این حساب به فهرست فعال برگردد و از حالت مسدود خارج شود؟")) {
+          window.driverLedgerAdminData.setAccountControl(userId, { blocked: false, archived: false, reason: "" })
+            .then(() => { showMessage("حساب به فهرست فعال برگشت."); renderAdmin(); })
+            .catch(error => { console.error(error); showMessage("بازگردانی حساب ناموفق بود."); });
         }
       }
       return;
