@@ -11,6 +11,39 @@
     if (status) status.textContent = text;
   };
 
+  const setAuthMode = (mode) => {
+    const registering = mode === "register";
+    const registerFields = document.getElementById("registerFields");
+    const confirmField = document.getElementById("confirmPasswordField");
+    const registerButton = document.getElementById("registerPhonePasswordBtn");
+    const loginButton = document.getElementById("loginPhonePasswordBtn");
+    const registerTab = document.getElementById("registerTab");
+    const loginTab = document.getElementById("loginTab");
+    if (registerFields) registerFields.hidden = !registering;
+    if (confirmField) confirmField.hidden = !registering;
+    if (registerButton) registerButton.hidden = !registering;
+    if (loginButton) loginButton.hidden = registering;
+    if (registerTab) {
+      registerTab.classList.toggle("active", registering);
+      registerTab.setAttribute("aria-pressed", String(registering));
+    }
+    if (loginTab) {
+      loginTab.classList.toggle("active", !registering);
+      loginTab.setAttribute("aria-pressed", String(!registering));
+    }
+    const password = document.getElementById("authPassword");
+    const confirm = document.getElementById("authPasswordConfirm");
+    if (password) password.autocomplete = registering ? "new-password" : "current-password";
+    if (confirm) confirm.value = "";
+    message(registering
+      ? "برای ساخت حساب، نام، شماره موبایل و یک رمز حداقل ۸ نویسه‌ای وارد کن."
+      : "شماره موبایل و رمز عبوری را که هنگام ثبت‌نام انتخاب کردی وارد کن.");
+  };
+  document.getElementById("registerTab")?.addEventListener("click", () => setAuthMode("register"));
+  document.getElementById("loginTab")?.addEventListener("click", () => setAuthMode("login"));
+
+  setAuthMode("register");
+
   const LOCAL_MODE_KEY = "driverLedgerLocalMode";
   const activateLocalMode = () => {
     localStorage.setItem(LOCAL_MODE_KEY, "1");
@@ -19,7 +52,7 @@
     window.driverLedgerUserId = "local-device";
     message("حالت محلی فعال است: اطلاعات فقط روی همین گوشی و همین مرورگر ذخیره می‌شود و به فضای ابری نمی‌رود.");
     const signOut = document.getElementById("signOutBtn");
-    if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی"; }
+    if (signOut) { signOut.hidden = false; signOut.textContent = "خروج از حالت محلی و ورود اینترنتی"; }
     const changePasswordButton = document.getElementById("changePasswordBtn");
     if (changePasswordButton) changePasswordButton.hidden = true;
     if (typeof window.onDriverLedgerSignedIn === "function") window.onDriverLedgerSignedIn(window.driverLedgerUser);
@@ -608,37 +641,6 @@
       window.driverLedgerUserId = null;
     }
   });
-
-  const setAuthMode = (mode) => {
-    const registering = mode === "register";
-    const registerFields = document.getElementById("registerFields");
-    const confirmField = document.getElementById("confirmPasswordField");
-    const registerButton = document.getElementById("registerPhonePasswordBtn");
-    const loginButton = document.getElementById("loginPhonePasswordBtn");
-    const registerTab = document.getElementById("registerTab");
-    const loginTab = document.getElementById("loginTab");
-    if (registerFields) registerFields.hidden = !registering;
-    if (confirmField) confirmField.hidden = !registering;
-    if (registerButton) registerButton.hidden = !registering;
-    if (loginButton) loginButton.hidden = registering;
-    if (registerTab) {
-      registerTab.classList.toggle("active", registering);
-      registerTab.setAttribute("aria-pressed", String(registering));
-    }
-    if (loginTab) {
-      loginTab.classList.toggle("active", !registering);
-      loginTab.setAttribute("aria-pressed", String(!registering));
-    }
-    const password = document.getElementById("authPassword");
-    const confirm = document.getElementById("authPasswordConfirm");
-    if (password) password.autocomplete = registering ? "new-password" : "current-password";
-    if (confirm) confirm.value = "";
-    message(registering
-      ? "برای ساخت حساب، نام، شماره موبایل و یک رمز حداقل ۸ نویسه‌ای وارد کن."
-      : "شماره موبایل و رمز عبوری را که هنگام ثبت‌نام انتخاب کردی وارد کن.");
-  };
-  document.getElementById("registerTab")?.addEventListener("click", () => setAuthMode("register"));
-  document.getElementById("loginTab")?.addEventListener("click", () => setAuthMode("login"));
 
   document.getElementById("registerPhonePasswordBtn")?.addEventListener("click", async () => {
     const fullName = String(document.getElementById("authFullName")?.value || "").trim();
