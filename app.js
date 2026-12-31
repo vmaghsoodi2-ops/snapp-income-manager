@@ -48,7 +48,7 @@ function bindMoneyInputs() {
     "dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi",
     "dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther",
     "dailyIncomeAmount","vehiclePrice","expenseAmount",
-    "price1Month","price2Month","price3Month","price12Month","referralValue"
+    "price1Month","referralValue"
   ].forEach(id => {
     const input = $(id);
     if (!input || input.dataset.moneyFormatBound === "1") return;
@@ -82,9 +82,6 @@ const defaultDB = () => ({
   settings: {
     serviceCatalog: null,
     price1Month: 30000,
-    price2Month: 60000,
-    price3Month: 90000,
-    price12Month: 360000,
     trialDays: 3,
     referralCode: "",
     referralType: "percent",
@@ -1434,15 +1431,12 @@ function renderAdmin() {
   adminApi?.getSubscriptionConfig?.().then(serverConfig => {
     if (!isAdminUser() || !serverConfig) return;
     Object.assign(db.settings, serverConfig);
-    ["price1Month", "price2Month", "price3Month", "price12Month", "trialDays"]
+    ["price1Month", "trialDays"]
       .forEach(id => { if ($(id)) { $(id).value = db.settings[id] ?? ""; if (id.startsWith("price")) formatMoneyInput($(id)); } });
   }).catch(error => console.error("Subscription settings load failed", error));
 
   [
     "price1Month",
-    "price2Month",
-    "price3Month",
-    "price12Month",
     "trialDays",
     "referralCode",
     "referralType",
@@ -1566,13 +1560,12 @@ async function saveSubscriptionSettings() {
     return;
   }
 
-  const config = {
-    price1Month: number($("price1Month").value),
-    price2Month: number($("price2Month").value),
-    price3Month: number($("price3Month").value),
-    price12Month: number($("price12Month").value),
-    trialDays: requestedTrialDays
-  };
+  const monthlyPrice = number($("price1Month").value);
+  if (!Number.isSafeInteger(monthlyPrice) || monthlyPrice < 1) {
+    showMessage("قیمت هر ماه باید عددی بیشتر از صفر باشد.");
+    return;
+  }
+  const config = { price1Month: monthlyPrice, trialDays: requestedTrialDays };
 
   try {
     const current = await window.driverLedgerAdminData?.getSubscriptionConfig?.() || {};
@@ -1651,8 +1644,10 @@ function playSupportAlert(force = false) {
 }
 
 function getPlanPrice(months, config) {
-  const key = "price" + Number(months) + "Month";
-  const base = number(config?.[key] ?? db.settings[key]);
+  const count = Number(months);
+  if (!Number.isInteger(count) || count < 1 || count > 60) return 0;
+  const monthly = number(config?.price1Month ?? db.settings.price1Month);
+  const base = monthly * count;
   const rewardId = $("paymentReward")?.value || "";
   const reward = referralRewardsCache.find(item => item.id === rewardId && Number(item.uses_remaining)>0);
   if (!reward) return base;
@@ -1745,6 +1740,7 @@ async function renderMyPaymentRequests() {
 async function submitPaymentRequest() {
   const file = $("paymentReceipt")?.files?.[0];
   const months = Number($("paymentPlan")?.value || 1);
+  if (!Number.isInteger(months) || months < 1 || months > 60) return showMessage("مدت اشتراک باید بین ۱ تا ۶۰ ماه باشد.");
   const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
   const transferredAt = $("paymentDate")?.value;
   if (!file) return showMessage("تصویر یا PDF رسید را انتخاب کنید.");
