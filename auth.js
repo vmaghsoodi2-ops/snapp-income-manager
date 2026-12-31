@@ -170,8 +170,15 @@
       if (controlsResult.error) throw controlsResult.error;
       const accountControls = controlsResult.data?.value || {};
       const latest = new Map();
+      const now = Date.now();
       for (const subscription of (subscriptionsResult.data || [])) {
-        if (!latest.has(subscription.user_id)) latest.set(subscription.user_id, subscription);
+        const usable = ["active", "trial"].includes(subscription.status) &&
+          (!subscription.ends_at || new Date(subscription.ends_at).getTime() > now);
+        const previous = latest.get(subscription.user_id);
+        const previousUsable = previous && ["active", "trial"].includes(previous.status) &&
+          (!previous.ends_at || new Date(previous.ends_at).getTime() > now);
+        // Prefer a valid entitlement over a later-dated expired history row.
+        if (!previous || (usable && !previousUsable)) latest.set(subscription.user_id, subscription);
       }
       const paidCounts = new Map();
       for (const conversion of (referralResult.data || [])) {
@@ -365,9 +372,12 @@
       const user=requireSignedIn();
       const {data,error}=await client.from("subscriptions")
         .select("plan_code,status,starts_at,ends_at,amount")
-        .eq("user_id",user.id).order("starts_at",{ascending:false}).limit(1).maybeSingle();
+        .eq("user_id",user.id).order("starts_at",{ascending:false}).limit(100);
       if(error) throw error;
-      return data||null;
+      const rows = data || [];
+      const now = Date.now();
+      return rows.find(row => ["active","trial"].includes(row.status) &&
+        (!row.ends_at || new Date(row.ends_at).getTime() > now)) || rows[0] || null;
     },
     async syncSubscriptionConfig(config) {
       requireAdmin();
