@@ -1463,6 +1463,7 @@ function renderHome() {
 
   $("todayIncome").textContent = money(income);
   $("todayExpense").textContent = money(shiftCosts + extraCosts);
+  if ($("todayDepreciation")) $("todayDepreciation").textContent = money(depreciation);
   $("todayProfit").textContent =
     money(income - shiftCosts - extraCosts - depreciation);
   $("todayKm").textContent = money(km);
