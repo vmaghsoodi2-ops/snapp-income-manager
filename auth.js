@@ -123,7 +123,17 @@
       const { data, error } = await client.functions.invoke("admin-create-driver-account", {
         body: { full_name: String(fullName || "").trim(), phone: normalizePhone(phone) }
       });
-      if (error) throw new Error(data?.error || error.message || "ساخت حساب ناموفق بود.");
+      if (error) {
+        let detail = data?.error || error.message || "ساخت حساب ناموفق بود.";
+        try {
+          const response = error.context;
+          if (response?.clone) {
+            const payload = await response.clone().json();
+            if (payload?.error) detail = payload.error;
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
       if (data?.error) throw new Error(data.error);
       return data;
     },
