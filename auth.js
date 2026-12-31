@@ -94,6 +94,19 @@
       if (data?.error) throw new Error(data.error);
       return data;
     },
+    async resetDriverPassword(userId) {
+      const user = window.driverLedgerUser;
+      if (!user || user.isLocal || user.app_metadata?.role !== "admin") {
+        throw new Error("فقط مدیر واردشده می‌تواند رمز راننده را بازنشانی کند.");
+      }
+      if (!userId) throw new Error("حساب راننده مشخص نیست.");
+      const { data, error } = await client.functions.invoke("admin-reset-driver-password", {
+        body: { user_id: userId }
+      });
+      if (error) throw new Error(data?.error || error.message || "ساخت رمز جدید ناموفق بود.");
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
     async listRegisteredDrivers() {
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
         throw new Error("دسترسی مدیر تأیید نشده است.");
@@ -771,7 +784,7 @@
         catch { copy.textContent = "کپی نشد؛ رمز را دستی بردار"; }
       });
       const warning = document.createElement("p");
-      warning.textContent = "این رمز فقط یک‌بار نمایش داده می‌شود. راننده پس از ورود می‌تواند از بخش تغییر رمز، رمز خودش را عوض کند.";
+      warning.textContent = "رمز اولیه هنگام ساخت نمایش داده می‌شود. اگر راننده آن را گم کرد، از فهرست حساب‌ها برایش رمز جدید بسازید؛ راننده هم می‌تواند بعداً رمز خودش را تغییر دهد.";
       result.append(heading, details, password, copy, warning);
       if (nameField) nameField.value = "";
       if (phoneField) phoneField.value = "";
