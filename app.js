@@ -1468,10 +1468,11 @@ function renderAdmin() {
         return `
           <div class="item-card admin-account-card">
             <div class="admin-account-heading">
-              <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
+              <button type="button" class="admin-account-open" data-toggle-account="${escapeHTML(account.id)}" aria-expanded="false">
+                ${escapeHTML(account.full_name || "راننده بدون نام")} <span aria-hidden="true">⌄</span>
+              </button>
               <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
-            <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
             <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
             <p>تاریخ ثبت‌نام: ${formatDate(account.created_at)}</p>
             <p>وضعیت اشتراک: ${isPermanentFree ? "رایگان دائمی مدیریتی" : subscriptionStatus}</p>
@@ -1480,7 +1481,7 @@ function renderAdmin() {
             <p>روز باقی‌مانده: ${isPermanentFree ? "نامحدود" : remainingDays + " روز"}</p>
             ${accountControl.reason ? "<p>توضیح مدیر: " + escapeHTML(accountControl.reason) + "</p>" : ""}
             <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
-            <div class="button-row">
+            <div class="button-row admin-account-actions" hidden>
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
@@ -2134,6 +2135,16 @@ function bindEvents() {
     if (notificationButton) {
       window.driverLedgerSupport.markNotificationRead(notificationButton.dataset.notificationRead)
         .then(loadNotifications).catch(error => showMessage("ثبت خوانده‌شدن اطلاعیه ناموفق بود."));
+      return;
+    }
+    const accountToggle = event.target?.closest?.("[data-toggle-account]");
+    if (accountToggle) {
+      const card = accountToggle.closest(".admin-account-card");
+      const actions = card?.querySelector(".admin-account-actions");
+      if (actions) {
+        actions.hidden = !actions.hidden;
+        accountToggle.setAttribute("aria-expanded", String(!actions.hidden));
+      }
       return;
     }
     const accountAction = event.target?.closest?.("[data-account-action]");
