@@ -500,8 +500,24 @@
   const accountEmailForPhone = (phone) =>
     "p" + phone.replace(/\D/g, "") + "@accounts.driver-ledger.invalid";
 
-  const setSignedIn = (session) => {
+  const setSignedIn = async (session) => {
     if (!session?.user) return;
+    try {
+      const { data: accountStatus, error: statusError } = await client.rpc("get_my_account_status");
+      if (statusError) throw statusError;
+      if (accountStatus?.blocked) {
+        await client.auth.signOut();
+        document.body.classList.remove("authenticated");
+        window.driverLedgerUser = null;
+        window.driverLedgerUserId = null;
+        message("این حساب توسط مدیر مسدود شده است. " + (accountStatus.reason || "برای پیگیری با پشتیبانی تماس بگیرید."));
+        return;
+      }
+    } catch (error) {
+      console.error("Driver account status check failed", error);
+      message("وضعیت حساب بررسی نشد؛ اتصال اینترنت یا به‌روزرسانی پایگاه داده را بررسی کنید.");
+      return;
+    }
     localStorage.removeItem(LOCAL_MODE_KEY);
     document.body.classList.add("authenticated");
     window.driverLedgerUser = session.user;
