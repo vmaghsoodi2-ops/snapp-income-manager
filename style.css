@@ -992,3 +992,125 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .app-header #cloudSyncStatus { font-size:10px; }
   .app-header #todayDate { margin-inline-start:59px; }
 }
+
+
+/* Header and subscription controls: clean responsive layout */
+.app-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  min-height:118px;
+  padding:18px max(16px,calc((100% - 1100px)/2));
+}
+.app-brand {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  min-width:0;
+  flex:1 1 auto;
+  position:relative;
+  z-index:1;
+}
+.app-brand-icon {
+  display:block;
+  flex:0 0 64px;
+  width:64px;
+  height:64px;
+  object-fit:cover;
+  border-radius:18px;
+}
+.app-brand-copy {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  min-width:0;
+  gap:3px;
+}
+.app-brand-copy h1 {
+  margin:0;
+  font-size:clamp(18px,2.6vw,25px);
+  line-height:1.45;
+  letter-spacing:0;
+  overflow-wrap:anywhere;
+}
+.app-brand-copy .app-tagline {
+  margin:0;
+  font-size:12px;
+  line-height:1.65;
+  opacity:.88;
+}
+.app-brand-copy .cloud-sync-status {
+  margin:2px 0 0;
+  font-size:11px;
+  line-height:1.7;
+  opacity:.9;
+  overflow-wrap:anywhere;
+}
+.app-header-tools {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:7px;
+  position:relative;
+  z-index:1;
+}
+.app-header-tools #todayDate {
+  white-space:normal;
+  text-align:left;
+  line-height:1.7;
+  font-size:12px;
+  color:rgba(255,255,255,.92);
+}
+.app-account-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:7px;
+}
+.app-account-actions button { margin:0; }
+.plan-preset-row {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:8px 0 10px;
+}
+.plan-preset {
+  background:#edf3fb;
+  color:#18365d;
+  border:1px solid #d5e1f1;
+  padding:9px 13px;
+  margin:0;
+  border-radius:11px;
+}
+.plan-preset.active {
+  background:#0b5b79;
+  border-color:#0b5b79;
+  color:#fff;
+  box-shadow:0 3px 10px rgba(11,91,121,.18);
+}
+@media(max-width:700px) {
+  .app-header {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:12px;
+    padding:15px 4%;
+  }
+  .app-brand { width:100%; gap:11px; }
+  .app-brand-icon { flex-basis:52px; width:52px; height:52px; border-radius:15px; }
+  .app-brand-copy h1 { font-size:19px; line-height:1.5; }
+  .app-brand-copy .app-tagline { font-size:11px; }
+  .app-brand-copy .cloud-sync-status { font-size:10px; }
+  .app-header-tools {
+    width:100%;
+    flex-direction:row;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+  }
+  .app-header-tools #todayDate { text-align:right; }
+  .app-account-actions { justify-content:flex-start; }
+  .plan-preset-row { gap:6px; }
+  .plan-preset { flex:1 1 auto; padding:9px 10px; }
+}
