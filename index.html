@@ -608,7 +608,7 @@
 
     <div class="panel">
       <h3>ساخت حساب راننده توسط مدیر</h3>
-      <p>برای راننده‌ای که خودش هنوز ثبت‌نام نکرده، حساب بساز. رمز اولیه فقط یک‌بار نمایش داده می‌شود؛ آن را به خود راننده بده تا بعد از ورود تغییر دهد.</p>
+      <p>برای راننده‌ای که خودش هنوز ثبت‌نام نکرده، حساب بساز. رمز اولیه هنگام ساخت نمایش داده می‌شود. اگر راننده رمز را فراموش کرد، از فهرست حساب‌ها برایش رمز جدید بساز.</p>
       <label for="adminNewDriverName">نام و نام خانوادگی راننده</label>
       <input id="adminNewDriverName" type="text" maxlength="120" autocomplete="name" placeholder="مثلاً صمد اشهری">
       <label for="adminNewDriverPhone">شماره موبایل راننده</label>
@@ -617,7 +617,7 @@
       <div id="adminCreatedDriverResult" class="item-card" aria-live="polite"></div>
 
       <h3>حساب‌های ثبت‌نام‌شده با شماره خود راننده</h3>
-      <p>این فهرست از حساب‌های تأییدشده Supabase خوانده می‌شود و فقط برای مدیر تأییدشده قابل مشاهده است.</p>
+      <p>این فهرست از حساب‌های تأییدشده Supabase خوانده می‌شود. مدیر می‌تواند با جست‌وجوی نام یا شماره، حساب را پیدا کند و در صورت فراموشی رمز، رمز جدید بسازد.</p>
       <p class="admin-account-help">از این بخش می‌توانی برای هر راننده اشتراک رایگان دائمی فعال کنی، حساب را مسدود یا رفع مسدودی کنی و حساب‌های ناقص را از فهرست مدیریت پنهان کنی. پنهان‌کردن، حساب ورود را از Supabase پاک نمی‌کند.</p>
       <label for="adminAccountSearch">جست‌وجوی راننده با شماره موبایل یا نام</label>
       <input id="adminAccountSearch" type="search" inputmode="search" placeholder="شماره موبایل یا نام راننده را وارد کنید">
@@ -662,14 +662,14 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۶.۵</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۶.۶</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
-<script src="auth.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="auth.js?v=22"></script>
+<script src="app.js?v=22"></script>
 
 <!-- پشتیبان مستقل برای جابه‌جایی بین صفحات -->
 <script>
