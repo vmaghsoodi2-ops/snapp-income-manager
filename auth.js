@@ -149,6 +149,23 @@
         throw new Error("دسترسی مدیر تأیید نشده است.");
       }
       if (!userId) throw new Error("حساب راننده مشخص نیست.");
+
+      const { data: activeRows, error: readError } = await client.from("subscriptions")
+        .select("id")
+        .eq("user_id", userId)
+        .in("status", ["active", "trial"]);
+      if (readError) throw readError;
+
+      if (activeRows?.length) {
+        const { error: closeError } = await client.from("subscriptions")
+          .update({ status: "expired" })
+          .eq("user_id", userId)
+          .in("status", ["active", "trial"]);
+        if (closeError) throw closeError;
+      }
+
+      await this.setAccountControl(userId, { blocked: false, archived: false, reason: "" });
+
       const { error } = await client.from("subscriptions").insert({
         user_id: userId,
         plan_code: "admin_permanent",
@@ -159,7 +176,6 @@
         paid_at: null
       });
       if (error) throw error;
-      await this.setAccountControl(userId, { blocked: false, archived: false });
     },
     async getSubscriptionConfig() {
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
