@@ -625,3 +625,16 @@ body { background:#eaf0f8 !important; color:#15243b; }
   .main-nav { border-radius:14px !important; }
   .nav-btn { padding:8px 11px !important; }
 }
+
+
+.admin-account-open {
+  appearance:none; border:0; background:transparent; color:#123e70;
+  font:inherit; font-weight:800; font-size:17px; padding:8px 0;
+  cursor:pointer; text-align:right; display:flex; align-items:center; gap:9px;
+}
+.admin-account-open:focus-visible { outline:3px solid #31a8b7; outline-offset:3px; border-radius:7px; }
+.admin-account-actions[hidden] { display:none !important; }
+.admin-account-actions:not([hidden]) {
+  display:flex; flex-wrap:wrap; gap:9px; padding:12px;
+  margin-top:12px; background:#f0f6fc; border-radius:12px;
+}
