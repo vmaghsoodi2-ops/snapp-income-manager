@@ -71,7 +71,7 @@ class ShiftLocationService : Service() {
                         .put("time", location.time).put("accuracy", location.accuracy.toDouble()).put("shiftId", shiftId))
                 }
                 val trimmed = JSONArray()
-                val start = maxOf(0, arr.length() - 3000)
+                val start = maxOf(0, arr.length() - 12000)
                 for (i in start until arr.length()) trimmed.put(arr.getJSONObject(i))
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(QUEUE_KEY, trimmed.toString()).apply()
             }
