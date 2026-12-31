@@ -576,6 +576,23 @@ function estimateVehicleWear(price, type, year, model = "") {
   return Math.round(value * annualRate * modelFactor / annualKm);
 }
 
+function getShiftDepreciation(shift) {
+  if (!shift) return 0;
+  const distance = number(shift.distance);
+  if (!distance) return 0;
+  const savedAmount = number(shift.depreciation);
+  if (savedAmount > 0) return savedAmount;
+
+  const vehicle = getVehicle(shift.vehicleId);
+  const price = number(shift.startPrice) || number(vehicle?.price);
+  const type = shift.vehicleType || vehicle?.type || "car";
+  const year = shift.vehicleYear || vehicle?.year || 0;
+  const model = shift.vehicleModel || vehicle?.model || "";
+  const perKm = number(shift.wearSnapshot) ||
+    estimateVehicleWear(price, type, year, model);
+  return Math.round(distance * perKm);
+}
+
 function saveVehicle() {
   const ownerId = $("vehicleOwner").value;
   const type = $("vehicleType").value;
@@ -789,6 +806,7 @@ function startShift() {
     vehicleId,
     vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
     vehicleModel: vehicle?.model || "",
+    vehicleYear: vehicle?.year || 0,
     service: selectedServiceIds,
     serviceNames: selectedServiceNames,
     serviceName: selectedServiceNames.join("، "),
@@ -987,7 +1005,7 @@ function endShift() {
   active.gas = number($("shiftGas")?.value);
   active.other = number($("shiftOther")?.value);
   active.note = $("shiftNote")?.value.trim() || "";
-  active.depreciation = active.distance * number(active.wearSnapshot);
+  active.depreciation = getShiftDepreciation({ ...active, depreciation: 0 });
   active.detailsSaved = true;
   active.costsSaved = true;
 
@@ -1108,7 +1126,7 @@ function getDailyFinancialSummary(driverId, date, fallbackIncome = 0) {
     ? shifts.reduce((sum, shift) => sum + number(shift.income), 0)
     : number(fallbackIncome);
   const depreciation = shifts.reduce((sum, shift) =>
-    sum + number(shift.depreciation), 0
+    sum + getShiftDepreciation(shift), 0
   );
   const shiftCosts = shifts.reduce((sum, shift) =>
     sum + number(shift.fuel) + number(shift.gas) + number(shift.other), 0
@@ -1170,7 +1188,7 @@ function renderShiftHistory() {
       <p>نوع فعالیت: ${escapeHTML(shift.serviceName || ({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",delivery:"پیک موتوری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",personal:"فعالیت شخصی"})[shift.service] || shift.service || "ثبت نشده")}</p>
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
-      <p>استهلاک: ${money(shift.depreciation)} تومان</p>
+      <p>استهلاک: ${money(getShiftDepreciation(shift))} تومان</p>
       <p>وضعیت: ${shift.costsSaved === false ? "هزینه‌ها هنوز ثبت نشده" : "ثبت شده"}</p>
     </div>
   `).join("");
@@ -1399,7 +1417,7 @@ function runReport() {
   const extraCosts = expenses.reduce((sum, x) => sum + number(x.amount), 0);
 
   const depreciation = shifts.reduce((sum, x) =>
-    sum + number(x.depreciation), 0
+    sum + getShiftDepreciation(x), 0
   );
 
   const km = shifts.reduce((sum, x) => sum + number(x.distance), 0);
