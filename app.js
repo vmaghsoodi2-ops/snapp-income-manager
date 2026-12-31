@@ -1448,6 +1448,8 @@ function renderAdmin() {
       }
       registered.innerHTML = accounts.map(account => {
         const subscription = account.subscription;
+        const accountControl = account.account_control || {};
+        if (accountControl.archived) return "";
         const subscriptionExpired = !!subscription?.ends_at &&
           new Date(subscription.ends_at).getTime() <= Date.now();
         const subscriptionStatus = subscription
@@ -1459,23 +1461,33 @@ function renderAdmin() {
         const endDate = subscription?.ends_at
           ? formatDate(subscription.ends_at)
           : "ثبت نشده";
+        const isPermanentFree = subscription?.status === "active" &&
+          subscription?.plan_code === "admin_permanent" && !subscription?.ends_at;
         const remainingDays = subscription?.ends_at && !subscriptionExpired
           ? Math.ceil((new Date(subscription.ends_at).getTime() - Date.now()) / 86400000)
           : 0;
         return `
-          <div class="item-card">
+          <div class="item-card admin-account-card">
+            <div class="admin-account-heading">
+              <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
+              <span class="account-state ${accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.blocked ? "مسدود" : "فعال"}</span>
+            </div>
             <strong>${escapeHTML(account.full_name || "راننده بدون نام")}</strong>
             <p>شماره: ${escapeHTML(account.phone || "ثبت نشده")}</p>
             <p>تاریخ ثبت‌نام: ${formatDate(account.created_at)}</p>
-            <p>وضعیت اشتراک: ${subscriptionStatus}</p>
+            <p>وضعیت اشتراک: ${isPermanentFree ? "رایگان دائمی مدیریتی" : subscriptionStatus}</p>
             <p>نوع اشتراک: ${escapeHTML(subscription?.plan_code || "ندارد")}</p>
-            <p>پایان اشتراک: ${endDate}</p>
-            <p>روز باقی‌مانده: ${remainingDays} روز</p>
+            <p>پایان اشتراک: ${isPermanentFree ? "بدون تاریخ پایان" : endDate}</p>
+            <p>روز باقی‌مانده: ${isPermanentFree ? "نامحدود" : remainingDays + " روز"}</p>
+            ${accountControl.reason ? "<p>توضیح مدیر: " + escapeHTML(accountControl.reason) + "</p>" : ""}
             <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
             <div class="button-row">
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۹۰ روزه</button>
               <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
+              ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
+              <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
+              <button type="button" class="secondary-btn" data-account-action="archive" data-user-id="${escapeHTML(account.id)}">حذف از فهرست</button>
             </div>
           </div>
         `;
@@ -1611,12 +1623,19 @@ async function loadSubscriptionStatus() {
     return;
   }
   try {
+    const accountStatus = await window.driverLedgerAdminData.getMyAccountStatus();
+    if (accountStatus.blocked) {
+      target.textContent = "این حساب توسط مدیر مسدود شده است. دلیل: " + (accountStatus.reason || "برای پیگیری با پشتیبانی تماس بگیرید.");
+      return;
+    }
     const row=await window.driverLedgerPayments.getMySubscription();
     if(!row){target.textContent="اشتراک ثبت نشده است؛ برای شروع از مدیر راهنمایی بگیرید.";return;}
-    const valid=["active","trial"].includes(row.status)&&new Date(row.ends_at).getTime()>Date.now();
-    const remaining=valid?Math.ceil((new Date(row.ends_at).getTime()-Date.now())/86400000):0;
-    target.textContent=(row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
-      " | پایان: "+formatDate(row.ends_at)+" | روز باقی‌مانده: "+money(remaining);
+    const permanent = row.status === "active" && row.plan_code === "admin_permanent" && !row.ends_at;
+    const valid=["active","trial"].includes(row.status)&&(permanent || !row.ends_at || new Date(row.ends_at).getTime()>Date.now());
+    const remaining=valid && row.ends_at ? Math.ceil((new Date(row.ends_at).getTime()-Date.now())/86400000) : 0;
+    target.textContent=permanent ? "اشتراک رایگان دائمی فعال است؛ هزینه‌ای برای این حساب دریافت نمی‌شود." :
+      (row.status==="trial"?"دوره آزمایشی":row.status==="active"?"اشتراک فعال":"اشتراک پایان‌یافته")+
+      " | پایان: "+(row.ends_at ? formatDate(row.ends_at) : "نامحدود")+" | روز باقی‌مانده: "+(row.ends_at ? money(remaining) : "نامحدود");
     if(!valid) target.textContent += " | اطلاعات قبلی قابل مشاهده است؛ برای ثبت تغییرات جدید، اشتراک را تمدید کنید.";
   } catch(error) {
     console.error("Subscription status load failed",error);
@@ -2114,6 +2133,32 @@ function bindEvents() {
     if (notificationButton) {
       window.driverLedgerSupport.markNotificationRead(notificationButton.dataset.notificationRead)
         .then(loadNotifications).catch(error => showMessage("ثبت خوانده‌شدن اطلاعیه ناموفق بود."));
+      return;
+    }
+    const accountAction = event.target?.closest?.("[data-account-action]");
+    if (accountAction?.dataset?.userId) {
+      const userId = accountAction.dataset.userId;
+      const action = accountAction.dataset.accountAction;
+      if (action === "permanent") {
+        if (confirm("برای این راننده دسترسی رایگان دائمی فعال شود؟")) {
+          window.driverLedgerAdminData.grantPermanentAccess(userId)
+            .then(() => { showMessage("دسترسی رایگان دائمی فعال شد."); renderAdmin(); })
+            .catch(error => { console.error(error); showMessage("فعال‌سازی رایگان دائمی ناموفق بود."); });
+        }
+      } else if (action === "block" || action === "unblock") {
+        const reason = action === "block" ? (prompt("دلیل مسدودکردن حساب را بنویسید (اختیاری):") || "") : "";
+        if (action === "unblock" || confirm("حساب این راننده مسدود شود؟")) {
+          window.driverLedgerAdminData.setAccountControl(userId, { blocked: action === "block", reason })
+            .then(() => { showMessage(action === "block" ? "حساب مسدود شد." : "مسدودی حساب برداشته شد."); renderAdmin(); })
+            .catch(error => { console.error(error); showMessage("تغییر وضعیت حساب ناموفق بود."); });
+        }
+      } else if (action === "archive") {
+        if (confirm("این حساب از فهرست مدیریت پنهان شود؟ حساب ورود حذف نمی‌شود و می‌توان آن را از پایگاه داده بازیابی کرد.")) {
+          window.driverLedgerAdminData.setAccountControl(userId, { blocked: true, archived: true, reason: "حذف از فهرست توسط مدیر" })
+            .then(() => { showMessage("حساب مسدود و از فهرست مدیریت پنهان شد."); renderAdmin(); })
+            .catch(error => { console.error(error); showMessage("عملیات ناموفق بود."); });
+        }
+      }
       return;
     }
     const target = event.target?.closest ? event.target.closest("[data-grant-days]") : event.target;
