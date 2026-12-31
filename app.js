@@ -1093,16 +1093,63 @@ function saveDailyIncomeAllocation() {
   showMessage("تقسیم دستی درآمد ذخیره شد.");
 }
 
+function getDailyFinancialSummary(driverId, date, fallbackIncome = 0) {
+  const shifts = (db.shifts || []).filter(shift =>
+    shift.driverId === driverId && shiftPersianDate(shift.start) === date
+  );
+  const expenses = (db.expenses || []).filter(expense =>
+    expense.driverId === driverId && expense.date === date
+  );
+  const hasAllocations = (db.dailyIncomes || []).some(row =>
+    row.driverId === driverId && row.date === date &&
+    Array.isArray(row.allocations) && row.allocations.length > 0
+  );
+  const income = hasAllocations
+    ? shifts.reduce((sum, shift) => sum + number(shift.income), 0)
+    : number(fallbackIncome);
+  const depreciation = shifts.reduce((sum, shift) =>
+    sum + number(shift.depreciation), 0
+  );
+  const shiftCosts = shifts.reduce((sum, shift) =>
+    sum + number(shift.fuel) + number(shift.gas) + number(shift.other), 0
+  );
+  const extraCosts = expenses.reduce((sum, expense) =>
+    sum + number(expense.amount), 0
+  );
+  return {
+    shifts,
+    income,
+    depreciation,
+    shiftCosts,
+    extraCosts,
+    net: income - depreciation - shiftCosts - extraCosts
+  };
+}
+
 function renderDailyIncomeHistory() {
-  const list = $("dailyIncomeHistory"); if (!list) return;
+  const list = $("dailyIncomeHistory");
+  if (!list) return;
   const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
   list.innerHTML = rows.length ? rows.map(item => {
     const src = item.sourceAmounts || {};
-    const breakdown = Object.entries({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",delivery:"پیک موتوری",motorcycle:"موتور/پیک قدیمی",other:"سایر"})
+    const breakdown = Object.entries({
+      snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",
+      taxi:"تاکسی شهری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",
+      delivery:"پیک موتوری",motorcycle:"موتور/پیک قدیمی",other:"سایر"
+    })
       .filter(([key]) => number(src[key]) > 0)
       .map(([key,label]) => label + ": " + money(src[key]) + " تومان")
       .join(" | ");
-    return `<div class="item-card"><strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong><p>${formatDate(item.date + "T12:00:00")} — جمع: ${money(item.amount)} تومان</p>${breakdown ? `<p>${escapeHTML(breakdown)}</p>` : ""}${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}</div>`;
+    const summary = getDailyFinancialSummary(item.driverId, item.date, item.amount);
+    return `<div class="item-card daily-income-card">
+      <strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong>
+      <p>${formatDate(item.date + "T12:00:00")} — درآمد ناخالص: <strong>${money(summary.income)}</strong> تومان</p>
+      <p>تعداد شیفت: ${money(summary.shifts.length)} — استهلاک همه شیفت‌ها: <strong>${money(summary.depreciation)}</strong> تومان</p>
+      <p>هزینه شیفت‌ها: ${money(summary.shiftCosts)} تومان — هزینه‌های جداگانه: ${money(summary.extraCosts)} تومان</p>
+      <p class="daily-net-result">خالص پس از کسر استهلاک و هزینه‌ها: <strong>${money(summary.net)}</strong> تومان</p>
+      ${breakdown ? `<p>${escapeHTML(breakdown)}</p>` : ""}
+      ${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}
+    </div>`;
   }).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
 }
 
