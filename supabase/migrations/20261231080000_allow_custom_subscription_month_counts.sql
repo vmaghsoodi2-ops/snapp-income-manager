@@ -1,3 +1,10 @@
+alter table public.payment_requests
+  drop constraint if exists payment_requests_plan_months_check;
+
+alter table public.payment_requests
+  add constraint payment_requests_plan_months_check
+  check (plan_months between 1 and 60);
+
 create or replace function private.validate_payment_request_amount()
 returns trigger
 language plpgsql
