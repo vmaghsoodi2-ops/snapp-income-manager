@@ -9,10 +9,10 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f7fc",
-  "theme_color": "#123d82",
+  "theme_color": "#075b59",
   "icons": [
     {
-      "src": "icon.svg?v=27",
+      "src": "icon.svg?v=28",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
