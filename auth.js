@@ -569,7 +569,12 @@
   };
 
   const normalizePhone = (value) => {
-    let phone = String(value || "").trim().replace(/[\s()-]/g, "");
+    const digits = String(value || "").replace(/[۰-۹٠-٩]/g, digit => {
+      const persian = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+      if (persian >= 0) return String(persian);
+      return String("٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    });
+    let phone = digits.trim().replace(/[\s()-]/g, "");
     if (phone.startsWith("00")) phone = "+" + phone.slice(2);
     if (/^09\d{9}$/.test(phone)) phone = "+98" + phone.slice(1);
     if (/^989\d{9}$/.test(phone)) phone = "+" + phone;
