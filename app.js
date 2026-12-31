@@ -1460,8 +1460,9 @@ function renderAdmin() {
         const endDate = subscription?.ends_at
           ? formatDate(subscription.ends_at)
           : "ثبت نشده";
-        const isPermanentFree = subscription?.status === "active" &&
-          subscription?.plan_code === "admin_permanent" && !subscription?.ends_at;
+        const isPermanentFree = (subscription?.status === "active" &&
+          subscription?.plan_code === "admin_permanent" && !subscription?.ends_at) ||
+          (isAdminUser() && account.id === window.driverLedgerUser?.id);
         const remainingDays = subscription?.ends_at && !subscriptionExpired
           ? Math.ceil((new Date(subscription.ends_at).getTime() - Date.now()) / 86400000)
           : 0;
