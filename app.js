@@ -813,10 +813,10 @@ function startShift() {
 }
 
 function processGPSFix(current) {
-  if (!db.activeShift) return;
-  if (current.shiftId && current.shiftId !== String(db.activeShift.id)) return;
+  if (!db.activeShift) return true;
+  if (current.shiftId && current.shiftId !== String(db.activeShift.id)) return true;
   if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
-      current.accuracy > 35 || current.accuracy < 0) return;
+      current.accuracy > 35 || current.accuracy < 0) return true;
   db.activeShift.routePoints = Array.isArray(db.activeShift.routePoints) ? db.activeShift.routePoints : [];
   // Restore accumulated GPS state after the app/WebView is reopened. Without
   // this, the first new location could reset a previously saved shift distance.
@@ -848,16 +848,26 @@ function processGPSFix(current) {
   db.activeShift.lastGpsAt = current.time;
   db.activeShift.lastGpsAccuracy = current.accuracy;
   gpsLastPoint = current;
-  saveDB();
+  const saved = saveDB();
   renderShiftStatus();
+  return saved;
 }
 function drainNativeGpsQueue() {
   try {
-    if (!window.AndroidDriverGps?.drainPoints || !db.activeShift) return;
-    const points = JSON.parse(window.AndroidDriverGps.drainPoints() || "[]");
-    points.forEach(point => processGPSFix(point));
-    if (points.length) $("gpsStatus").textContent = "GPS اندروید فعال است؛ " + points.length + " موقعیت همگام شد.";
-  } catch (error) { console.error("Native GPS queue failed", error); }
+    if (!window.AndroidDriverGps?.peekPoints || !db.activeShift) return true;
+    const points = JSON.parse(window.AndroidDriverGps.peekPoints() || "[]");
+    let processed = 0;
+    for (const point of points) {
+      if (processGPSFix(point) === false) break;
+      processed++;
+    }
+    if (processed && window.AndroidDriverGps?.ackPoints) window.AndroidDriverGps.ackPoints(processed);
+    if (processed) $("gpsStatus").textContent = "GPS اندروید فعال است؛ " + processed + " موقعیت با موفقیت روی گوشی ذخیره شد.";
+    return processed === points.length;
+  } catch (error) {
+    console.error("Native GPS queue failed", error);
+    return false;
+  }
 }
 function startGPS() {
   if (window.AndroidDriverGps?.startTracking && db.activeShift) {
@@ -940,7 +950,10 @@ function endShift() {
     return;
   }
 
-  if (window.AndroidDriverGps?.drainPoints) drainNativeGpsQueue();
+  if (window.AndroidDriverGps?.peekPoints && !drainNativeGpsQueue()) {
+    showMessage("ذخیره موقعیت‌های GPS کامل نشد؛ شیفت باز ماند تا اطلاعات از بین نرود. دوباره پایان شیفت را بزنید.");
+    return;
+  }
   if (window.nativeGpsPoll) { clearInterval(window.nativeGpsPoll); window.nativeGpsPoll = null; }
   if (window.AndroidDriverGps?.stopTracking) { try { window.AndroidDriverGps.stopTracking(); } catch (error) { console.error(error); } }
   const active = db.activeShift;
@@ -2036,7 +2049,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.6.9";
+const APP_VERSION = "1.7.1";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
