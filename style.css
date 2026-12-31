@@ -839,3 +839,75 @@ button:focus-visible {
   .auth-gate { margin:18px auto 28px; }
   .auth-card { border-radius:22px !important; }
 }
+
+
+/* Refined 2026 visual finish */
+:root { --page:#f4f7fc; --ink:#152440; --line:#dfe8f4; }
+body {
+  background:
+    radial-gradient(ellipse at 8% 12%,rgba(31,130,220,.08),transparent 30rem),
+    radial-gradient(ellipse at 92% 38%,rgba(19,184,190,.06),transparent 26rem),
+    #f4f7fc;
+}
+.app-header {
+  min-height:126px;
+  background:linear-gradient(120deg,#071536 0%,#123d82 54%,#087e9d 100%);
+}
+.app-header::before {
+  content:""; position:absolute; inset:auto -55px -150px auto;
+  width:280px; height:280px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 50px rgba(255,255,255,.02);
+  pointer-events:none;
+}
+.app-header > div:first-child { gap:3px 12px; }
+.app-brand-icon { width:56px; height:56px; border-radius:17px; box-shadow:0 8px 22px rgba(0,0,0,.24); }
+.app-header h1 { font-weight:900; text-shadow:0 2px 12px rgba(0,0,0,.13); }
+.container { margin-top:22px; }
+.main-nav { gap:9px; padding:11px; }
+.nav-btn { min-height:43px; border-radius:13px; font-size:13px; }
+.page.active { animation:ledgerEnter .22s ease-out; }
+@keyframes ledgerEnter { from { opacity:.55; transform:translateY(4px); } to { opacity:1; transform:none; } }
+.panel,.auth-card {
+  border-radius:20px;
+  border-color:#e1e9f4;
+  box-shadow:0 10px 28px rgba(19,47,85,.065);
+}
+.panel h2,.panel h3 { letter-spacing:-.25px; }
+.stat-card { min-height:112px; justify-content:center; }
+.stat-card strong { letter-spacing:-.35px; }
+.item-card { transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+.item-card:focus-within,.item-card:hover {
+  border-color:#bfd5f2;
+  box-shadow:0 8px 22px rgba(22,70,130,.075);
+}
+button { min-height:42px; transition:transform .16s ease,filter .16s ease,box-shadow .16s ease; }
+button:hover { filter:brightness(1.035); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid rgba(22,119,220,.22); outline-offset:2px;
+}
+.auth-gate { max-width:540px; margin-top:30px; }
+.auth-card { padding:clamp(18px,4vw,28px); }
+.auth-card h2 { margin-bottom:8px; }
+.auth-card > p:first-of-type { color:#64748b; }
+.auth-tabs { padding:5px; background:#f0f5fc; border-radius:14px; }
+.auth-tabs button { border-radius:11px; }
+.auth-tabs button.active { box-shadow:0 5px 13px rgba(23,105,224,.2); }
+.auth-card small { line-height:1.9; }
+.notice { box-shadow:0 4px 12px rgba(110,80,10,.04); }
+.app-footer { padding-bottom:30px; }
+@media (max-width:700px) {
+  .app-header { min-height:112px; padding:17px 4%; }
+  .app-brand-icon { width:49px; height:49px; border-radius:15px; }
+  .app-header > div:first-child { padding-right:61px; min-height:52px; }
+  .app-header h1 { font-size:19px; }
+  .app-header p { font-size:12px; }
+  .container { margin-top:13px; }
+  .main-nav { padding:8px; gap:7px; }
+  .nav-btn { padding:9px 12px; min-height:40px; }
+  .stat-card { min-height:102px; }
+  .panel { margin:12px 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
