@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="حساب راننده">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>حساب و کتاب راننده</title>
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=23">
   <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css?v=23">
@@ -20,7 +20,7 @@
 
 <header class="app-header">
   <div>
-    <img class="app-brand-icon" src="./icon.svg" alt="" aria-hidden="true"><h1>حساب و کتاب راننده</h1>
+    <img class="app-brand-icon" src="./icon.svg?v=23" alt="" aria-hidden="true"><h1>حساب و کتاب راننده</h1>
     <p>مدیریت درآمد، هزینه و استهلاک</p>
     <p id="cloudSyncStatus" class="cloud-sync-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
   </div>
@@ -671,9 +671,10 @@
 (async function () {
   const loadScript = (src) => new Promise((resolve, reject) => {
     const script = document.createElement("script");
+    const timeout = setTimeout(() => reject(new Error("پایان زمان انتظار: " + src)), 10000);
     script.src = src;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("بارگذاری ناموفق: " + src));
+    script.onload = () => { clearTimeout(timeout); resolve(); };
+    script.onerror = () => { clearTimeout(timeout); reject(new Error("بارگذاری ناموفق: " + src)); };
     document.head.appendChild(script);
   });
   try {
