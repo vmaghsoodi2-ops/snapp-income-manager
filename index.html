@@ -11,22 +11,29 @@
   <meta name="apple-mobile-web-app-title" content="حساب راننده">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>حساب و کتاب راننده</title>
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=28">
-  <link rel="apple-touch-icon" href="./icon.svg?v=28">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=29">
+  <link rel="apple-touch-icon" href="./icon.svg?v=29">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 
 <header class="app-header">
-  <div>
-    <img class="app-brand-icon" src="./icon.svg?v=28" alt="" aria-hidden="true"><h1>حساب و کتاب راننده</h1>
-    <p>مدیریت درآمد، هزینه و استهلاک</p>
-    <p id="cloudSyncStatus" class="cloud-sync-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
+  <div class="app-brand">
+    <img class="app-brand-icon" src="./icon.svg?v=29" alt="نشان حساب و کتاب راننده">
+    <div class="app-brand-copy">
+      <h1>حساب و کتاب راننده</h1>
+      <p class="app-tagline">مدیریت درآمد، هزینه، شیفت و استهلاک</p>
+      <p id="cloudSyncStatus" class="cloud-sync-status">وضعیت ذخیره‌سازی: در حال بررسی…</p>
+    </div>
   </div>
-  <div id="todayDate"></div>
-  <button id="signOutBtn" class="secondary-btn" hidden>خروج از حساب</button>
-  <button id="changePasswordBtn" class="secondary-btn" hidden type="button">تغییر رمز عبور</button>
+  <div class="app-header-tools">
+    <div id="todayDate"></div>
+    <div class="app-account-actions">
+      <button id="signOutBtn" class="secondary-btn" hidden>خروج از حساب</button>
+      <button id="changePasswordBtn" class="secondary-btn" hidden type="button">تغییر رمز عبور</button>
+    </div>
+  </div>
 </header>
 
 <section id="authGate" class="auth-gate">
@@ -452,8 +459,15 @@
     <div class="panel">
       <h3>ارسال درخواست پرداخت</h3>
       <label for="paymentPlan">مدت اشتراک</label>
-      <input id="paymentPlan" type="number" min="1" max="60" step="1" value="1" inputmode="numeric">
-      <small>مدت دلخواه را از ۱ تا ۶۰ ماه وارد کنید.</small>
+      <div class="plan-preset-row" role="group" aria-label="انتخاب مدت اشتراک">
+        <button type="button" class="plan-preset active" data-payment-months="1" aria-pressed="true">۱ ماهه</button>
+        <button type="button" class="plan-preset" data-payment-months="2" aria-pressed="false">۲ ماهه</button>
+        <button type="button" class="plan-preset" data-payment-months="3" aria-pressed="false">۳ ماهه</button>
+        <button type="button" class="plan-preset" data-payment-months="6" aria-pressed="false">۶ ماهه</button>
+        <button type="button" class="plan-preset" data-payment-months="12" aria-pressed="false">۱۲ ماهه</button>
+      </div>
+      <input id="paymentPlan" type="number" min="1" max="60" step="1" value="1" inputmode="numeric" aria-label="تعداد ماه اشتراک">
+      <small>می‌توانی تعداد ماه دلخواه را هم از ۱ تا ۶۰ وارد کنی.</small>
       <p>مبلغ قابل پرداخت: <strong id="paymentAmount">۳۰٬۰۰۰</strong> تومان</p>
       <p class="muted">مبلغ بر اساس قیمت هر ماهی که مدیر تعیین کرده محاسبه می‌شود.</p>
       <p>کد معرف شما: <strong id="myReferralCode">در حال دریافت…</strong></p>
@@ -643,7 +657,7 @@
     </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۶.۷</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۷.۲</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -662,7 +676,7 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۶.۷</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۷.۲</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
