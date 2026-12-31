@@ -1474,7 +1474,7 @@ function renderHome() {
   const extraCosts = expenses.reduce((sum, x) => sum + number(x.amount), 0);
 
   const depreciation = shifts.reduce((sum, x) =>
-    sum + number(x.depreciation), 0
+    sum + getShiftDepreciation(x), 0
   );
 
   const km = shifts.reduce((sum, x) => sum + number(x.distance), 0);
