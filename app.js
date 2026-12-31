@@ -1463,6 +1463,7 @@ function renderAdmin() {
           <p>روز باقی‌مانده: ${driver.trialEndsAt && new Date(driver.trialEndsAt).getTime() > Date.now()
             ? Math.ceil((new Date(driver.trialEndsAt).getTime() - Date.now()) / 86400000) + " روز"
             : "۰ روز"}</p>
+          <button type="button" class="secondary-btn" data-create-cloud-account="${escapeHTML(driver.id)}">ساخت حساب ورود برای این راننده</button>
         </div>
       `).join("")
       : "راننده محلی ثبت نشده است.";
@@ -2130,6 +2131,19 @@ function bindEvents() {
     clearTimeout(adminSearchDebounce);
     adminSearchDebounce = setTimeout(() => renderAdmin(), 350);
   });
+  $("subscriptionDriverList")?.addEventListener("click", event => {
+    const button = event.target?.closest?.("[data-create-cloud-account]");
+    if (!button) return;
+    const driver = db.drivers.find(item => String(item.id) === String(button.dataset.createCloudAccount));
+    if (!driver) { showMessage("اطلاعات راننده پیدا نشد."); return; }
+    const phone = driver.mobile || driver.phone || "";
+    if (!phone) { showMessage("برای این راننده شماره موبایل ثبت نشده است؛ ابتدا شماره را در اطلاعات راننده ثبت کنید."); return; }
+    $("adminNewDriverName").value = driver.name || "";
+    $("adminNewDriverPhone").value = phone;
+    $("adminNewDriverName")?.scrollIntoView({behavior:"smooth",block:"center"});
+    $("adminCreateDriverAccountBtn")?.focus({preventScroll:true});
+    showMessage("نام و شماره راننده در فرم ساخت حساب قرار گرفت؛ دکمه ساخت حساب را بزنید.");
+  });
 
   $("adminCreateDriverAccountBtn")?.addEventListener("click", async () => {
     const button = $("adminCreateDriverAccountBtn");
@@ -2332,7 +2346,7 @@ function bindEvents() {
         if (confirm("برای این راننده دسترسی رایگان دائمی فعال شود؟")) {
           window.driverLedgerAdminData.grantPermanentAccess(userId)
             .then(() => { showMessage("دسترسی رایگان دائمی فعال شد."); renderAdmin(); })
-            .catch(error => { console.error(error); showMessage("فعال‌سازی رایگان دائمی ناموفق بود."); });
+            .catch(error => { console.error(error); showMessage("فعال‌سازی رایگان دائمی ناموفق بود: " + (error?.message || "خطای نامشخص")); });
         }
       } else if (action === "block" || action === "unblock") {
         const reason = action === "block" ? (prompt("دلیل مسدودکردن حساب را بنویسید (اختیاری):") || "") : "";
