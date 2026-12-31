@@ -1114,3 +1114,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .plan-preset-row { gap:6px; }
   .plan-preset { flex:1 1 auto; padding:9px 10px; }
 }
+
+
+/* Build 33 — clear daily net result after all shifts and depreciation */
+.daily-income-card { border-right:4px solid #0b8f83; }
+.daily-income-card .daily-net-result {
+  margin-top:10px;
+  padding:11px 12px;
+  border-radius:12px;
+  background:#eaf7f1;
+  color:#075b45;
+  font-weight:700;
+}
+.daily-income-card .daily-net-result strong { font-size:1.08em; }
