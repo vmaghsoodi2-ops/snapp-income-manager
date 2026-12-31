@@ -607,6 +607,15 @@
     </div>
 
     <div class="panel">
+      <h3>ساخت حساب راننده توسط مدیر</h3>
+      <p>برای راننده‌ای که خودش هنوز ثبت‌نام نکرده، حساب بساز. رمز اولیه فقط یک‌بار نمایش داده می‌شود؛ آن را به خود راننده بده تا بعد از ورود تغییر دهد.</p>
+      <label for="adminNewDriverName">نام و نام خانوادگی راننده</label>
+      <input id="adminNewDriverName" type="text" maxlength="120" autocomplete="name" placeholder="مثلاً صمد اشهری">
+      <label for="adminNewDriverPhone">شماره موبایل راننده</label>
+      <input id="adminNewDriverPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="مثلاً 0917xxxxxxx">
+      <button id="adminCreateDriverAccountBtn" type="button" class="primary-btn">ساخت حساب و رمز اولیه</button>
+      <div id="adminCreatedDriverResult" class="item-card" aria-live="polite"></div>
+
       <h3>حساب‌های ثبت‌نام‌شده با شماره خود راننده</h3>
       <p>این فهرست از حساب‌های تأییدشده Supabase خوانده می‌شود و فقط برای مدیر تأییدشده قابل مشاهده است.</p>
       <p class="admin-account-help">از این بخش می‌توانی برای هر راننده اشتراک رایگان دائمی فعال کنی، حساب را مسدود یا رفع مسدودی کنی و حساب‌های ناقص را از فهرست مدیریت پنهان کنی. پنهان‌کردن، حساب ورود را از Supabase پاک نمی‌کند.</p>
