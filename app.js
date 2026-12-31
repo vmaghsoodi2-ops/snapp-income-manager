@@ -805,14 +805,18 @@ function startShift() {
   gpsLastPoint = null;
   lastMovementTime = null;
 
-  saveDB();
+  if (!saveDB()) {
+    db.activeShift = null;
+    showMessage("شروع شیفت ذخیره نشد؛ فضای ذخیره‌سازی گوشی را بررسی کنید.");
+    return;
+  }
   startGPS();
   startTimer();
   renderShiftStatus();
   showMessage("شیفت شروع شد.");
 }
 
-function processGPSFix(current) {
+function processGPSFix(current, persist = true) {
   if (!db.activeShift) return true;
   if (current.shiftId && current.shiftId !== String(db.activeShift.id)) return true;
   if (!Number.isFinite(current.lat) || !Number.isFinite(current.lon) ||
@@ -848,6 +852,7 @@ function processGPSFix(current) {
   db.activeShift.lastGpsAt = current.time;
   db.activeShift.lastGpsAccuracy = current.accuracy;
   gpsLastPoint = current;
+  if (!persist) return true;
   const saved = saveDB();
   renderShiftStatus();
   return saved;
@@ -858,11 +863,17 @@ function drainNativeGpsQueue() {
     const points = JSON.parse(window.AndroidDriverGps.peekPoints() || "[]");
     let processed = 0;
     for (const point of points) {
-      if (processGPSFix(point) === false) break;
+      if (processGPSFix(point, false) === false) break;
       processed++;
     }
-    if (processed && window.AndroidDriverGps?.ackPoints) window.AndroidDriverGps.ackPoints(processed);
-    if (processed) $("gpsStatus").textContent = "GPS اندروید فعال است؛ " + processed + " موقعیت با موفقیت روی گوشی ذخیره شد.";
+    // Persist the whole batch once; only acknowledge native points after
+    // local storage confirms the updated shift ledger was written.
+    if (processed && !saveDB()) return false;
+    if (processed) {
+      renderShiftStatus();
+      if (window.AndroidDriverGps?.ackPoints) window.AndroidDriverGps.ackPoints(processed);
+      $("gpsStatus").textContent = "GPS اندروید فعال است؛ " + processed + " موقعیت با موفقیت ذخیره شد.";
+    }
     return processed === points.length;
   } catch (error) {
     console.error("Native GPS queue failed", error);
@@ -2054,7 +2065,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.7.2";
+const APP_VERSION = "1.7.3";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2269,7 +2280,15 @@ function bindEvents() {
   });
 
 
-  $("paymentPlan")?.addEventListener("input", renderPaymentAmount);
+  $("paymentPlan")?.addEventListener("input", () => {
+    const current = String($("paymentPlan")?.value || "");
+    document.querySelectorAll("[data-payment-months]").forEach(button => {
+      const selected = button.dataset.paymentMonths === current;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    renderPaymentAmount();
+  });
   $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
   $("paymentReward")?.addEventListener("change", renderPaymentAmount);
   $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
