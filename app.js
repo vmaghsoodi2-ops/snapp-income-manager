@@ -2035,7 +2035,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.6.7";
+const APP_VERSION = "1.6.8";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2129,6 +2129,62 @@ function bindEvents() {
   $("adminAccountSearch")?.addEventListener("input", () => {
     clearTimeout(adminSearchDebounce);
     adminSearchDebounce = setTimeout(() => renderAdmin(), 350);
+  });
+
+  $("adminCreateDriverAccountBtn")?.addEventListener("click", async () => {
+    const button = $("adminCreateDriverAccountBtn");
+    const nameInput = $("adminNewDriverName");
+    const phoneInput = $("adminNewDriverPhone");
+    const panel = $("adminCreatedDriverResult");
+    const fullName = String(nameInput?.value || "").trim();
+    const phone = String(phoneInput?.value || "").trim();
+    if (fullName.length < 2) { showMessage("نام و نام خانوادگی راننده را وارد کنید."); nameInput?.focus(); return; }
+    if (!phone) { showMessage("شماره موبایل راننده را وارد کنید."); phoneInput?.focus(); return; }
+    if (!window.driverLedgerAdminData?.createDriverAccount) { showMessage("امکان ساخت حساب در دسترس نیست؛ دوباره وارد حساب مدیر شوید."); return; }
+    button.disabled = true;
+    button.textContent = "در حال ساخت حساب…";
+    if (panel) panel.textContent = "در حال ساخت حساب راننده و رمز اولیه…";
+    try {
+      const result = await window.driverLedgerAdminData.createDriverAccount(fullName, phone);
+      if (panel) {
+        panel.replaceChildren();
+        const title = document.createElement("strong");
+        title.textContent = "حساب " + (result.full_name || fullName) + " ساخته شد.";
+        const phoneLine = document.createElement("p");
+        phoneLine.textContent = "شماره ورود: " + (result.phone || phone);
+        const code = document.createElement("code");
+        code.dir = "ltr";
+        code.textContent = result.initial_password || "";
+        code.style.display = "block";
+        code.style.padding = "12px";
+        code.style.margin = "10px 0";
+        code.style.userSelect = "all";
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "secondary-btn";
+        copy.textContent = "کپی رمز اولیه";
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(result.initial_password || ""); copy.textContent = "کپی شد"; }
+          catch { copy.textContent = "کپی نشد؛ رمز را دستی بردارید"; }
+        });
+        const note = document.createElement("p");
+        note.textContent = "رمز اولیه را به راننده بدهید. برای رایگان دائمی‌کردن، فهرست حساب‌ها را پایین تازه کنید و روی «رایگان دائمی» بزنید.";
+        panel.append(title, phoneLine, code, copy, note);
+      }
+      showMessage("حساب راننده ساخته شد. اکنون در فهرست حساب‌های ثبت‌نام‌شده نمایش داده می‌شود.");
+      if (nameInput) nameInput.value = "";
+      if (phoneInput) phoneInput.value = "";
+      await renderAdmin();
+      $("adminAccountSearch")?.scrollIntoView({behavior:"smooth",block:"center"});
+    } catch (error) {
+      console.error("Admin create driver account failed", error);
+      const detail = error?.message || "خطای نامشخص";
+      if (panel) panel.textContent = "ساخت حساب ناموفق بود: " + detail;
+      showMessage("ساخت حساب انجام نشد: " + detail);
+    } finally {
+      button.disabled = false;
+      button.textContent = "ساخت حساب و رمز اولیه";
+    }
   });
 
   $("saveVehicleBtn").addEventListener("click", saveVehicle);
