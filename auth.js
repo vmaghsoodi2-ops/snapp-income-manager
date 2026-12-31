@@ -245,6 +245,27 @@
       });
       if (error) throw error;
     },
+    async revokePermanentAccess(userId) {
+      if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
+        throw new Error("دسترسی مدیر تأیید نشده است.");
+      }
+      if (!userId || userId === window.driverLedgerUser.id) {
+        throw new Error("حساب راننده مشخص نیست یا امکان تغییر حساب مدیر وجود ندارد.");
+      }
+      const { data: rows, error: readError } = await client.from("subscriptions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("plan_code", "admin_permanent")
+        .eq("status", "active");
+      if (readError) throw readError;
+      if (!rows?.length) throw new Error("برای این راننده اشتراک دائمی فعالی پیدا نشد.");
+      const { error } = await client.from("subscriptions")
+        .update({ status: "expired" })
+        .eq("user_id", userId)
+        .eq("plan_code", "admin_permanent")
+        .eq("status", "active");
+      if (error) throw error;
+    },
     async getSubscriptionConfig() {
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
         throw new Error("دسترسی مدیر تأیید نشده است.");
