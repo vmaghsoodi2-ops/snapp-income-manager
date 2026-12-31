@@ -70,6 +70,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun stopTracking() {
             startService(Intent(this@MainActivity, ShiftLocationService::class.java).apply { action = ShiftLocationService.ACTION_STOP })
         }
+        @JavascriptInterface fun peekPoints(): String = ShiftLocationService.peekPoints(this@MainActivity)
+        @JavascriptInterface fun ackPoints(count: Int) = ShiftLocationService.ackPoints(this@MainActivity, count)
         @JavascriptInterface fun drainPoints(): String = ShiftLocationService.drainPoints(this@MainActivity)
     }
     override fun onBackPressed() {
