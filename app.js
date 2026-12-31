@@ -1527,6 +1527,7 @@ function renderAdmin() {
               <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
             <div class="button-row admin-account-actions">
+              <button type="button" class="primary-btn" data-account-action="reset-password" data-user-id="${escapeHTML(account.id)}">ساخت رمز جدید راننده</button>
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">تمدید ۱ ماهه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">تمدید ۳ ماهه</button>
               <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">تمدید ۶ ماهه</button>
@@ -2237,7 +2238,41 @@ function bindEvents() {
     if (accountAction?.dataset?.userId) {
       const userId = accountAction.dataset.userId;
       const action = accountAction.dataset.accountAction;
-      if (action === "permanent") {
+      if (action === "reset-password") {
+        if (confirm("رمز فعلی این راننده عوض شود و یک رمز جدید ساخته شود؟ رمز جدید را فقط همین بار می‌بینید.")) {
+          const resetButton = accountAction;
+          resetButton.disabled = true;
+          window.driverLedgerAdminData.resetDriverPassword(userId)
+            .then(result => {
+              const panel = $("adminCreatedDriverResult");
+              if (!panel) return;
+              panel.innerHTML = "";
+              const title = document.createElement("strong");
+              title.textContent = "رمز جدید برای " + (result.full_name || "راننده") + ":";
+              const code = document.createElement("code");
+              code.dir = "ltr";
+              code.textContent = result.temporary_password;
+              const copy = document.createElement("button");
+              copy.type = "button";
+              copy.className = "secondary-btn";
+              copy.textContent = "کپی رمز جدید";
+              copy.addEventListener("click", async () => {
+                try { await navigator.clipboard.writeText(result.temporary_password); copy.textContent = "کپی شد"; }
+                catch { copy.textContent = "کپی نشد؛ رمز را دستی بردار"; }
+              });
+              const note = document.createElement("p");
+              note.textContent = "این رمز فقط همین بار نمایش داده می‌شود. آن را به راننده بدهید؛ او می‌تواند بعد از ورود رمز خودش را تغییر دهد.";
+              panel.append(title, code, copy, note);
+              panel.scrollIntoView({ behavior: "smooth", block: "center" });
+              showMessage("رمز راننده بازنشانی شد.");
+            })
+            .catch(error => {
+              console.error("Admin password reset failed", error);
+              showMessage(error.message || "بازنشانی رمز ناموفق بود.");
+            })
+            .finally(() => { resetButton.disabled = false; });
+        }
+      } else if (action === "permanent") {
         if (confirm("برای این راننده دسترسی رایگان دائمی فعال شود؟")) {
           window.driverLedgerAdminData.grantPermanentAccess(userId)
             .then(() => { showMessage("دسترسی رایگان دائمی فعال شد."); renderAdmin(); })
