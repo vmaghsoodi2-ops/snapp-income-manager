@@ -228,6 +228,30 @@ const SHIFT_SERVICE_OPTIONS = {
   ]
 };
 
+const BUILT_IN_VEHICLE_MODELS = {
+  car: ["پراید ۱۳۱","پراید ۱۳۲","پراید ۱۱۱","پراید دوگانه‌سوز","پژو ۴۰۵ GLX","پژو ۴۰۵ دوگانه‌سوز","پژو RD","پژو ۲۰۶ تیپ ۱","پژو ۲۰۶ تیپ ۲","پژو ۲۰۶ تیپ ۳","پژو ۲۰۶ تیپ ۴","پژو ۲۰۶ تیپ ۵","پژو ۲۰۶ TU5","پژو ۲۰۷","سمند ساده","سمند LX","سمند EF7","سورن پلاس","کوییک","ساینا","شاهین","تیبا","رانا"],
+  motorcycle: ["موتورسیکلت","هوندا","طرح هوندا","باجاج","پالس","آپریلیا","TVS","وسپا","کویر","بنلی","یاماها","سایر موتورسیکلت‌ها"]
+};
+
+function getVehicleModelCatalog(type) {
+  if (!db.settings.vehicleModels || typeof db.settings.vehicleModels !== "object") db.settings.vehicleModels = {};
+  if (!Array.isArray(db.settings.vehicleModels[type])) db.settings.vehicleModels[type] = [...(BUILT_IN_VEHICLE_MODELS[type] || [])];
+  return db.settings.vehicleModels[type];
+}
+
+function refreshVehicleModelOptions(preferred = "") {
+  const type = $("vehicleType")?.value || "car";
+  const select = $("vehicleModel");
+  if (!select) return;
+  const models = getVehicleModelCatalog(type);
+  select.innerHTML = '<option value="">انتخاب مدل</option>' +
+    models.map(model => '<option value="' + escapeHTML(model) + '">' + escapeHTML(model) + '</option>').join("");
+  if (preferred && !models.includes(preferred)) {
+    select.insertAdjacentHTML("beforeend", '<option value="' + escapeHTML(preferred) + '">' + escapeHTML(preferred) + '</option>');
+  }
+  select.value = preferred && Array.from(select.options).some(option => option.value === preferred) ? preferred : "";
+}
+
 function updateShiftVehicleOptions() {
   const type = $("shiftVehicleType")?.value || "car";
   const driverId = $("shiftDriver")?.value || "";
@@ -560,6 +584,10 @@ function saveVehicle() {
     $("vehicleModel").value;
 
   const fuel = $("vehicleFuel").value;
+  if ($("vehicleCustomModel").value.trim()) {
+    const models = getVehicleModelCatalog(type);
+    if (!models.some(item => item.toLocaleLowerCase() === model.toLocaleLowerCase())) models.push(model);
+  }
   const price = number($("vehiclePrice").value);
   const year = number($("vehicleYear").value);
   const wear = estimateVehicleWear(price, type, year, model);
@@ -627,6 +655,7 @@ function clearVehicleForm() {
   $("vehicleId").value = "";
   $("vehicleOwner").value = "";
   $("vehicleType").value = "car";
+  refreshVehicleModelOptions();
   $("vehicleModel").value = "";
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = "gasoline";
@@ -701,6 +730,7 @@ function editVehicle(id) {
   $("vehicleId").value = id;
   $("vehicleOwner").value = vehicle.ownerId || "";
   $("vehicleType").value = vehicle.type;
+  refreshVehicleModelOptions(vehicle.model);
   $("vehicleModel").value = vehicle.model;
   $("vehicleCustomModel").value = "";
   $("vehicleFuel").value = vehicle.fuel;
@@ -1442,11 +1472,17 @@ function renderAdmin() {
     }
     loader.call(window.driverLedgerAdminData).then(accounts => {
       if (!isAdminUser() || !registered.isConnected) return;
-      if (!accounts.length) {
-        registered.textContent = "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
+      const searchTerm = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase();
+      const visibleAccounts = accounts.filter(account =>
+        !searchTerm ||
+        String(account.phone || "").toLocaleLowerCase().includes(searchTerm) ||
+        String(account.full_name || "").toLocaleLowerCase().includes(searchTerm)
+      );
+      if (!visibleAccounts.length) {
+        registered.textContent = searchTerm ? "حسابی با این نام یا شماره پیدا نشد." : "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
         return;
       }
-      registered.innerHTML = accounts.map(account => {
+      registered.innerHTML = visibleAccounts.map(account => {
         const subscription = account.subscription;
         const accountControl = account.account_control || {};
         const subscriptionExpired = !!subscription?.ends_at &&
@@ -2055,9 +2091,11 @@ function bindEvents() {
   $("saveDriverBtn").addEventListener("click", saveDriver);
   $("cancelDriverEditBtn").addEventListener("click", clearDriverForm);
   $("driverSearch").addEventListener("input", renderDrivers);
+  $("adminAccountSearch")?.addEventListener("input", () => renderAdmin());
 
   $("saveVehicleBtn").addEventListener("click", saveVehicle);
   $("cancelVehicleEditBtn").addEventListener("click", clearVehicleForm);
+  $("vehicleType")?.addEventListener("change", () => refreshVehicleModelOptions());
 
   $("startShiftBtn").addEventListener("click", startShift);
   $("endShiftBtn").addEventListener("click", endShift);
@@ -2081,6 +2119,7 @@ function bindEvents() {
     if (button) { event.preventDefault(); deleteCustomService(button.dataset.serviceDelete); }
   });
   bindMoneyInputs();
+  refreshVehicleModelOptions();
   ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => {
     $(id)?.addEventListener("input", () => {
       const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
