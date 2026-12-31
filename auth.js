@@ -82,6 +82,18 @@
   // Admin reads are still enforced by database RLS; this helper does not
   // grant or manufacture an admin role in the browser.
   window.driverLedgerAdminData = {
+    async createDriverAccount(fullName, phone) {
+      const user = window.driverLedgerUser;
+      if (!user || user.isLocal || user.app_metadata?.role !== "admin") {
+        throw new Error("فقط مدیر واردشده می‌تواند حساب راننده بسازد.");
+      }
+      const { data, error } = await client.functions.invoke("admin-create-driver-account", {
+        body: { full_name: String(fullName || "").trim(), phone: normalizePhone(phone) }
+      });
+      if (error) throw new Error(data?.error || error.message || "ساخت حساب ناموفق بود.");
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
     async listRegisteredDrivers() {
       if (window.driverLedgerUser?.app_metadata?.role !== "admin") {
         throw new Error("دسترسی مدیر تأیید نشده است.");
@@ -729,6 +741,47 @@
     } catch (error) {
       message("خروج انجام نشد. دوباره تلاش کن.");
       console.error("Sign out failed", error);
+    }
+  });
+
+  document.getElementById("adminCreateDriverAccountBtn")?.addEventListener("click", async () => {
+    const nameField = document.getElementById("adminNewDriverName");
+    const phoneField = document.getElementById("adminNewDriverPhone");
+    const result = document.getElementById("adminCreatedDriverResult");
+    const button = document.getElementById("adminCreateDriverAccountBtn");
+    if (!result) return;
+    result.textContent = "در حال ساخت حساب امن راننده…";
+    if (button) button.disabled = true;
+    try {
+      const created = await window.driverLedgerAdminData.createDriverAccount(nameField?.value, phoneField?.value);
+      result.innerHTML = "";
+      const heading = document.createElement("strong");
+      heading.textContent = "حساب ساخته شد؛ رمز اولیه را همین حالا به راننده بده و در جای امن نگهدار:";
+      const details = document.createElement("p");
+      details.textContent = created.full_name + " | " + created.phone;
+      const password = document.createElement("code");
+      password.dir = "ltr";
+      password.textContent = created.initial_password;
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "secondary-btn";
+      copy.textContent = "کپی رمز اولیه";
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(created.initial_password); copy.textContent = "کپی شد"; }
+        catch { copy.textContent = "کپی نشد؛ رمز را دستی بردار"; }
+      });
+      const warning = document.createElement("p");
+      warning.textContent = "این رمز فقط یک‌بار نمایش داده می‌شود. راننده پس از ورود می‌تواند از بخش تغییر رمز، رمز خودش را عوض کند.";
+      result.append(heading, details, password, copy, warning);
+      if (nameField) nameField.value = "";
+      if (phoneField) phoneField.value = "";
+      document.getElementById("adminAccountSearch").value = created.phone;
+      document.getElementById("adminAccountSearch").dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof window.driverLedgerRefreshAdminAccounts === "function") window.driverLedgerRefreshAdminAccounts();
+    } catch (error) {
+      result.textContent = error.message || "ساخت حساب انجام نشد.";
+    } finally {
+      if (button) button.disabled = false;
     }
   });
 
