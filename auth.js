@@ -189,15 +189,24 @@
         throw new Error("مدت اشتراک معتبر نیست.");
       }
       const { data: current, error: readError } = await client.from("subscriptions")
-        .select("ends_at,status")
+        .select("id,ends_at,status,plan_code")
         .eq("user_id", userId)
         .in("status", ["active", "trial"])
-        .order("ends_at", { ascending: false })
+        .order("starts_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (readError) throw readError;
       const now = Date.now();
-      const currentEnd = current?.ends_at ? new Date(current.ends_at).getTime() : 0;
+      // A permanent admin grant has no end date. When changing that account
+      // back to a paid/time-limited plan, close the permanent row first so it
+      // cannot mask the newly granted subscription in later status lookups.
+      if (current?.plan_code === "admin_permanent" && current?.id) {
+        const { error: closeError } = await client.from("subscriptions")
+          .update({ status: "expired" }).eq("id", current.id).eq("user_id", userId);
+        if (closeError) throw closeError;
+      }
+      const currentEnd = current?.plan_code === "admin_permanent" ? 0 :
+        (current?.ends_at ? new Date(current.ends_at).getTime() : 0);
       const startsAt = currentEnd > now ? new Date(currentEnd) : new Date(now);
       const endsAt = new Date(startsAt.getTime() + days * 86400000);
       const { error } = await client.from("subscriptions").insert({
@@ -251,7 +260,7 @@
       const user=requireSignedIn();
       const {data,error}=await client.from("subscriptions")
         .select("plan_code,status,starts_at,ends_at,amount")
-        .eq("user_id",user.id).order("ends_at",{ascending:false}).limit(1).maybeSingle();
+        .eq("user_id",user.id).order("starts_at",{ascending:false}).limit(1).maybeSingle();
       if(error) throw error;
       return data||null;
     },
