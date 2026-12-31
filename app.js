@@ -1479,22 +1479,22 @@ function renderAdmin() {
     }
     loader.call(window.driverLedgerAdminData).then(accounts => {
       if (requestId !== adminAccountRequestId || !isAdminUser() || !registered.isConnected) return;
-      const searchRaw = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase();
+      const searchRaw = String($("adminAccountSearch")?.value || "").trim().toLocaleLowerCase().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ");
       const normalizeDigits = value => String(value || "")
         .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
         .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
-      const searchDigits = normalizeDigits(searchRaw).replace(/\\D/g, "").replace(/^98/, "").replace(/^0/, "");
+      const searchDigits = normalizeDigits(searchRaw).replace(/\D/g, "").replace(/^98/, "").replace(/^0/, "");
       const visibleAccounts = accounts.filter(account => {
         if (!searchRaw) return true;
-        const name = String(account.full_name || "").trim().toLocaleLowerCase();
-        const phoneRaw = normalizeDigits(account.phone || "").replace(/\\D/g, "");
+        const name = String(account.full_name || "").trim().toLocaleLowerCase().replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ");
+        const phoneRaw = normalizeDigits(account.phone || "").replace(/\D/g, "");
         const phone = phoneRaw.replace(/^98/, "").replace(/^0/, "");
         return name.includes(searchRaw) ||
           (searchDigits && phone.includes(searchDigits)) ||
           (searchDigits && phoneRaw.includes(searchDigits));
       });
       if (!visibleAccounts.length) {
-        registered.textContent = searchTerm ? "حسابی با این نام یا شماره پیدا نشد." : "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
+        registered.textContent = searchRaw ? "حسابی با این نام یا شماره پیدا نشد." : "هنوز حساب راننده‌ای ثبت‌نام نکرده است.";
         return;
       }
       registered.innerHTML = visibleAccounts.map(account => {
@@ -1521,9 +1521,9 @@ function renderAdmin() {
         return `
           <div class="item-card admin-account-card">
             <div class="admin-account-heading">
-              <strong class="admin-account-open">
-                ${escapeHTML(account.full_name || "راننده بدون نام")}
-              </strong>
+              <button type="button" class="admin-account-open" data-focus-account-actions>
+                ${escapeHTML(account.full_name || "راننده بدون نام")} — بازکردن مدیریت
+              </button>
               <span class="account-state ${accountControl.archived || accountControl.blocked ? "is-blocked" : "is-active"}">${accountControl.archived ? "بایگانی‌شده" : accountControl.blocked ? "مسدود" : "فعال"}</span>
             </div>
             <div class="button-row admin-account-actions">
@@ -2212,6 +2212,15 @@ function bindEvents() {
     if (notificationButton) {
       window.driverLedgerSupport.markNotificationRead(notificationButton.dataset.notificationRead)
         .then(loadNotifications).catch(error => showMessage("ثبت خوانده‌شدن اطلاعیه ناموفق بود."));
+      return;
+    }
+    const focusAccountActions = event.target?.closest?.("[data-focus-account-actions]");
+    if (focusAccountActions) {
+      const card = focusAccountActions.closest(".admin-account-card");
+      const actions = card?.querySelector(".admin-account-actions");
+      const firstAction = actions?.querySelector("button");
+      actions?.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstAction?.focus({ preventScroll: true });
       return;
     }
     const accountToggle = event.target?.closest?.("[data-toggle-account]");
