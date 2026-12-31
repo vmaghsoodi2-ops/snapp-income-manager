@@ -1533,9 +1533,8 @@ function renderAdmin() {
             <p>معرفی‌های پرداخت‌شده: ${money(account.paid_referrals || 0)}</p>
             <div class="button-row admin-account-actions" hidden>
               <button type="button" class="secondary-btn" data-grant-days="30" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۱ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="60" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۲ ماهه</button>
               <button type="button" class="secondary-btn" data-grant-days="90" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۳ ماهه</button>
-              <button type="button" class="secondary-btn" data-grant-days="365" data-user-id="${escapeHTML(account.id)}">فعال‌سازی یک‌ساله</button>
+              <button type="button" class="secondary-btn" data-grant-days="180" data-user-id="${escapeHTML(account.id)}">فعال‌سازی ۶ ماهه</button>
               ${isPermanentFree ? "" : '<button type="button" class="primary-btn" data-account-action="permanent" data-user-id="' + escapeHTML(account.id) + '">رایگان دائمی</button>'}
               <button type="button" class="danger-btn" data-account-action="${accountControl.blocked ? "unblock" : "block"}" data-user-id="${escapeHTML(account.id)}">${accountControl.blocked ? "رفع مسدودی" : "مسدود کردن"}</button>
               ${accountControl.archived
@@ -2026,7 +2025,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.6.2";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
