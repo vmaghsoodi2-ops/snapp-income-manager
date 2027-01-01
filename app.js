@@ -292,27 +292,15 @@ function getEnabledServices(type) {
 
 function updateShiftServiceOptions() {
   const serviceSelect = $("shiftService");
-  const checkboxBox = $("shiftServiceCheckboxes");
-  if (!serviceSelect || !checkboxBox) return;
+  if (!serviceSelect) return;
   const vehicle = getVehicle($("shiftVehicle")?.value);
   const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
-  const previous = Array.from(serviceSelect.selectedOptions || []).map(option => option.value);
   const options = getEnabledServices(type);
+  // The service-manager checkboxes are the single source of truth:
+  // every enabled service is recorded for the next shift and controls its income field.
   serviceSelect.innerHTML = options.map(item =>
-    `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`
+    `<option value="${escapeHTML(item.id)}" selected>${escapeHTML(item.name)}</option>`
   ).join("");
-  const keep = previous.filter(id => options.some(item => item.id === id));
-  Array.from(serviceSelect.options).forEach(option => {
-    option.selected = keep.includes(option.value);
-  });
-  checkboxBox.innerHTML = options.length
-    ? options.map(item => `
-      <label class="shift-service-check">
-        <input type="checkbox" data-shift-service="${escapeHTML(item.id)}" ${keep.includes(item.id) ? "checked" : ""}>
-        <span>${escapeHTML(item.name)}</span>
-      </label>
-    `).join("")
-    : '<p class="muted">برای این وسیله سرویسی فعال نیست.</p>';
   renderServiceCatalog();
   updateDailyIncomeServiceFields();
 }
@@ -2389,15 +2377,10 @@ function bindEvents() {
   $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
-  $("shiftServiceCheckboxes")?.addEventListener("change", event => {
-    const checkbox = event.target?.closest?.("[data-shift-service]");
-    if (!checkbox) return;
-    const option = Array.from($("shiftService")?.options || [])
-      .find(item => item.value === checkbox.dataset.shiftService);
-    if (option) option.selected = checkbox.checked;
-    updateDailyIncomeServiceFields();
+  $("serviceCatalogType")?.addEventListener("change", () => {
+    renderServiceCatalog();
+    updateShiftServiceOptions();
   });
-  $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
   $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
   $("serviceCatalogList")?.addEventListener("change", event => {
     const checkbox = event.target?.closest?.("[data-service-toggle]");
