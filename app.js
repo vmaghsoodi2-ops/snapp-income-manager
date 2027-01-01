@@ -1097,21 +1097,31 @@ function shiftPersianDate(iso) {
   return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
 }
 function updateDailyIncomeServiceFields() {
+  // The checkboxes stay in the shift panel. This function only shows/hides
+  // matching income inputs in the daily-income panel; it never adds controls
+  // beside the shift buttons or changes the service checklist itself.
   const driverId = $("dailyIncomeDriver")?.value || $("shiftDriver")?.value || "";
   const date = $("dailyIncomeDate")?.value || today();
   const used = new Set();
-  const selectedNow = Array.from($("shiftService")?.selectedOptions || []).map(option => option.value);
-  selectedNow.forEach(id => used.add(id));
+
+  // Live selection: immediately reflect check/uncheck while preparing a shift.
+  Array.from($("shiftService")?.selectedOptions || []).forEach(option => {
+    if (option.value) used.add(option.value);
+  });
+
+  // Keep services from already completed shifts for the selected driver/date,
+  // so income from earlier shifts that day can still be entered at day's end.
   (db.shifts || []).filter(shift =>
-    (!driverId || shift.driverId === driverId) && shiftPersianDate(shift.start) === date
+    (!driverId || shift.driverId === driverId) &&
+    shiftPersianDate(shift.start) === date
   ).forEach(shift => {
     const services = Array.isArray(shift.service) ? shift.service : [shift.service].filter(Boolean);
     services.forEach(id => used.add(id));
   });
-  // Show only income fields for services selected in this shift or recorded shifts on this date.
-  document.querySelectorAll("[data-income-service]").forEach(field => {
-    const key = field.dataset.incomeService;
-    field.hidden = !used.has(key);
+
+  // Only the income fields with a matching service ID are shown.
+  document.querySelectorAll("#page-shift [data-income-service]").forEach(field => {
+    field.hidden = !used.has(field.dataset.incomeService);
   });
 }
 
