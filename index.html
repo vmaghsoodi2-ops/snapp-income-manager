@@ -188,7 +188,7 @@
         <summary>تنظیم و مدیریت سرویس‌های کاری</summary>
         <div class="service-manager-content">
         <h3>مدیریت سرویس‌های کاری</h3>
-        <p class="muted">فقط از همین فهرست سرویس‌های مورد استفاده را تیک بزن. کادر درآمد هر سرویس که تیک می‌خورد، در بخش «ثبت مجموع درآمد روزانه» نمایش داده می‌شود؛ با برداشتن تیک، کادر آن سرویس مخفی می‌شود. برای فعال‌کردن چند سرویس، چند گزینه را هم‌زمان تیک بزن.</p>
+        <p class="muted">این تیک‌ها انتخاب سرویس‌های مورد استفاده تو هستند، نه حذف سرویس از فهرست. فقط سرویس‌های تیک‌خورده کادر درآمدشان را در بخش «ثبت مجموع درآمد روزانه» نشان می‌دهند. مثلاً فقط اسنپ را تیک بزن تا فقط درآمد اسنپ دیده شود؛ اسنپ و تپسی را با هم تیک بزن تا هر دو کادر دیده شوند.</p>
         <label for="serviceCatalogType">فهرست مربوط به</label>
         <select id="serviceCatalogType">
           <option value="car">ماشین</option>
@@ -669,7 +669,7 @@
     </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۸.۸</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۸.۹</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -688,7 +688,7 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۸.۸</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۸.۹</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
@@ -713,7 +713,7 @@
     console.warn("Supabase SDK unavailable from both CDNs", error);
   }
   await loadScript("./auth.js?v=27");
-  await loadScript("./app.js?v=35");
+  await loadScript("./app.js?v=36");
 })();
 </script>
 
