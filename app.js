@@ -1412,20 +1412,27 @@ function getPeriodDates(period) {
   const end = new Date(now);
   const start = new Date(now);
 
-  if (period === "today") {
+  const tehranDate = date => {
     const parts = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Tehran",
       year: "numeric", month: "2-digit", day: "2-digit"
-    }).formatToParts(now);
+    }).formatToParts(date);
     const get = type => parts.find(part => part.type === type)?.value || "0";
-    return {
-      start: new Date(`${get("year")}-${get("month")}-${get("day")}T00:00:00+03:30`),
-      end: new Date(`${get("year")}-${get("month")}-${get("day")}T23:59:59+03:30`)
-    };
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  };
+  const todayTehran = tehranDate(now);
+  const tehranDayStart = value => new Date(`${value}T00:00:00+03:30`);
+  const tehranDayEnd = value => new Date(`${value}T23:59:59.999+03:30`);
+
+  if (period === "today") {
+    return { start: tehranDayStart(todayTehran), end: tehranDayEnd(todayTehran) };
   }
   if (period === "week") {
-    start.setDate(start.getDate() - 6);
-    start.setHours(0, 0, 0, 0);
+    // Use Tehran calendar dates, not the phone's local timezone.
+    const [year, month, day] = todayTehran.split("-").map(Number);
+    const firstDay = new Date(Date.UTC(year, month - 1, day - 6));
+    const weekStart = `${firstDay.getUTCFullYear()}-${String(firstDay.getUTCMonth() + 1).padStart(2, "0")}-${String(firstDay.getUTCDate()).padStart(2, "0")}`;
+    return { start: tehranDayStart(weekStart), end: tehranDayEnd(todayTehran) };
   } else if (period === "month" || period === "year") {
     const current = jalaliParts(now);
     start.setHours(0, 0, 0, 0);
@@ -1480,7 +1487,7 @@ function runReport() {
   });
 
   const expenses = db.expenses.filter(expense => {
-    const date = new Date(expense.date + "T12:00:00");
+    const date = new Date(expense.date + "T12:00:00+03:30");
 
     return date >= dates.start &&
       date <= dates.end &&
@@ -1489,7 +1496,7 @@ function runReport() {
   });
 
   const dailyRows = (db.dailyIncomes || []).filter(item => {
-    const date = new Date(item.date + "T12:00:00");
+    const date = new Date(item.date + "T12:00:00+03:30");
     return date >= dates.start && date <= dates.end &&
       (!applyDriverFilter || !driverId || item.driverId === driverId) &&
       (!vehicleId || item.vehicleId === vehicleId);
