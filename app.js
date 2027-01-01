@@ -451,19 +451,13 @@ function applyRoleVisibility() {
   const adminButton = document.querySelector('.nav-btn[data-page="admin"]');
   if (adminButton) adminButton.hidden = !isAdminUser();
   const driverButton = document.querySelector('.nav-btn[data-page="drivers"]');
-  const restrictedDriver = !!window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser();
-  if (driverButton) driverButton.hidden = restrictedDriver;
-  if (restrictedDriver && document.getElementById("page-drivers")?.classList.contains("active")) showPage("home");
+  if (driverButton) driverButton.hidden = false;
   if (!isAdminUser() && document.getElementById("page-admin")?.classList.contains("active")) {
     showPage("home");
   }
 }
 
 function showPage(name) {
-  if (name === "drivers" && window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) {
-    showMessage("در حساب راننده فقط اطلاعات راننده خودتان قابل استفاده است.");
-    name = "home";
-  }
   if (name === "admin" && !isAdminUser()) {
     showMessage("دسترسی مدیریت فقط برای حساب مدیر تأییدشده فعال است.");
     name = "home";
@@ -583,28 +577,30 @@ function clearDriverForm() {
 }
 
 function renderDrivers() {
-  if (window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) return;
   const list = $("driverList");
   if (!list) return;
 
   const search = ($("driverSearch")?.value || "").trim();
-
-  const drivers = db.drivers.filter(driver =>
-    driver.name.includes(search) || driver.mobile.includes(search)
+  const drivers = getVisibleDrivers().filter(driver =>
+    String(driver.name || "").includes(search) ||
+    String(driver.mobile || "").includes(search)
   );
+  const canManageDrivers = isAdminUser();
 
   if (!drivers.length) {
-    list.innerHTML = '<p class="empty-state">راننده‌ای پیدا نشد.</p>';
+    list.innerHTML = '<p class="empty-state">اطلاعات راننده ثبت نشده است.</p>';
     return;
   }
 
   list.innerHTML = drivers.map(driver => `
     <div class="item-card">
-      <strong>${escapeHTML(driver.name)}</strong>
+      <strong>${escapeHTML(driver.name || "راننده")}</strong>
       <p>موبایل: ${escapeHTML(driver.mobile || "ثبت نشده")}</p>
-      <p>فعالیت: ${escapeHTML(driver.service)}</p>
-      <button class="secondary-btn" data-edit-driver="${driver.id}">ویرایش</button>
-      <button class="danger-btn" data-delete-driver="${driver.id}">حذف</button>
+      <p>فعالیت: ${escapeHTML(driver.service || "ثبت نشده")}</p>
+      ${canManageDrivers ? `
+        <button class="secondary-btn" data-edit-driver="${driver.id}">ویرایش</button>
+        <button class="danger-btn" data-delete-driver="${driver.id}">حذف</button>
+      ` : '<p class="muted">این حساب فقط اطلاعات خودش را مشاهده می‌کند. سوابق کاری در بخش گزارش‌ها قرار دارد.</p>'}
     </div>
   `).join("");
 }
@@ -2971,6 +2967,26 @@ async function startForSignedInUser(user) {
     } else {
       ownDriver.authUserId = user.id;
       if (!ownDriver.mobile && accountPhone) ownDriver.mobile = accountPhone;
+    }
+
+    // A driver's private ledger may contain older records linked to a
+    // pre-registration local driver ID. Reattach only orphaned references
+    // inside this driver's own RLS-isolated ledger to their authenticated profile.
+    if (!isAdminUser()) {
+      const knownDriverIds = new Set(db.drivers.map(driver => driver.id));
+      const isLegacyReference = id => !id || !knownDriverIds.has(id);
+      db.shifts = db.shifts.map(item =>
+        isLegacyReference(item.driverId) ? { ...item, driverId: ownDriver.id } : item
+      );
+      db.expenses = db.expenses.map(item =>
+        isLegacyReference(item.driverId) ? { ...item, driverId: ownDriver.id } : item
+      );
+      db.dailyIncomes = db.dailyIncomes.map(item =>
+        isLegacyReference(item.driverId) ? { ...item, driverId: ownDriver.id } : item
+      );
+      db.vehicles = db.vehicles.map(item =>
+        isLegacyReference(item.ownerId) ? { ...item, ownerId: ownDriver.id } : item
+      );
     }
 
     init();
