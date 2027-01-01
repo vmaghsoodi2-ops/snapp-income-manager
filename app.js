@@ -302,13 +302,15 @@ function getServiceCatalog() {
   // Normalize service IDs saved by older releases so their income fields match.
   db.settings.serviceCatalog.forEach(item => {
     item.id = canonicalServiceId(item.id, item.name, item.type || "car");
+    // Migrate the old enabled checkbox state into the new active selection once.
+    if (typeof item.selected !== "boolean") item.selected = item.enabled !== false;
   });
   return db.settings.serviceCatalog;
 }
 
 function getEnabledServices(type) {
-  // Motorcycles start with one generic delivery option; user-added services remain available.
-  return getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
+  // The manager checkboxes are the driver's active-service selection for this vehicle type.
+  return getServiceCatalog().filter(item => item.type === type && item.selected !== false);
 }
 
 function updateShiftServiceOptions() {
@@ -333,7 +335,7 @@ function renderServiceCatalog() {
   const items = getServiceCatalog().filter(item => item.type === type);
   list.innerHTML = items.map(item => `
     <label class="service-option-row">
-      <input type="checkbox" data-service-toggle="${escapeHTML(item.id)}" ${item.enabled !== false ? "checked" : ""}>
+      <input type="checkbox" data-service-toggle="${escapeHTML(item.id)}" ${item.selected !== false ? "checked" : ""}>
       <span>${escapeHTML(item.name)}</span>
       ${item.builtIn ? '<small>پیش‌فرض</small>' : `<button type="button" class="danger-btn" data-service-delete="${escapeHTML(item.id)}">حذف</button>`}
     </label>
@@ -356,14 +358,11 @@ function addCustomService() {
   showMessage("سرویس جدید اضافه شد.");
 }
 
-function toggleService(id, enabled) {
+function toggleService(id, selected) {
   const item = getServiceCatalog().find(service => service.id === id);
   if (!item) return;
-  item.enabled = !!enabled;
-  if (!getEnabledServices(item.type).length) {
-    item.enabled = true;
-    showMessage("حداقل یک سرویس برای هر نوع وسیله باید فعال باشد.");
-  }
+  // This checkbox selects which income field is active; it does not delete or disable the service.
+  item.selected = !!selected;
   saveDB();
   updateShiftServiceOptions();
 }
@@ -2233,7 +2232,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.8.8";
+const APP_VERSION = "1.8.9";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
