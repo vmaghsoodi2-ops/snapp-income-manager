@@ -220,10 +220,7 @@ const SHIFT_SERVICE_OPTIONS = {
     ["personal", "فعالیت شخصی / سایر"]
   ],
   motorcycle: [
-    ["delivery", "پیک موتوری"],
-    ["snapp_motor", "اسنپ موتوری"],
-    ["tapsi_motor", "تپسی موتوری"],
-    ["personal", "فعالیت شخصی / سایر"]
+    ["delivery", "پیک موتوری"]
   ]
 };
 
@@ -275,23 +272,34 @@ function getServiceCatalog() {
 }
 
 function getEnabledServices(type) {
-  return getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
+  const catalog = getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
+  // Motorcycle shifts intentionally offer only the delivery service.
+  return type === "motorcycle" ? catalog.filter(item => item.id === "delivery") : catalog;
 }
 
 function updateShiftServiceOptions() {
   const serviceSelect = $("shiftService");
-  if (!serviceSelect) return;
+  const checkboxBox = $("shiftServiceCheckboxes");
+  if (!serviceSelect || !checkboxBox) return;
   const vehicle = getVehicle($("shiftVehicle")?.value);
   const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
   const previous = Array.from(serviceSelect.selectedOptions || []).map(option => option.value);
   const options = getEnabledServices(type);
-  serviceSelect.innerHTML = options.length
-    ? options.map(item => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`).join("")
-    : '<option value="" disabled>ابتدا یک سرویس برای این وسیله فعال کن</option>';
+  serviceSelect.innerHTML = options.map(item =>
+    `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)}</option>`
+  ).join("");
   const keep = previous.filter(id => options.some(item => item.id === id));
   Array.from(serviceSelect.options).forEach(option => {
     option.selected = keep.includes(option.value);
   });
+  checkboxBox.innerHTML = options.length
+    ? options.map(item => `
+      <label class="shift-service-check">
+        <input type="checkbox" data-shift-service="${escapeHTML(item.id)}" ${keep.includes(item.id) ? "checked" : ""}>
+        <span>${escapeHTML(item.name)}</span>
+      </label>
+    `).join("")
+    : '<p class="muted">برای این وسیله سرویسی فعال نیست.</p>';
   renderServiceCatalog();
 }
 
@@ -299,7 +307,9 @@ function renderServiceCatalog() {
   const list = $("serviceCatalogList");
   if (!list) return;
   const type = $("serviceCatalogType")?.value || $("shiftVehicleType")?.value || "car";
-  const items = getServiceCatalog().filter(item => item.type === type);
+  const items = getServiceCatalog().filter(item =>
+    item.type === type && (type !== "motorcycle" || item.id === "delivery")
+  );
   list.innerHTML = items.map(item => `
     <label class="service-option-row">
       <input type="checkbox" data-service-toggle="${escapeHTML(item.id)}" ${item.enabled !== false ? "checked" : ""}>
@@ -311,6 +321,10 @@ function renderServiceCatalog() {
 
 function addCustomService() {
   const type = $("serviceCatalogType")?.value || "car";
+  if (type === "motorcycle") {
+    showMessage("برای موتور فقط سرویس پیک موتوری فعال است.");
+    return;
+  }
   const input = $("newServiceName");
   const name = String(input?.value || "").trim();
   if (name.length < 2) return showMessage("نام سرویس جدید را وارد کن.");
@@ -2357,13 +2371,14 @@ function bindEvents() {
   $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
   $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
-  $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
-  $("selectAllShiftServicesBtn")?.addEventListener("click", () => {
-    const select = $("shiftService");
-    if (!select) return;
-    Array.from(select.options).forEach(option => { option.selected = !option.disabled; });
-    showMessage("همه سرویس‌های فعال برای این شیفت انتخاب شدند.");
+  $("shiftServiceCheckboxes")?.addEventListener("change", event => {
+    const checkbox = event.target?.closest?.("[data-shift-service]");
+    if (!checkbox) return;
+    const option = Array.from($("shiftService")?.options || [])
+      .find(item => item.value === checkbox.dataset.shiftService);
+    if (option) option.selected = checkbox.checked;
   });
+  $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
   $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
   $("serviceCatalogList")?.addEventListener("change", event => {
     const checkbox = event.target?.closest?.("[data-service-toggle]");
