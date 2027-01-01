@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg?v=36">
   <link rel="apple-touch-icon" href="./icon.svg?v=36">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 
@@ -182,19 +182,10 @@
         <option value="">انتخاب وسیله</option>
       </select>
 
-      <label for="shiftService">سرویس‌های فعال این شیفت (چند انتخابی)</label>
-      <select id="shiftService" multiple size="3" aria-describedby="shiftServiceHelp">
-        <option value="snapp">اسنپ خودرو</option>
-        <option value="tapsi">تپسی خودرو</option>
-        <option value="intercity">مسافر بین‌راهی</option>
-        <option value="taxi">تاکسی شهری</option>
-        <option value="delivery">پیک موتوری</option>
-        <option value="snapp_motor">اسنپ موتوری</option>
-        <option value="tapsi_motor">تپسی موتوری</option>
-        <option value="personal">فعالیت شخصی</option>
-      </select>
-      <p id="shiftServiceHelp" class="muted">برای انتخاب چند مورد، روی هر سرویس بزن؛ سرویس‌های غیرفعال را از بخش مدیریت پایین خاموش کن.</p>
-      <button id="selectAllShiftServicesBtn" type="button" class="secondary-btn">انتخاب همه سرویس‌های فعال</button>
+      <label>سرویس‌های فعال این شیفت</label>
+      <select id="shiftService" multiple hidden aria-hidden="true" tabindex="-1"></select>
+      <div id="shiftServiceCheckboxes" class="shift-service-checklist" aria-describedby="shiftServiceHelp"></div>
+      <p id="shiftServiceHelp" class="muted">برای انتخاب سرویس، فقط تیک کنار نام آن را بزن. برای ماشین چند سرویس و برای موتور فقط پیک موتوری نمایش داده می‌شود.</p>
 
       <details class="service-manager">
         <summary>تنظیم و مدیریت سرویس‌های کاری</summary>
@@ -725,7 +716,7 @@
     console.warn("Supabase SDK unavailable from both CDNs", error);
   }
   await loadScript("./auth.js?v=27");
-  await loadScript("./app.js?v=29");
+  await loadScript("./app.js?v=30");
 })();
 </script>
 
