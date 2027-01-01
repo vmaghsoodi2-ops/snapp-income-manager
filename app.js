@@ -319,8 +319,7 @@ function updateShiftServiceOptions() {
   const vehicle = getVehicle($("shiftVehicle")?.value);
   const type = vehicle?.type || $("shiftVehicleType")?.value || "car";
   const options = getEnabledServices(type);
-  // The service-manager checkboxes are the single source of truth:
-  // every enabled service is recorded for the next shift and controls its income field.
+  // Only checked services are selected. An unchecked service must not activate its income field.
   serviceSelect.innerHTML = options.map(item =>
     `<option value="${escapeHTML(item.id)}" selected>${escapeHTML(item.name)}</option>`
   ).join("");
@@ -1119,9 +1118,8 @@ function updateDailyIncomeServiceFields() {
       used.add(canonicalServiceId(option.value, item?.name || option.textContent || "", item?.type || "car"));
     }
   });
-  // Also read the currently enabled catalog directly, avoiding stale hidden-select values.
-  const activeType = getVehicle($("shiftVehicle")?.value)?.type || $("shiftVehicleType")?.value || "car";
-  getEnabledServices(activeType).forEach(item => used.add(canonicalServiceId(item.id, item.name, item.type)));
+  // Do not add every catalog item here: only checked services above and
+  // services actually used in completed shifts below may reveal income fields.
 
   // Keep services from already completed shifts for the selected driver/date,
   // so income from earlier shifts that day can still be entered at day's end.
@@ -2232,7 +2230,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.8.9";
+const APP_VERSION = "1.9.0";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
