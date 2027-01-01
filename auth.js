@@ -557,13 +557,14 @@
       if(!cleanTitle||!cleanBody||cleanTitle.length>120||cleanBody.length>2000) throw new Error("عنوان و متن اطلاعیه را کامل وارد کنید.");
       const {data,error}=await client.from("profiles").select("id");
       if(error) throw error;
-      const rows=(data||[]).filter(x=>x.id!==window.driverLedgerUser.id).map(x=>({
+      const recipients=(data||[]);
+      const rows=recipients.map(x=>({
         user_id:x.id,title:cleanTitle,body:cleanBody,kind:"announcement"
       }));
-      if(!rows.length) throw new Error("هنوز راننده ثبت‌نام‌شده‌ای وجود ندارد.");
+      if(!rows.some(x=>x.user_id!==window.driverLedgerUser.id)) throw new Error("هنوز راننده ثبت‌نام‌شده‌ای وجود ندارد.");
       const result=await client.from("user_notifications").insert(rows);
       if(result.error) throw result.error;
-      return rows.length;
+      return rows.filter(x=>x.user_id!==window.driverLedgerUser.id).length;
     },
     subscribe(onChange) {
       const user=requireSignedIn();
