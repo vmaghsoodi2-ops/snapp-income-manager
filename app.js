@@ -1024,6 +1024,7 @@ function endShift() {
   clearShiftInputs();
   renderShiftHistory();
   renderHome();
+  updateDailyIncomeServiceFields();
   showMessage("شیفت پایان یافت و ذخیره شد؛ هر زمان خواستید می‌توانید شیفت جدید شروع کنید.");
 }
 
