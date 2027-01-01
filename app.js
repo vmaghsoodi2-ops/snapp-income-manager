@@ -379,14 +379,28 @@ function deleteCustomService(id) {
   showMessage("سرویس از فهرست حذف شد؛ سوابق قبلی باقی است.");
 }
 
+function getVisibleDrivers() {
+  if (isAdminUser() || !window.driverLedgerUser || window.driverLedgerUser.isLocal) return db.drivers;
+  const userId = window.driverLedgerUser.id;
+  return db.drivers.filter(driver => driver.authUserId === userId || driver.id === userId);
+}
+
 function refreshSelects() {
-  fillSelect("shiftDriver", db.drivers, "انتخاب راننده", x => x.name);
-  fillSelect("vehicleOwner", db.drivers, "انتخاب راننده", x => x.name);
-  fillSelect("expenseDriver", db.drivers, "انتخاب راننده", x => x.name);
-  fillSelect("reportDriver", db.drivers, "همه راننده‌ها", x => x.name);
+  const visibleDrivers = getVisibleDrivers();
+  fillSelect("shiftDriver", visibleDrivers, "انتخاب راننده", x => x.name);
+  fillSelect("vehicleOwner", visibleDrivers, "انتخاب راننده", x => x.name);
+  fillSelect("expenseDriver", visibleDrivers, "انتخاب راننده", x => x.name);
+  fillSelect("reportDriver", visibleDrivers, isAdminUser() ? "همه راننده‌ها" : "راننده من", x => x.name);
 
   updateShiftVehicleOptions();
-  fillSelect("dailyIncomeDriver", db.drivers, "انتخاب راننده", x => x.name);
+  fillSelect("dailyIncomeDriver", visibleDrivers, "انتخاب راننده", x => x.name);
+  if (!isAdminUser() && window.driverLedgerUser && !window.driverLedgerUser.isLocal) {
+    const ownId = visibleDrivers[0]?.id || window.driverLedgerUser.id;
+    ["shiftDriver", "vehicleOwner", "expenseDriver", "reportDriver", "dailyIncomeDriver"].forEach(id => {
+      const field = $(id);
+      if (field) { field.value = ownId; field.disabled = true; }
+    });
+  }
   fillSelect("dailyIncomeVehicle", db.vehicles, "همه وسایل", x => x.model);
   fillSelect("expenseVehicle", db.vehicles, "انتخاب وسیله", x => x.model);
   fillSelect("reportVehicle", db.vehicles, "همه وسایل", x => x.model);
@@ -402,12 +416,20 @@ function isAdminUser() {
 function applyRoleVisibility() {
   const adminButton = document.querySelector('.nav-btn[data-page="admin"]');
   if (adminButton) adminButton.hidden = !isAdminUser();
+  const driverButton = document.querySelector('.nav-btn[data-page="drivers"]');
+  const restrictedDriver = !!window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser();
+  if (driverButton) driverButton.hidden = restrictedDriver;
+  if (restrictedDriver && document.getElementById("page-drivers")?.classList.contains("active")) showPage("home");
   if (!isAdminUser() && document.getElementById("page-admin")?.classList.contains("active")) {
     showPage("home");
   }
 }
 
 function showPage(name) {
+  if (name === "drivers" && window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) {
+    showMessage("در حساب راننده فقط اطلاعات راننده خودتان قابل استفاده است.");
+    name = "home";
+  }
   if (name === "admin" && !isAdminUser()) {
     showMessage("دسترسی مدیریت فقط برای حساب مدیر تأییدشده فعال است.");
     name = "home";
@@ -452,6 +474,10 @@ function bindNavigation() {
 /* راننده‌ها */
 
 function saveDriver() {
+  if (window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) {
+    showMessage("ثبت یا ویرایش راننده دیگر فقط از طریق مدیر امکان‌پذیر است.");
+    return;
+  }
   const name = $("driverName").value.trim();
   const mobile = $("driverMobile").value.trim();
   const service = $("driverService").value;
@@ -523,6 +549,7 @@ function clearDriverForm() {
 }
 
 function renderDrivers() {
+  if (window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) return;
   const list = $("driverList");
   if (!list) return;
 
@@ -549,6 +576,7 @@ function renderDrivers() {
 }
 
 function editDriver(id) {
+  if (window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) return;
   const driver = getDriver(id);
   if (!driver) return;
 
@@ -562,6 +590,7 @@ function editDriver(id) {
 }
 
 function deleteDriver(id) {
+  if (window.driverLedgerUser && !window.driverLedgerUser.isLocal && !isAdminUser()) return;
   const driver = getDriver(id);
   if (!driver) return;
 
