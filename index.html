@@ -496,9 +496,13 @@
       <p>برای گزارش یک روز، ماه، سال یا هر بازه دلخواه، تاریخ‌ها را انتخاب کنید و گزارش را ببینید.</p>
       <label for="reportFrom">از تاریخ (شمسی)</label>
       <input id="reportFrom" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۲" autocomplete="off">
+      <button id="reportFromPickBtn" class="secondary-btn jalali-picker-trigger" type="button">انتخاب تاریخ شروع</button>
+      <div id="reportFromCalendar" class="jalali-calendar" hidden></div>
 
       <label for="reportTo">تا تاریخ (شمسی)</label>
       <input id="reportTo" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۲" autocomplete="off">
+      <button id="reportToPickBtn" class="secondary-btn jalali-picker-trigger" type="button">انتخاب تاریخ پایان</button>
+      <div id="reportToCalendar" class="jalali-calendar" hidden></div>
 
       <label for="reportDriver">راننده</label>
       <select id="reportDriver">
@@ -662,7 +666,7 @@
     console.warn("Supabase SDK unavailable from both CDNs", error);
   }
   await loadScript("./auth.js?v=27");
-  await loadScript("./app.js?v=59");
+  await loadScript("./app.js?v=60");
 })();
 </script>
 
