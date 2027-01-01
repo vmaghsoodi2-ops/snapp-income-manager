@@ -2299,7 +2299,8 @@ async function sendDriverBroadcast() {
     const count = await window.driverLedgerSupport.broadcast($("broadcastTitle")?.value, $("broadcastBody")?.value);
     $("broadcastTitle").value = "";
     $("broadcastBody").value = "";
-    showMessage("اطلاعیه برای " + money(count) + " راننده ارسال شد.");
+    showMessage("اطلاعیه برای " + money(count) + " راننده ارسال شد؛ نسخه‌ای هم در پنل مدیر ثبت شد.");
+    await loadNotifications();
   } catch (error) {
     showMessage(error.message || "ارسال اطلاعیه ناموفق بود.");
   }
