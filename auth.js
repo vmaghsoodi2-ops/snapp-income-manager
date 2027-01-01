@@ -458,6 +458,49 @@
       }
       return items;
     },
+    async listReferralReportForAdmin() {
+      requireAdmin();
+      const [codesResult, conversionsResult, requestsResult] = await Promise.all([
+        client.from("referral_codes").select("id,user_id,code,active,created_at").order("created_at",{ascending:true}),
+        client.from("referral_conversions").select("id,referral_code_id,referrer_id,referred_id,status,paid_at,created_at").order("created_at",{ascending:false}),
+        client.from("payment_requests").select("id,user_id,referral_code,status,created_at,reviewed_at").not("referral_code","is",null).order("created_at",{ascending:false}).limit(500)
+      ]);
+      if(codesResult.error) throw codesResult.error;
+      if(conversionsResult.error) throw conversionsResult.error;
+      if(requestsResult.error) throw requestsResult.error;
+      const codes=codesResult.data||[], conversions=conversionsResult.data||[], requests=requestsResult.data||[];
+      const ids=[...new Set([...codes.map(x=>x.user_id),...conversions.flatMap(x=>[x.referrer_id,x.referred_id]),...requests.map(x=>x.user_id)].filter(Boolean))];
+      let profiles=[];
+      if(ids.length){
+        const result=await client.from("profiles").select("id,full_name,phone").in("id",ids);
+        if(result.error) throw result.error;
+        profiles=result.data||[];
+      }
+      const profileMap=new Map(profiles.map(x=>[x.id,x]));
+      const codeMap=new Map(codes.map(x=>[String(x.code).toUpperCase(),x]));
+      const rows=new Map();
+      for(const item of conversions){
+        rows.set(item.referred_id,{referrer_id:item.referrer_id,referred_id:item.referred_id,code:codes.find(c=>c.id===item.referral_code_id)?.code||"",status:item.status==="paid"?"paid":"registered",created_at:item.created_at,paid_at:item.paid_at});
+      }
+      for(const request of requests){
+        const code=codeMap.get(String(request.referral_code||"").trim().toUpperCase());
+        if(!code || code.user_id===request.user_id) continue;
+        const prior=rows.get(request.user_id)||{};
+        rows.set(request.user_id,{...prior,referrer_id:code.user_id,referred_id:request.user_id,code:code.code,
+          status:request.status==="approved"?"paid":request.status==="pending"?"pending":request.status==="rejected"?"rejected":(prior.status||"registered"),
+          created_at:request.created_at||prior.created_at,reviewed_at:request.reviewed_at||null});
+      }
+      const items=[...rows.values()].map(x=>({...x,referrer:profileMap.get(x.referrer_id)||{},referred:profileMap.get(x.referred_id)||{}}))
+        .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+      const summaries=codes.map(code=>{
+        const mine=items.filter(x=>x.referrer_id===code.user_id);
+        return {...code,profile:profileMap.get(code.user_id)||{},
+          totalCount:mine.length,paidCount:mine.filter(x=>x.status==="paid").length,
+          pendingCount:mine.filter(x=>x.status==="pending").length,
+          rejectedCount:mine.filter(x=>x.status==="rejected").length};
+      }).sort((a,b)=>b.totalCount-a.totalCount);
+      return {summaries,items};
+    },
     async review(id,status,note) {
       requireAdmin();
       if(!["approved","rejected"].includes(status)) throw new Error("وضعیت بررسی معتبر نیست.");
