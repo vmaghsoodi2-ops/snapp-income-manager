@@ -1186,8 +1186,41 @@ function renderDailyIncomeHistory() {
       <p class="daily-net-result">خالص پس از کسر استهلاک و هزینه‌ها: <strong>${money(summary.net)}</strong> تومان</p>
       ${breakdown ? `<p>${escapeHTML(breakdown)}</p>` : ""}
       ${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}
+      <button type="button" class="secondary-btn" data-edit-daily-income="${escapeHTML(item.id)}">ویرایش مبلغ کل روز</button>
     </div>`;
   }).join("") : '<p class="empty-state">درآمد روزانه‌ای ثبت نشده است.</p>';
+}
+
+function editDailyIncomeAmount(id) {
+  const record = (db.dailyIncomes || []).find(item => item.id === id);
+  if (!record) return showMessage("رکورد درآمد روزانه پیدا نشد.");
+  const raw = prompt("مبلغ صحیح درآمد کل این روز را به تومان وارد کنید:", String(record.amount || ""));
+  if (raw === null) return;
+  const amount = number(raw);
+  if (!amount) return showMessage("مبلغ باید بیشتر از صفر باشد؛ هیچ تغییری ذخیره نشد.");
+  const hasBreakdown = Object.values(record.sourceAmounts || {}).some(value => number(value) > 0);
+  const hasAllocations = Array.isArray(record.allocations) && record.allocations.length > 0;
+  const warning = hasBreakdown || hasAllocations
+    ? "با اصلاح مبلغ کل، جزئیات مبالغ سرویس‌ها و تقسیم قبلی درآمد بین شیفت‌ها پاک می‌شود تا گزارش اشتباه نمایش داده نشود. کیلومتر، GPS، زمان شیفت و استهلاک تغییر نمی‌کنند. ادامه می‌دهید؟"
+    : "مبلغ درآمد روزانه اصلاح شود؟ کیلومتر، GPS و استهلاک تغییر نمی‌کنند.";
+  if (!confirm(warning)) return;
+  (record.allocations || []).forEach(item => {
+    const shift = (db.shifts || []).find(row => row.id === item.shiftId);
+    if (shift) shift.income = 0;
+  });
+  record.amount = amount;
+  record.sourceAmounts = {};
+  record.allocations = [];
+  record.allocationTotal = 0;
+  record.allocationUpdatedAt = null;
+  record.updatedAt = new Date().toISOString();
+  if (!saveDB()) return;
+  renderDailyIncomeHistory();
+  renderDailyIncomeAllocation();
+  renderShiftHistory();
+  renderHome();
+  runReport();
+  showMessage("مبلغ کل درآمد روز اصلاح و گزارش‌ها به‌روزرسانی شد.");
 }
 
 function renderShiftHistory() {
@@ -2150,7 +2183,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.7.9";
+const APP_VERSION = "1.8.0";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2350,6 +2383,10 @@ function bindEvents() {
   });
   $("dailyIncomeAmount")?.addEventListener("input", () => {
     ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
+  });
+  $("dailyIncomeHistory")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-edit-daily-income]");
+    if (button) editDailyIncomeAmount(button.dataset.editDailyIncome);
   });
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
   $("dailyIncomeDriver")?.addEventListener("change", () => { updateDailyIncomeServiceFields(); renderDailyIncomeAllocation(); });
