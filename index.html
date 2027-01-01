@@ -221,8 +221,8 @@
       <select id="dailyIncomeDriver"><option value="">انتخاب راننده</option></select>
       <label for="dailyIncomeVehicle">وسیله نقلیه (اختیاری)</label>
       <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
-      <label for="dailyIncomeDate">تاریخ</label>
-      <input id="dailyIncomeDate" type="date">
+      <label for="dailyIncomeDate">تاریخ درآمد روزانه (شمسی)</label>
+      <input id="dailyIncomeDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۲" autocomplete="off">
       <p class="muted">درآمد اسنپ، تپسی، مسافر بین‌راهی یا هر فعالیت دیگری را با هم جمع کن و فقط مبلغ نهایی را اینجا وارد کن.</p>
       <label for="dailyIncomeAmount">جمع کل درآمد روز (تومان)</label>
       <input id="dailyIncomeAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="جمع کل درآمد روز">
@@ -388,8 +388,8 @@
       <label for="expenseAmount">مبلغ (تومان)</label>
       <input id="expenseAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
 
-      <label for="expenseDate">تاریخ هزینه</label>
-      <input id="expenseDate" type="date">
+      <label for="expenseDate">تاریخ هزینه (شمسی)</label>
+      <input id="expenseDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۲" autocomplete="off">
 
       <label for="expenseNote">توضیحات</label>
       <textarea id="expenseNote" placeholder="شرح هزینه"></textarea>
@@ -436,8 +436,8 @@
       <select id="paymentReward"><option value="">بدون تخفیف</option></select>
       <label for="paymentReferralCode">کد معرف شخصی که شما را معرفی کرده (اختیاری)</label>
       <input id="paymentReferralCode" type="text" maxlength="20" placeholder="کد معرف راننده">
-      <label for="paymentDate">تاریخ واریز</label>
-      <input id="paymentDate" type="date">
+      <label for="paymentDate">تاریخ واریز (شمسی)</label>
+      <input id="paymentDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۱۲" autocomplete="off">
       <label for="paymentTracking">شماره پیگیری (در صورت وجود)</label>
       <input id="paymentTracking" type="text" maxlength="100" placeholder="شماره پیگیری یا کد مرجع">
       <label for="paymentReceipt">تصویر رسید یا فایل PDF (حداکثر ۵ مگابایت)</label>
@@ -662,7 +662,7 @@
     console.warn("Supabase SDK unavailable from both CDNs", error);
   }
   await loadScript("./auth.js?v=27");
-  await loadScript("./app.js?v=57");
+  await loadScript("./app.js?v=59");
 })();
 </script>
 
