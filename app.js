@@ -220,6 +220,8 @@ const SHIFT_SERVICE_OPTIONS = {
     ["personal", "فعالیت شخصی / سایر"]
   ],
   motorcycle: [
+    ["snapp_motor", "اسنپ موتوری"],
+    ["tapsi_motor", "تپسی موتوری"],
     ["delivery", "پیک موتوری"]
   ]
 };
@@ -267,6 +269,18 @@ function defaultServiceCatalog() {
 function getServiceCatalog() {
   if (!Array.isArray(db.settings.serviceCatalog)) {
     db.settings.serviceCatalog = defaultServiceCatalog();
+  } else {
+    // Add newly supported built-in motorcycle services to existing users without
+    // overwriting their custom services or enabled/disabled choices.
+    for (const [id, name] of [
+      ["snapp_motor", "اسنپ موتوری"],
+      ["tapsi_motor", "تپسی موتوری"],
+      ["delivery", "پیک موتوری"]
+    ]) {
+      if (!db.settings.serviceCatalog.some(item => item.id === id && item.type === "motorcycle")) {
+        db.settings.serviceCatalog.push({ id, type: "motorcycle", name, enabled: true, builtIn: true });
+      }
+    }
   }
   return db.settings.serviceCatalog;
 }
