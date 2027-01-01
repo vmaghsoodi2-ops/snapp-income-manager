@@ -73,6 +73,40 @@ const today = () => {
   return `${get("year")}-${get("month")}-${get("day")}`;
 };
 
+function jalaliDateText(value) {
+  if (!value) return "";
+  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))
+    ? new Date(String(value) + "T12:00:00+03:30")
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const get = type => parts.find(part => part.type === type)?.value || "";
+  return `${get("year")}/${String(get("month")).padStart(2,"0")}/${String(get("day")).padStart(2,"0")}`;
+}
+
+function gregorianDateFromJalali(value) {
+  const normalized = String(value || "")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .trim();
+  if (!normalized) return "";
+  const match = normalized.match(/^(\\d{4})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{1,2})$/);
+  if (!match) return null;
+  const wanted = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  if (wanted.month < 1 || wanted.month > 12 || wanted.day < 1 || wanted.day > 31) return null;
+  for (let stamp = Date.UTC(wanted.year + 621, 0, 1); stamp < Date.UTC(wanted.year + 623, 0, 1); stamp += 86400000) {
+    const candidate = new Date(stamp + 9 * 3600000);
+    const parts = jalaliParts(candidate);
+    if (parts.year === wanted.year && parts.month === wanted.month && parts.day === wanted.day) {
+      const date = new Date(stamp);
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
+    }
+  }
+  return null;
+}
+
 const makeId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -1094,12 +1128,13 @@ function clearShiftInputs() {
 function saveDailyIncome() {
   const amount = number($("dailyIncomeAmount")?.value);
   const driverId = $("dailyIncomeDriver")?.value || "";
-  const date = $("dailyIncomeDate")?.value || today();
+  const dateText = $("dailyIncomeDate")?.value || jalaliDateText(today());
+  const date = gregorianDateFromJalali(dateText) || "";
   if (db.activeShift) {
     showMessage("ابتدا شیفت باز را پایان دهید، سپس درآمد کل روز را ثبت کنید.");
     return;
   }
-  if (!driverId || !amount) {
+  if (!driverId || !amount || !date) {
     showMessage("راننده و درآمد کل روز را وارد کنید.");
     return;
   }
@@ -1296,7 +1331,7 @@ function saveExpense() {
     vehicleId: $("expenseVehicle").value,
     category,
     amount,
-    date: $("expenseDate").value || today(),
+    date: gregorianDateFromJalali($("expenseDate").value || jalaliDateText(today())) || today(),
     note: $("expenseNote").value.trim()
   };
 
@@ -1326,7 +1361,7 @@ function clearExpenseForm() {
   $("expenseVehicle").value = "";
   $("expenseCategory").value = "fuel";
   $("expenseAmount").value = "";
-  $("expenseDate").value = today();
+  $("expenseDate").value = jalaliDateText(today());
   $("expenseNote").value = "";
 }
 
@@ -1378,7 +1413,7 @@ function editExpense(id) {
   $("expenseVehicle").value = expense.vehicleId || "";
   $("expenseCategory").value = expense.category;
   $("expenseAmount").value = expense.amount;
-  $("expenseDate").value = expense.date;
+  $("expenseDate").value = jalaliDateText(expense.date);
   $("expenseNote").value = expense.note || "";
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1478,8 +1513,8 @@ function getPeriodDates(period) {
   } else if (period === "custom") {
     const fromText = $("reportFrom").value;
     const toText = $("reportTo").value;
-    const from = fromText ? parseJalaliReportDate(fromText) : "";
-    const to = toText ? parseJalaliReportDate(toText) : "";
+    const from = fromText ? gregorianDateFromJalali(fromText) : "";
+    const to = toText ? gregorianDateFromJalali(toText) : "";
 
     if ((fromText && !from) || (toText && !to)) {
       showMessage("تاریخ را شمسی و به شکل ۱۴۰۵/۱۰/۱۲ وارد کنید.");
@@ -1971,9 +2006,10 @@ async function submitPaymentRequest() {
   const months = Number($("paymentPlan")?.value || 1);
   if (!Number.isInteger(months) || months < 1 || months > 60) return showMessage("مدت اشتراک باید بین ۱ تا ۶۰ ماه باشد.");
   const amount = getPlanPrice(months, paymentSettingsCache.subscription_config || db.settings);
-  const transferredAt = $("paymentDate")?.value;
+  const transferredAtText = $("paymentDate")?.value;
+  const transferredAt = gregorianDateFromJalali(transferredAtText);
   if (!file) return showMessage("تصویر یا PDF رسید را انتخاب کنید.");
-  if (!transferredAt) return showMessage("تاریخ واریز را وارد کنید.");
+  if (!transferredAtText || !transferredAt) return showMessage("تاریخ واریز را شمسی و به شکل ۱۴۰۵/۱۰/۱۲ وارد کنید.");
   if (!amount) return showMessage("مبلغ این طرح توسط مدیر تنظیم نشده است.");
   const button = $("submitPaymentBtn");
   if (button) button.disabled = true;
@@ -2432,7 +2468,7 @@ function bindEvents() {
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
   $("dailyIncomeDriver")?.addEventListener("change", () => { updateDailyIncomeServiceFields(); renderDailyIncomeAllocation(); });
   $("dailyIncomeDate")?.addEventListener("change", () => { updateDailyIncomeServiceFields(); renderDailyIncomeAllocation(); });
-  if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = today();
+  if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = jalaliDateText(today());
   updateDailyIncomeServiceFields();
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
@@ -2723,7 +2759,7 @@ function init() {
 
   renderAll();
   void initPaymentSupport();
-  if ($("paymentDate") && !$("paymentDate").value) $("paymentDate").value = today();
+  if ($("paymentDate") && !$("paymentDate").value) $("paymentDate").value = jalaliDateText(today());
 
   const signedInUserId = window.driverLedgerUser?.id;
   if (signedInUserId && db.drivers.some(driver => driver.id === signedInUserId)) {
