@@ -818,16 +818,6 @@ function startShift() {
   }
 
   const vehicle = getVehicle(vehicleId);
-  const selectedServiceIds = Array.from($("shiftService").selectedOptions || [])
-    .map(option => option.value).filter(Boolean);
-  if (!selectedServiceIds.length) {
-    showMessage("حداقل یک سرویس کاری را انتخاب کن.");
-    return;
-  }
-  const selectedServiceNames = selectedServiceIds.map(id =>
-    getServiceCatalog().find(item => item.id === id)?.name || id
-  );
-
   db.activeShift = {
     id: makeId(),
     driverId,
@@ -835,9 +825,9 @@ function startShift() {
     vehicleType: vehicle?.type || $("shiftVehicleType")?.value || "car",
     vehicleModel: vehicle?.model || "",
     vehicleYear: vehicle?.year || 0,
-    service: selectedServiceIds,
-    serviceNames: selectedServiceNames,
-    serviceName: selectedServiceNames.join("، "),
+    service: [],
+    serviceNames: [],
+    serviceName: "شیفت کاری",
     start: new Date().toISOString(),
     startPrice: vehicle?.price || 0,
     wearSnapshot: vehicle ? (estimateVehicleWear(vehicle.price, vehicle.type, vehicle.year || 0, vehicle.model) || number(vehicle.wear)) : 0,
@@ -1011,21 +1001,14 @@ function endShift() {
     showMessage("ذخیره موقعیت‌های GPS کامل نشد؛ شیفت باز ماند تا اطلاعات از بین نرود. دوباره پایان شیفت را بزنید.");
     return;
   }
-  if (window.nativeGpsPoll) { clearInterval(window.nativeGpsPoll); window.nativeGpsPoll = null; }
-  if (window.AndroidDriverGps?.stopTracking) { try { window.AndroidDriverGps.stopTracking(); } catch (error) { console.error(error); } }
-  const active = db.activeShift;
 
+  const active = db.activeShift;
+  const previousEnd = active.end;
+  const previousStatus = active.status;
   active.end = new Date().toISOString();
   active.status = "closed";
 
-  if (gpsWatch !== null) {
-    navigator.geolocation.clearWatch(gpsWatch);
-    gpsWatch = null;
-  }
-
-  clearInterval(timerInterval);
-
-  const manualKm = number($("shiftManualKm").value);
+  const manualKm = number($("shiftManualKm")?.value);
   active.distance = manualKm > 0 ? manualKm : number(active.distance);
   active.movingSeconds = number(active.movingSeconds);
   active.income = 0;
@@ -1039,13 +1022,34 @@ function endShift() {
 
   db.shifts.push(active);
   db.activeShift = null;
+  if (!saveDB()) {
+    db.shifts.pop();
+    db.activeShift = active;
+    active.end = previousEnd;
+    active.status = previousStatus || "open";
+    renderShiftStatus();
+    startTimer();
+    showMessage("پایان شیفت ذخیره نشد؛ شیفت باز نگه داشته شد و GPS متوقف نشد. دوباره تلاش کنید.");
+    return;
+  }
 
-  saveDB();
+  if (gpsWatch !== null) {
+    navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = null;
+  }
+  if (window.nativeGpsPoll) {
+    clearInterval(window.nativeGpsPoll);
+    window.nativeGpsPoll = null;
+  }
+  if (window.AndroidDriverGps?.stopTracking) {
+    try { window.AndroidDriverGps.stopTracking(); }
+    catch (error) { console.error("Native GPS stop failed", error); }
+  }
+  clearInterval(timerInterval);
   renderShiftStatus();
   clearShiftInputs();
   renderShiftHistory();
   renderHome();
-  updateDailyIncomeServiceFields();
   showMessage("شیفت پایان یافت و ذخیره شد؛ هر زمان خواستید می‌توانید شیفت جدید شروع کنید.");
 }
 
@@ -1056,35 +1060,29 @@ function clearShiftInputs() {
 }
 
 function saveDailyIncome() {
-  const amount = number($("dailyIncomeAmount").value);
-  const driverId = $("dailyIncomeDriver").value;
-  const date = $("dailyIncomeDate").value || today();
+  const amount = number($("dailyIncomeAmount")?.value);
+  const driverId = $("dailyIncomeDriver")?.value || "";
+  const date = $("dailyIncomeDate")?.value || today();
   if (db.activeShift) {
-    showMessage("ابتدا شیفت باز را پایان دهید، سپس مجموع درآمد روز را ثبت کنید.");
+    showMessage("ابتدا شیفت باز را پایان دهید، سپس درآمد کل روز را ثبت کنید.");
     return;
   }
-  if (!driverId || (!amount && !["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].some(id => number($(id)?.value)))) { showMessage("راننده و مجموع درآمد یا مبالغ سرویس‌ها را وارد کنید."); return; }
+  if (!driverId || !amount) {
+    showMessage("راننده و درآمد کل روز را وارد کنید.");
+    return;
+  }
   db.dailyIncomes = db.dailyIncomes || [];
   const old = db.dailyIncomes.find(x => x.driverId === driverId && x.date === date);
-  const sourceAmounts = {
-    snapp: number($("dailyIncomeSnapp")?.value),
-    tapsi: number($("dailyIncomeTapsi")?.value),
-    intercity: number($("dailyIncomeIntercity")?.value),
-    taxi: number($("dailyIncomeTaxi")?.value),
-    snapp_motor: number($("dailyIncomeSnappMotor")?.value),
-    tapsi_motor: number($("dailyIncomeTapsiMotor")?.value),
-    delivery: number($("dailyIncomeDelivery")?.value),
-    other: number($("dailyIncomeOther")?.value)
+  const data = {
+    amount,
+    sourceAmounts: {},
+    note: $("dailyIncomeNote")?.value.trim() || "",
+    vehicleId: $("dailyIncomeVehicle")?.value || "",
+    updatedAt: new Date().toISOString()
   };
-  const hasSourceBreakdown = Object.values(sourceAmounts).some(value => value > 0);
-  const calculatedAmount = Object.values(sourceAmounts).reduce((sum, value) => sum + value, 0);
-  const finalAmount = hasSourceBreakdown ? calculatedAmount : amount;
-  if (!finalAmount) { showMessage("مجموع درآمد یا درآمد هر سرویس را وارد کنید."); return; }
-  const data = { amount: finalAmount, sourceAmounts, note: $("dailyIncomeNote").value.trim(), vehicleId: $("dailyIncomeVehicle").value || "", updatedAt: new Date().toISOString() };
   if (old) {
     if (!confirm("برای این راننده و تاریخ قبلاً مبلغ ثبت شده؛ جایگزین شود؟")) return;
     Object.assign(old, data);
-    // A changed daily total invalidates the previous manual shift allocation.
     (old.allocations || []).forEach(item => {
       const allocatedShift = db.shifts.find(shift => shift.id === item.shiftId);
       if (allocatedShift) allocatedShift.income = 0;
@@ -1094,52 +1092,19 @@ function saveDailyIncome() {
   } else {
     db.dailyIncomes.push({ id: makeId(), driverId, date, ...data, createdAt: new Date().toISOString() });
   }
-  saveDB();
-  ["dailyIncomeAmount","dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther","dailyIncomeNote"].forEach(id => { if ($(id)) $(id).value = ""; });
-  renderDailyIncomeHistory(); renderDailyIncomeAllocation(); renderHome(); runReport();
-  showMessage("مجموع درآمد روزانه ذخیره شد. در صورت تمایل درآمد را بین شیفت‌ها تقسیم کنید.");
+  if (!saveDB()) return;
+  ["dailyIncomeAmount","dailyIncomeNote"].forEach(id => { if ($(id)) $(id).value = ""; });
+  renderDailyIncomeHistory();
+  renderDailyIncomeAllocation();
+  renderHome();
+  runReport();
+  showMessage("درآمد کل روز ذخیره شد.");
 }
 
 function shiftPersianDate(iso) {
   return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
 }
-function updateDailyIncomeServiceFields() {
-  // The checkboxes stay in the shift panel. This function only shows/hides
-  // matching income inputs in the daily-income panel; it never adds controls
-  // beside the shift buttons or changes the service checklist itself.
-  const driverId = $("dailyIncomeDriver")?.value || $("shiftDriver")?.value || "";
-  const date = $("dailyIncomeDate")?.value || today();
-  const used = new Set();
-
-  // Live selection: immediately reflect check/uncheck while preparing a shift.
-  Array.from($("shiftService")?.selectedOptions || []).forEach(option => {
-    if (option.value) {
-      const item = getServiceCatalog().find(service => service.id === option.value);
-      used.add(canonicalServiceId(option.value, item?.name || option.textContent || "", item?.type || "car"));
-    }
-  });
-  // Do not add every catalog item here: only checked services above and
-  // services actually used in completed shifts below may reveal income fields.
-
-  // Keep services from already completed shifts for the selected driver/date,
-  // so income from earlier shifts that day can still be entered at day's end.
-  (db.shifts || []).filter(shift =>
-    (!driverId || shift.driverId === driverId) &&
-    shiftPersianDate(shift.start) === date
-  ).forEach(shift => {
-    const services = Array.isArray(shift.service) ? shift.service : [shift.service].filter(Boolean);
-    services.forEach(id => {
-      const catalogItem = getServiceCatalog().find(item => item.id === id);
-      used.add(canonicalServiceId(id, catalogItem?.name || shift.serviceName || "", shift.vehicleType || "car"));
-    });
-  });
-
-  // Only the income fields with a matching service ID are shown.
-  document.querySelectorAll("#page-shift [data-income-service]").forEach(field => {
-    field.hidden = !used.has(field.dataset.incomeService);
-  });
-}
-
+function updateDailyIncomeServiceFields() { /* درآمد روزانه فقط یک مبلغ کل دارد. */ }
 function renderDailyIncomeAllocation() {
   const box = $("dailyIncomeAllocation");
   if (!box) return;
@@ -1215,15 +1180,6 @@ function renderDailyIncomeHistory() {
   if (!list) return;
   const rows = (db.dailyIncomes || []).slice().sort((x,y) => y.date.localeCompare(x.date)).slice(0,20);
   list.innerHTML = rows.length ? rows.map(item => {
-    const src = item.sourceAmounts || {};
-    const breakdown = Object.entries({
-      snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",
-      taxi:"تاکسی شهری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",
-      delivery:"پیک موتوری",motorcycle:"موتور/پیک قدیمی",other:"سایر"
-    })
-      .filter(([key]) => number(src[key]) > 0)
-      .map(([key,label]) => label + ": " + money(src[key]) + " تومان")
-      .join(" | ");
     const summary = getDailyFinancialSummary(item.driverId, item.date, item.amount);
     return `<div class="item-card daily-income-card">
       <strong>${escapeHTML(getDriver(item.driverId)?.name || "راننده")}</strong>
@@ -1231,7 +1187,6 @@ function renderDailyIncomeHistory() {
       <p>تعداد شیفت: ${money(summary.shifts.length)} — استهلاک همه شیفت‌ها: <strong>${money(summary.depreciation)}</strong> تومان</p>
       <p>هزینه شیفت‌ها: ${money(summary.shiftCosts)} تومان — هزینه‌های جداگانه: ${money(summary.extraCosts)} تومان</p>
       <p class="daily-net-result">خالص پس از کسر استهلاک و هزینه‌ها: <strong>${money(summary.net)}</strong> تومان</p>
-      ${breakdown ? `<p>${escapeHTML(breakdown)}</p>` : ""}
       ${item.note ? `<p>${escapeHTML(item.note)}</p>` : ""}
       <button type="button" class="secondary-btn" data-edit-daily-income="${escapeHTML(item.id)}">ویرایش مبلغ کل روز</button>
     </div>`;
@@ -1284,7 +1239,7 @@ function renderShiftHistory() {
       <strong>${escapeHTML(getDriver(shift.driverId)?.name || "راننده")}</strong>
       <p>تاریخ: ${formatDate(shift.start)}</p>
       <p>وسیله: ${escapeHTML(shift.vehicleModel || getVehicle(shift.vehicleId)?.model || (shift.vehicleType === "motorcycle" ? "موتور" : "ماشین"))}</p>
-      <p>نوع فعالیت: ${escapeHTML(shift.serviceName || ({snapp:"اسنپ خودرو",tapsi:"تپسی خودرو",intercity:"مسافر بین‌راهی",taxi:"تاکسی شهری",delivery:"پیک موتوری",snapp_motor:"اسنپ موتوری",tapsi_motor:"تپسی موتوری",personal:"فعالیت شخصی"})[shift.service] || shift.service || "ثبت نشده")}</p>
+      <p>نوع فعالیت: شیفت کاری</p>
       <p>مسافت: ${money(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(getShiftDepreciation(shift))} تومان</p>
@@ -2230,7 +2185,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.9.1";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2403,31 +2358,8 @@ function bindEvents() {
   $("endShiftBtn").addEventListener("click", endShift);
   $("shiftVehicleType")?.addEventListener("change", updateShiftVehicleOptions);
   $("shiftDriver").addEventListener("change", updateShiftVehicleOptions);
-  $("shiftVehicle").addEventListener("change", updateShiftServiceOptions);
-  $("serviceCatalogType")?.addEventListener("change", () => {
-    renderServiceCatalog();
-    updateShiftServiceOptions();
-  });
-  $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
-  $("serviceCatalogList")?.addEventListener("change", event => {
-    const checkbox = event.target?.closest?.("[data-service-toggle]");
-    if (checkbox) toggleService(checkbox.dataset.serviceToggle, checkbox.checked);
-  });
-  $("serviceCatalogList")?.addEventListener("click", event => {
-    const button = event.target?.closest?.("[data-service-delete]");
-    if (button) { event.preventDefault(); deleteCustomService(button.dataset.serviceDelete); }
-  });
   bindMoneyInputs();
   refreshVehicleModelOptions();
-  ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => {
-    $(id)?.addEventListener("input", () => {
-      const total = ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].reduce((sum,key) => sum + number($(key)?.value), 0);
-      if ($("dailyIncomeAmount")) { $("dailyIncomeAmount").value = total || ""; formatMoneyInput($("dailyIncomeAmount")); }
-    });
-  });
-  $("dailyIncomeAmount")?.addEventListener("input", () => {
-    ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
-  });
   $("dailyIncomeHistory")?.addEventListener("click", event => {
     const button = event.target.closest("[data-edit-daily-income]");
     if (button) editDailyIncomeAmount(button.dataset.editDailyIncome);
