@@ -1176,7 +1176,7 @@ function renderDailyIncomeAllocation() {
   const box = $("dailyIncomeAllocation");
   if (!box) return;
   const driverId = $("dailyIncomeDriver")?.value || "";
-  const date = $("dailyIncomeDate")?.value || today();
+  const date = gregorianDateFromJalali($("dailyIncomeDate")?.value || jalaliDateText(today())) || "";
   const record = (db.dailyIncomes || []).find(x => x.driverId === driverId && x.date === date);
   const shifts = db.shifts.filter(x => x.driverId === driverId && shiftPersianDate(x.start) === date);
   if (!record || !shifts.length) {
