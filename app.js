@@ -300,6 +300,7 @@ function updateShiftServiceOptions() {
     `).join("")
     : '<p class="muted">برای این وسیله سرویسی فعال نیست.</p>';
   renderServiceCatalog();
+  updateDailyIncomeServiceFields();
 }
 
 function renderServiceCatalog() {
