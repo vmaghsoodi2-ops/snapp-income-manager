@@ -292,7 +292,6 @@ function updateShiftServiceOptions() {
   Array.from(serviceSelect.options).forEach(option => {
     option.selected = keep.includes(option.value);
   });
-  if (!keep.length && serviceSelect.options.length) serviceSelect.options[0].selected = true;
   renderServiceCatalog();
 }
 
@@ -1074,6 +1073,26 @@ function saveDailyIncome() {
 function shiftPersianDate(iso) {
   return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
 }
+function updateDailyIncomeServiceFields() {
+  const driverId = $("dailyIncomeDriver")?.value || $("shiftDriver")?.value || "";
+  const date = $("dailyIncomeDate")?.value || today();
+  const used = new Set();
+  const selectedNow = Array.from($("shiftService")?.selectedOptions || []).map(option => option.value);
+  selectedNow.forEach(id => used.add(id));
+  (db.shifts || []).filter(shift =>
+    (!driverId || shift.driverId === driverId) && shiftPersianDate(shift.start) === date
+  ).forEach(shift => {
+    const services = Array.isArray(shift.service) ? shift.service : [shift.service].filter(Boolean);
+    services.forEach(id => used.add(id));
+  });
+  const record = (db.dailyIncomes || []).find(item => item.driverId === driverId && item.date === date);
+  Object.entries(record?.sourceAmounts || {}).forEach(([id, amount]) => { if (number(amount) > 0) used.add(id); });
+  document.querySelectorAll("[data-income-service]").forEach(field => {
+    const key = field.dataset.incomeService;
+    field.hidden = !used.has(key);
+  });
+}
+
 function renderDailyIncomeAllocation() {
   const box = $("dailyIncomeAllocation");
   if (!box) return;
@@ -2333,9 +2352,10 @@ function bindEvents() {
     ["dailyIncomeSnapp","dailyIncomeTapsi","dailyIncomeIntercity","dailyIncomeTaxi","dailyIncomeSnappMotor","dailyIncomeTapsiMotor","dailyIncomeDelivery","dailyIncomeOther"].forEach(id => { if ($(id)) $(id).value = ""; });
   });
   $("saveDailyIncomeBtn").addEventListener("click", saveDailyIncome);
-  $("dailyIncomeDriver")?.addEventListener("change", renderDailyIncomeAllocation);
-  $("dailyIncomeDate")?.addEventListener("change", renderDailyIncomeAllocation);
+  $("dailyIncomeDriver")?.addEventListener("change", () => { updateDailyIncomeServiceFields(); renderDailyIncomeAllocation(); });
+  $("dailyIncomeDate")?.addEventListener("change", () => { updateDailyIncomeServiceFields(); renderDailyIncomeAllocation(); });
   if ($("dailyIncomeDate") && !$("dailyIncomeDate").value) $("dailyIncomeDate").value = today();
+  updateDailyIncomeServiceFields();
 
   $("saveExpenseBtn").addEventListener("click", saveExpense);
   $("cancelExpenseEditBtn").addEventListener("click", clearExpenseForm);
