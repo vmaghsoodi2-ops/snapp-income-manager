@@ -2457,20 +2457,53 @@ function bindEvents() {
               panel.innerHTML = "";
               const title = document.createElement("strong");
               title.textContent = "رمز جدید برای " + (result.full_name || "راننده") + ":";
-              const code = document.createElement("code");
-              code.dir = "ltr";
-              code.textContent = result.temporary_password;
+              const passwordInput = document.createElement("input");
+              passwordInput.type = "text";
+              passwordInput.readOnly = true;
+              passwordInput.value = result.temporary_password || "";
+              passwordInput.dir = "ltr";
+              passwordInput.autocomplete = "off";
+              passwordInput.setAttribute("aria-label", "رمز موقت راننده");
+              passwordInput.style.cssText = "display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;font-size:18px;direction:ltr;text-align:center;user-select:all;";
               const copy = document.createElement("button");
               copy.type = "button";
               copy.className = "secondary-btn";
-              copy.textContent = "کپی رمز جدید";
+              copy.textContent = "کپی رمز برای ارسال";
               copy.addEventListener("click", async () => {
-                try { await navigator.clipboard.writeText(result.temporary_password); copy.textContent = "کپی شد"; }
-                catch { copy.textContent = "کپی نشد؛ رمز را دستی بردار"; }
+                passwordInput.focus();
+                passwordInput.select();
+                passwordInput.setSelectionRange(0, passwordInput.value.length);
+                try {
+                  if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(passwordInput.value);
+                  } else if (!document.execCommand("copy")) {
+                    throw new Error("copy unavailable");
+                  }
+                  copy.textContent = "رمز کپی شد";
+                  showMessage("رمز کپی شد؛ حالا آن را در پیام صمد جای‌گذاری کنید.");
+                } catch (_) {
+                  copy.textContent = "متن انتخاب شد؛ کپی کنید";
+                  showMessage("رمز انتخاب شده است؛ از منوی گوشی «کپی» را بزنید.");
+                }
+              });
+              const share = document.createElement("button");
+              share.type = "button";
+              share.className = "secondary-btn";
+              share.textContent = "ارسال رمز";
+              share.addEventListener("click", async () => {
+                const message = "رمز ورود جدید حساب شما در حساب و کتاب راننده: " + passwordInput.value;
+                if (navigator.share) {
+                  try { await navigator.share({ title: "رمز ورود حساب راننده", text: message }); }
+                  catch (error) { if (error?.name !== "AbortError") showMessage("ارسال انجام نشد؛ رمز را کپی و دستی ارسال کنید."); }
+                } else {
+                  passwordInput.focus();
+                  passwordInput.select();
+                  showMessage("امکان ارسال مستقیم در این گوشی نیست؛ رمز را کپی کنید و بفرستید.");
+                }
               });
               const note = document.createElement("p");
-              note.textContent = "این رمز فقط همین بار نمایش داده می‌شود. آن را به راننده بدهید؛ او می‌تواند بعد از ورود رمز خودش را تغییر دهد.";
-              panel.append(title, code, copy, note);
+              note.textContent = "رمز موقت را کپی کنید یا با دکمه ارسال برای راننده بفرستید. این رمز را فقط همین بار نمایش می‌دهیم؛ پس از ارسال، راننده می‌تواند رمز خودش را تغییر دهد.";
+              panel.append(title, passwordInput, copy, share, note);
               panel.scrollIntoView({ behavior: "smooth", block: "center" });
               showMessage("رمز راننده بازنشانی شد.");
             })
