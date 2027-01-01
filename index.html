@@ -245,36 +245,36 @@
       <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
       <label for="dailyIncomeDate">تاریخ</label>
       <input id="dailyIncomeDate" type="date">
-      <p class="muted">درآمد هر سرویس را جدا وارد کنید؛ مجموع روز به‌صورت خودکار جمع می‌شود. اگر فقط جمع کل را دارید، همان را در کادر جمع کل بنویسید.</p>
-      <div class="daily-income-service-field" data-income-service="snapp">
+      <p class="muted">تیک سرویس را فقط در بخش «سرویس‌های فعال این شیفت» بزن. در این قسمت، کادر درآمد همان سرویس به‌صورت خودکار ظاهر می‌شود؛ با برداشتن تیک، کادر آن سرویس مخفی می‌شود. سرویس‌های شیفت‌های تمام‌شده همان روز نیز برای ثبت جمع درآمد روز باقی می‌مانند.</p>
+      <div class="daily-income-service-field" data-income-service="snapp" hidden>
       <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
       <input id="dailyIncomeSnapp" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ خودرو">
     </div>
-      <div class="daily-income-service-field" data-income-service="tapsi">
+      <div class="daily-income-service-field" data-income-service="tapsi" hidden>
       <label for="dailyIncomeTapsi">درآمد تپسی خودرو (تومان)</label>
       <input id="dailyIncomeTapsi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی خودرو">
     </div>
-      <div class="daily-income-service-field" data-income-service="intercity">
+      <div class="daily-income-service-field" data-income-service="intercity" hidden>
       <label for="dailyIncomeIntercity">درآمد مسافر بین‌راهی (تومان)</label>
       <input id="dailyIncomeIntercity" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مسافر بین‌راهی">
     </div>
-      <div class="daily-income-service-field" data-income-service="taxi">
+      <div class="daily-income-service-field" data-income-service="taxi" hidden>
       <label for="dailyIncomeTaxi">درآمد تاکسی شهری (تومان)</label>
       <input id="dailyIncomeTaxi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تاکسی شهری">
     </div>
-      <div class="daily-income-service-field" data-income-service="snapp_motor">
+      <div class="daily-income-service-field" data-income-service="snapp_motor" hidden>
       <label for="dailyIncomeSnappMotor">درآمد اسنپ موتوری (تومان)</label>
       <input id="dailyIncomeSnappMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ موتوری">
     </div>
-      <div class="daily-income-service-field" data-income-service="tapsi_motor">
+      <div class="daily-income-service-field" data-income-service="tapsi_motor" hidden>
       <label for="dailyIncomeTapsiMotor">درآمد تپسی موتوری (تومان)</label>
       <input id="dailyIncomeTapsiMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی موتوری">
     </div>
-      <div class="daily-income-service-field" data-income-service="delivery">
+      <div class="daily-income-service-field" data-income-service="delivery" hidden>
       <label for="dailyIncomeDelivery">درآمد پیک موتوری (تومان)</label>
       <input id="dailyIncomeDelivery" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="پیک موتوری">
     </div>
-      <div class="daily-income-service-field" data-income-service="other">
+      <div class="daily-income-service-field" data-income-service="other" hidden>
       <label for="dailyIncomeOther">سایر درآمدها (تومان)</label>
       <input id="dailyIncomeOther" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="سایر درآمدها">
     </div>
