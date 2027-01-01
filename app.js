@@ -2319,7 +2319,7 @@ async function initPaymentSupport() {
       void renderMyPaymentRequests();
       void loadSubscriptionStatus();
       void loadMyReferralInfo();
-      if (isAdminUser()) void renderAdminPaymentRequests();
+      if (isAdminUser()) { void renderAdminPaymentRequests(); void renderAdminReferralReport(); }
       void loadSupportConversation();
     });
   }
@@ -2598,6 +2598,7 @@ function bindEvents() {
   $("paymentPlan")?.addEventListener("change", renderPaymentAmount);
   $("paymentReward")?.addEventListener("change", renderPaymentAmount);
   $("submitPaymentBtn")?.addEventListener("click", submitPaymentRequest);
+  $("refreshReferralReportBtn")?.addEventListener("click", renderAdminReferralReport);
   $("savePaymentSettingsBtn")?.addEventListener("click", saveAdminPaymentSettings);
   $("sendSupportMessageBtn")?.addEventListener("click", sendSupportMessage);
   $("enableSupportSoundBtn")?.addEventListener("click", enableSupportSound);
