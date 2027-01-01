@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "driver-ledger-shell-v56";
+const CACHE_NAME = "driver-ledger-shell-v57";
 const APP_SHELL = [
   "./",
   "./index.html",
