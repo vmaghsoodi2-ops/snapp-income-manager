@@ -1243,7 +1243,7 @@ function renderShiftHistory() {
       <p>تاریخ: ${formatDate(shift.start)}</p>
       <p>وسیله: ${escapeHTML(shift.vehicleModel || getVehicle(shift.vehicleId)?.model || (shift.vehicleType === "motorcycle" ? "موتور" : "ماشین"))}</p>
       <p>نوع فعالیت: شیفت کاری</p>
-      <p>مسافت: ${money(shift.distance)} کیلومتر</p>
+      <p>مسافت: ${formatKm(shift.distance)} کیلومتر</p>
       <p>درآمد: ${money(shift.income)} تومان</p>
       <p>استهلاک: ${money(getShiftDepreciation(shift))} تومان</p>
       <p>وضعیت: ${shift.costsSaved === false ? "هزینه‌ها هنوز ثبت نشده" : "ثبت شده"}</p>
