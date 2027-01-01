@@ -2135,6 +2135,37 @@ async function renderAdminPaymentRequests() {
   }
 }
 
+async function renderAdminReferralReport() {
+  const target=$("adminReferralReport");
+  if(!target||!isAdminUser()) return;
+  target.textContent="در حال دریافت گزارش معرفی‌ها…";
+  try {
+    const report=await window.driverLedgerPayments.listReferralReportForAdmin();
+    const summaries=report.summaries||[], items=report.items||[];
+    const totalPaid=items.filter(x=>x.status==="paid").length;
+    const totalPending=items.filter(x=>x.status==="pending").length;
+    const summaryHtml=summaries.length?summaries.map(x=>
+      '<div class="payment-item"><strong>'+escapeHTML(x.profile?.full_name||"راننده بدون نام")+'</strong>'+
+      '<p>کد معرف: <b>'+escapeHTML(x.code)+'</b> | شماره: '+escapeHTML(x.profile?.phone||"ثبت نشده")+'</p>'+
+      '<p>کل معرفی‌ها: '+money(x.totalCount)+' | موفق: '+money(x.paidCount)+' | در انتظار: '+money(x.pendingCount)+
+      (x.rejectedCount?' | ردشده: '+money(x.rejectedCount):'')+'</p></div>'
+    ).join(""):'<p class="empty-state">هنوز کد معرف فعالی ثبت نشده است.</p>';
+    const detailHtml=items.length?items.map(x=>{
+      const status=x.status==="paid"?"موفق و پرداخت تأییدشده":x.status==="pending"?"در انتظار بررسی رسید":x.status==="rejected"?"رسید ردشده":"ثبت‌نام انجام‌شده";
+      return '<div class="payment-item"><strong>'+escapeHTML(x.referred?.full_name||"راننده معرفی‌شده")+'</strong>'+
+        '<p>معرف: '+escapeHTML(x.referrer?.full_name||"نامشخص")+' | کد: '+escapeHTML(x.code||"")+'</p>'+
+        '<p>شماره راننده معرفی‌شده: '+escapeHTML(x.referred?.phone||"ثبت نشده")+' | وضعیت: '+status+'</p>'+
+        (x.created_at?'<p>تاریخ ثبت: '+escapeHTML(new Date(x.created_at).toLocaleString("fa-IR"))+'</p>':'')+
+        '</div>';
+    }).join(""):'<p class="empty-state">هنوز معرفی‌ای ثبت نشده است.</p>';
+    target.innerHTML='<p><b>معرفی موفق: '+money(totalPaid)+'</b> | در انتظار تأیید پرداخت: '+money(totalPending)+'</p>'+
+      '<h4>آمار هر راننده</h4>'+summaryHtml+'<h4>فهرست معرفی‌ها</h4>'+detailHtml;
+  } catch(error) {
+    target.textContent="گزارش معرفی‌ها دریافت نشد؛ دسترسی مدیر یا اتصال را بررسی کنید.";
+    console.error("Admin referral report failed",error);
+  }
+}
+
 async function saveAdminPaymentSettings() {
   try {
     paymentSettingsCache = await window.driverLedgerPayments.saveSettings({
@@ -2159,6 +2190,7 @@ async function reviewPayment(id, status) {
     await window.driverLedgerPayments.review(id, status, note);
     showMessage(status === "approved" ? "پرداخت تأیید شد و اشتراک به‌صورت خودکار فعال شد." : "درخواست رد شد و دلیل برای راننده نمایش داده می‌شود.");
     await renderAdminPaymentRequests();
+    await renderAdminReferralReport();
     await renderMyPaymentRequests();
     if (isAdminUser()) renderAdmin();
   } catch (error) {
@@ -2267,6 +2299,7 @@ async function initPaymentSupport() {
   await Promise.all([renderMyPaymentRequests(), loadNotifications(), loadSubscriptionStatus(), loadMyReferralInfo()]);
   if (isAdminUser()) {
     await renderAdminPaymentRequests();
+    await renderAdminReferralReport();
     try {
       const accounts = await window.driverLedgerAdminData.listRegisteredDrivers();
       const select = $("supportDriverSelect");
