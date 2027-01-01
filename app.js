@@ -1517,6 +1517,8 @@ function openReportJalaliCalendar(inputId) {
 function bindReportJalaliCalendar() {
   $("reportFromPickBtn")?.addEventListener("click", () => openReportJalaliCalendar("reportFrom"));
   $("reportToPickBtn")?.addEventListener("click", () => openReportJalaliCalendar("reportTo"));
+  $("reportFrom")?.addEventListener("click", () => openReportJalaliCalendar("reportFrom"));
+  $("reportTo")?.addEventListener("click", () => openReportJalaliCalendar("reportTo"));
   ["reportFromCalendar", "reportToCalendar"].forEach(panelId => {
     $(panelId)?.addEventListener("click", event => {
       const step = event.target.closest("[data-jalali-month-step]");
