@@ -1146,3 +1146,37 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   #shiftService[multiple] { min-height:84px; height:84px; }
   .service-manager-content { padding:0 10px 10px; }
 }
+
+
+/* Checkbox-based service selection for shift form */
+.shift-service-checklist {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+  margin: 10px 0 4px;
+}
+.shift-service-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 1px solid #d8e3f0;
+  border-radius: 13px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+.shift-service-check input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  flex: 0 0 22px;
+  accent-color: #1769df;
+}
+.shift-service-check:has(input:checked) {
+  border-color: #1769df;
+  background: #edf5ff;
+}
+#shiftService[hidden] { display: none !important; }
