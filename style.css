@@ -1180,3 +1180,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   background: #edf5ff;
 }
 #shiftService[hidden] { display: none !important; }
+
+
+/* Persian calendar picker for custom report dates */
+.jalali-picker-trigger { margin: 8px 0 12px; }
+.jalali-calendar {
+  margin: 8px 0 16px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  max-width: 420px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+}
+.jalali-calendar[hidden] { display: none !important; }
+.jalali-calendar-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.jalali-calendar-head button { min-width:38px; min-height:36px; border:0; border-radius:9px; background:#e8eef8; font-size:22px; cursor:pointer; }
+.jalali-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; text-align:center; }
+.jalali-calendar-weekday { font-size:11px; color:#64748b; padding:5px 0; }
+.jalali-calendar-day { min-height:38px; border:1px solid #e2e8f0; border-radius:9px; background:#f8fafc; color:#1e293b; cursor:pointer; }
+.jalali-calendar-day.is-selected { background:#174ea6; color:#fff; border-color:#174ea6; }
+.jalali-calendar-empty { min-height:38px; }
+.jalali-calendar-close { margin-top:12px; width:100%; }
