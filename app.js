@@ -1092,8 +1092,7 @@ function updateDailyIncomeServiceFields() {
     const services = Array.isArray(shift.service) ? shift.service : [shift.service].filter(Boolean);
     services.forEach(id => used.add(id));
   });
-  const record = (db.dailyIncomes || []).find(item => item.driverId === driverId && item.date === date);
-  Object.entries(record?.sourceAmounts || {}).forEach(([id, amount]) => { if (number(amount) > 0) used.add(id); });
+  // Show only income fields for services selected in this shift or recorded shifts on this date.
   document.querySelectorAll("[data-income-service]").forEach(field => {
     const key = field.dataset.incomeService;
     field.hidden = !used.has(key);
@@ -2370,6 +2369,7 @@ function bindEvents() {
     const option = Array.from($("shiftService")?.options || [])
       .find(item => item.value === checkbox.dataset.shiftService);
     if (option) option.selected = checkbox.checked;
+    updateDailyIncomeServiceFields();
   });
   $("serviceCatalogType")?.addEventListener("change", renderServiceCatalog);
   $("addCustomServiceBtn")?.addEventListener("click", addCustomService);
