@@ -448,11 +448,17 @@ function isAdminUser() {
 }
 
 function applyRoleVisibility() {
+  const admin = isAdminUser();
   const adminButton = document.querySelector('.nav-btn[data-page="admin"]');
-  if (adminButton) adminButton.hidden = !isAdminUser();
+  if (adminButton) adminButton.hidden = !admin;
+  // Hide every admin-only control for all driver accounts, including the
+  // broadcast composer inside the shared support page.
+  document.querySelectorAll(".admin-only").forEach(element => {
+    element.hidden = !admin;
+  });
   const driverButton = document.querySelector('.nav-btn[data-page="drivers"]');
   if (driverButton) driverButton.hidden = false;
-  if (!isAdminUser() && document.getElementById("page-admin")?.classList.contains("active")) {
+  if (!admin && document.getElementById("page-admin")?.classList.contains("active")) {
     showPage("home");
   }
 }
@@ -940,9 +946,15 @@ function processGPSFix(current, persist = true) {
     const meters = distanceBetween(previous.lat,previous.lon,current.lat,current.lon);
     const elapsed = Math.max(0,(current.time-previous.time)/1000);
     const speed = elapsed > 0 ? meters/elapsed : 0;
-    if (elapsed > 0 && elapsed <= 90 && meters >= 3 && meters <= 1000 && speed <= 55) {
+    // Ignore GPS jitter while stopped: require a meaningful displacement
+    // and realistic vehicle speed before adding any distance to the shift.
+    const accuracyFloor = Math.max(4, Math.min(12,
+      Math.max(number(previous.accuracy), number(current.accuracy)) * 0.35));
+    if (elapsed > 0 && elapsed <= 90 && meters >= accuracyFloor &&
+        meters <= 1000 && speed >= 1.2 && speed <= 40) {
       gpsDistance += meters/1000;
-      if (speed >= 1) { movingSeconds += elapsed; lastMovementTime = current.time; }
+      movingSeconds += elapsed;
+      lastMovementTime = current.time;
       db.activeShift.distance = gpsDistance;
       db.activeShift.movingSeconds = movingSeconds;
     }
@@ -2391,7 +2403,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "2.0.6";
+const APP_VERSION = "2.0.7";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
@@ -2869,10 +2881,13 @@ function init() {
   if ($("paymentDate") && !$("paymentDate").value) $("paymentDate").value = jalaliDateText(today());
 
   const signedInUserId = window.driverLedgerUser?.id;
-  if (signedInUserId && db.drivers.some(driver => driver.id === signedInUserId)) {
+  const signedInDriver = signedInUserId
+    ? db.drivers.find(driver => driver.id === signedInUserId || driver.authUserId === signedInUserId)
+    : null;
+  if (signedInDriver) {
     ["shiftDriver", "vehicleOwner", "expenseDriver"].forEach(id => {
       const select = $(id);
-      if (select && !select.value) select.value = signedInUserId;
+      if (select && !select.value) select.value = signedInDriver.id;
     });
   }
   updateShiftVehicleOptions();
