@@ -585,7 +585,7 @@ function renderDrivers() {
     String(driver.name || "").includes(search) ||
     String(driver.mobile || "").includes(search)
   );
-  const canManageDrivers = isAdminUser();
+  const canManageDrivers = isAdminUser() || !window.driverLedgerUser || window.driverLedgerUser.isLocal;
 
   if (!drivers.length) {
     list.innerHTML = '<p class="empty-state">اطلاعات راننده ثبت نشده است.</p>';
