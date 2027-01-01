@@ -1465,13 +1465,17 @@ function runReport() {
   const dates = getPeriodDates(period);
   const driverId = $("reportDriver").value;
   const vehicleId = $("reportVehicle").value;
+  // Each signed-in driver's ledger is already isolated by Supabase RLS.
+  // Keep the admin's driver filter, but include legacy driver IDs in a
+  // non-admin's own ledger so older shifts remain visible after account linking.
+  const applyDriverFilter = isAdminUser();
 
   const shifts = db.shifts.filter(shift => {
     const date = new Date(shift.start);
 
     return date >= dates.start &&
       date <= dates.end &&
-      (!driverId || shift.driverId === driverId) &&
+      (!applyDriverFilter || !driverId || shift.driverId === driverId) &&
       (!vehicleId || shift.vehicleId === vehicleId);
   });
 
@@ -1480,14 +1484,14 @@ function runReport() {
 
     return date >= dates.start &&
       date <= dates.end &&
-      (!driverId || expense.driverId === driverId) &&
+      (!applyDriverFilter || !driverId || expense.driverId === driverId) &&
       (!vehicleId || expense.vehicleId === vehicleId);
   });
 
   const dailyRows = (db.dailyIncomes || []).filter(item => {
     const date = new Date(item.date + "T12:00:00");
     return date >= dates.start && date <= dates.end &&
-      (!driverId || item.driverId === driverId) &&
+      (!applyDriverFilter || !driverId || item.driverId === driverId) &&
       (!vehicleId || item.vehicleId === vehicleId);
   });
   // A daily total is a fallback until it is manually allocated to shifts.
