@@ -183,7 +183,7 @@
       </select>
 
       <label for="shiftService">سرویس‌های فعال این شیفت (چند انتخابی)</label>
-      <select id="shiftService" multiple size="4" aria-describedby="shiftServiceHelp">
+      <select id="shiftService" multiple size="3" aria-describedby="shiftServiceHelp">
         <option value="snapp">اسنپ خودرو</option>
         <option value="tapsi">تپسی خودرو</option>
         <option value="intercity">مسافر بین‌راهی</option>
@@ -196,7 +196,9 @@
       <p id="shiftServiceHelp" class="muted">برای انتخاب چند مورد، روی هر سرویس بزن؛ سرویس‌های غیرفعال را از بخش مدیریت پایین خاموش کن.</p>
       <button id="selectAllShiftServicesBtn" type="button" class="secondary-btn">انتخاب همه سرویس‌های فعال</button>
 
-      <div class="service-manager">
+      <details class="service-manager">
+        <summary>تنظیم و مدیریت سرویس‌های کاری</summary>
+        <div class="service-manager-content">
         <h3>مدیریت سرویس‌های کاری</h3>
         <p class="muted">هر سرویسی را که استفاده می‌کنی فعال کن؛ سرویس‌های غیرفعال در فهرست شیفت نشان داده نمی‌شوند. برای هر شیفت یک سرویس انتخاب می‌شود. اگر چند سرویس کار کردی، برای هرکدام شیفت جدا ثبت کن.</p>
         <label for="serviceCatalogType">فهرست مربوط به</label>
@@ -208,7 +210,8 @@
         <label for="newServiceName">افزودن سرویس جدید</label>
         <input id="newServiceName" type="text" maxlength="60" placeholder="مثلاً سرویس یا شرکت جدید">
         <button id="addCustomServiceBtn" type="button" class="secondary-btn">افزودن به فهرست</button>
-      </div>
+        </div>
+      </details>
 
       <div class="button-row">
         <button id="startShiftBtn" class="success-btn">شروع شیفت</button>
@@ -252,22 +255,38 @@
       <label for="dailyIncomeDate">تاریخ</label>
       <input id="dailyIncomeDate" type="date">
       <p class="muted">درآمد هر سرویس را جدا وارد کنید؛ مجموع روز به‌صورت خودکار جمع می‌شود. اگر فقط جمع کل را دارید، همان را در کادر جمع کل بنویسید.</p>
+      <div class="daily-income-service-field" data-income-service="snapp">
       <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
       <input id="dailyIncomeSnapp" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ خودرو">
+    </div>
+      <div class="daily-income-service-field" data-income-service="tapsi">
       <label for="dailyIncomeTapsi">درآمد تپسی خودرو (تومان)</label>
       <input id="dailyIncomeTapsi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی خودرو">
+    </div>
+      <div class="daily-income-service-field" data-income-service="intercity">
       <label for="dailyIncomeIntercity">درآمد مسافر بین‌راهی (تومان)</label>
       <input id="dailyIncomeIntercity" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="مسافر بین‌راهی">
+    </div>
+      <div class="daily-income-service-field" data-income-service="taxi">
       <label for="dailyIncomeTaxi">درآمد تاکسی شهری (تومان)</label>
       <input id="dailyIncomeTaxi" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تاکسی شهری">
+    </div>
+      <div class="daily-income-service-field" data-income-service="snapp_motor">
       <label for="dailyIncomeSnappMotor">درآمد اسنپ موتوری (تومان)</label>
       <input id="dailyIncomeSnappMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ موتوری">
+    </div>
+      <div class="daily-income-service-field" data-income-service="tapsi_motor">
       <label for="dailyIncomeTapsiMotor">درآمد تپسی موتوری (تومان)</label>
       <input id="dailyIncomeTapsiMotor" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="تپسی موتوری">
+    </div>
+      <div class="daily-income-service-field" data-income-service="delivery">
       <label for="dailyIncomeDelivery">درآمد پیک موتوری (تومان)</label>
       <input id="dailyIncomeDelivery" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="پیک موتوری">
+    </div>
+      <div class="daily-income-service-field" data-income-service="other">
       <label for="dailyIncomeOther">سایر درآمدها (تومان)</label>
       <input id="dailyIncomeOther" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="سایر درآمدها">
+    </div>
       <label for="dailyIncomeAmount">جمع کل درآمد روز (تومان)</label>
       <input id="dailyIncomeAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="جمع کل درآمد روز">
       <label for="dailyIncomeNote">توضیحات (اختیاری)</label>
