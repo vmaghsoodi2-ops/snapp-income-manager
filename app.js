@@ -272,9 +272,8 @@ function getServiceCatalog() {
 }
 
 function getEnabledServices(type) {
-  const catalog = getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
-  // Motorcycle shifts intentionally offer only the delivery service.
-  return type === "motorcycle" ? catalog.filter(item => item.id === "delivery") : catalog;
+  // Motorcycles start with one generic delivery option; user-added services remain available.
+  return getServiceCatalog().filter(item => item.type === type && item.enabled !== false);
 }
 
 function updateShiftServiceOptions() {
@@ -307,9 +306,7 @@ function renderServiceCatalog() {
   const list = $("serviceCatalogList");
   if (!list) return;
   const type = $("serviceCatalogType")?.value || $("shiftVehicleType")?.value || "car";
-  const items = getServiceCatalog().filter(item =>
-    item.type === type && (type !== "motorcycle" || item.id === "delivery")
-  );
+  const items = getServiceCatalog().filter(item => item.type === type);
   list.innerHTML = items.map(item => `
     <label class="service-option-row">
       <input type="checkbox" data-service-toggle="${escapeHTML(item.id)}" ${item.enabled !== false ? "checked" : ""}>
@@ -321,10 +318,6 @@ function renderServiceCatalog() {
 
 function addCustomService() {
   const type = $("serviceCatalogType")?.value || "car";
-  if (type === "motorcycle") {
-    showMessage("برای موتور فقط سرویس پیک موتوری فعال است.");
-    return;
-  }
   const input = $("newServiceName");
   const name = String(input?.value || "").trim();
   if (name.length < 2) return showMessage("نام سرویس جدید را وارد کن.");
