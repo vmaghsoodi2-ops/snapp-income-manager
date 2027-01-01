@@ -1466,6 +1466,79 @@ function parseJalaliReportDate(value) {
   return null;
 }
 
+
+let reportCalendarTarget = "";
+let reportCalendarYear = 0;
+let reportCalendarMonth = 0;
+
+const jalaliMonthNames = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+const jalaliWeekDays = ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"];
+
+function renderReportJalaliCalendar() {
+  const panel = $(reportCalendarTarget + "Calendar");
+  if (!panel) return;
+  const firstGregorian = gregorianDateFromJalali(`${reportCalendarYear}/${String(reportCalendarMonth).padStart(2,"0")}/01`);
+  if (!firstGregorian) { panel.innerHTML = "<p>تقویم در دسترس نیست.</p>"; return; }
+  const firstDate = new Date(firstGregorian + "T12:00:00+03:30");
+  const offset = (firstDate.getUTCDay() + 1) % 7;
+  let days = 31;
+  while (days > 28 && !gregorianDateFromJalali(`${reportCalendarYear}/${String(reportCalendarMonth).padStart(2,"0")}/${days}`)) days--;
+  const selected = $(reportCalendarTarget)?.value || "";
+  const dayCells = [];
+  for (let i = 0; i < offset; i++) dayCells.push('<span class="jalali-calendar-empty"></span>');
+  for (let day = 1; day <= days; day++) {
+    const value = `${reportCalendarYear}/${String(reportCalendarMonth).padStart(2,"0")}/${String(day).padStart(2,"0")}`;
+    const active = selected === value ? " is-selected" : "";
+    dayCells.push(`<button type="button" class="jalali-calendar-day${active}" data-jalali-day="${day}">${day.toLocaleString("fa-IR")}</button>`);
+  }
+  panel.innerHTML = `
+    <div class="jalali-calendar-head">
+      <button type="button" data-jalali-month-step="-1" aria-label="ماه قبل">‹</button>
+      <strong>${jalaliMonthNames[reportCalendarMonth - 1]} ${reportCalendarYear.toLocaleString("fa-IR")}</strong>
+      <button type="button" data-jalali-month-step="1" aria-label="ماه بعد">›</button>
+    </div>
+    <div class="jalali-calendar-grid">${jalaliWeekDays.map(day => `<span class="jalali-calendar-weekday">${day}</span>`).join("")}${dayCells.join("")}</div>
+    <button type="button" class="secondary-btn jalali-calendar-close" data-jalali-close>بستن</button>`;
+}
+
+function openReportJalaliCalendar(inputId) {
+  reportCalendarTarget = inputId;
+  const input = $(inputId);
+  const existing = input?.value ? gregorianDateFromJalali(input.value) : "";
+  const date = existing ? new Date(existing + "T12:00:00+03:30") : new Date();
+  const parts = jalaliParts(date);
+  reportCalendarYear = parts.year;
+  reportCalendarMonth = parts.month;
+  ["reportFromCalendar", "reportToCalendar"].forEach(id => { if ($(id)) $(id).hidden = id !== inputId + "Calendar"; });
+  renderReportJalaliCalendar();
+}
+
+function bindReportJalaliCalendar() {
+  $("reportFromPickBtn")?.addEventListener("click", () => openReportJalaliCalendar("reportFrom"));
+  $("reportToPickBtn")?.addEventListener("click", () => openReportJalaliCalendar("reportTo"));
+  ["reportFromCalendar", "reportToCalendar"].forEach(panelId => {
+    $(panelId)?.addEventListener("click", event => {
+      const step = event.target.closest("[data-jalali-month-step]");
+      if (step) {
+        const date = new Date(Date.UTC(reportCalendarYear, reportCalendarMonth - 1 + Number(step.dataset.jalaliMonthStep), 1));
+        reportCalendarYear = date.getUTCFullYear();
+        reportCalendarMonth = date.getUTCMonth() + 1;
+        renderReportJalaliCalendar();
+        return;
+      }
+      const dayButton = event.target.closest("[data-jalali-day]");
+      if (dayButton) {
+        const value = `${reportCalendarYear}/${String(reportCalendarMonth).padStart(2,"0")}/${String(Number(dayButton.dataset.jalaliDay)).padStart(2,"0")}`;
+        $(reportCalendarTarget).value = value.replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+        $(reportCalendarTarget + "Calendar").hidden = true;
+        runReport();
+        return;
+      }
+      if (event.target.closest("[data-jalali-close]")) $(panelId).hidden = true;
+    });
+  });
+}
+
 function getPeriodDates(period) {
   const now = new Date();
   const end = new Date(now);
@@ -2475,6 +2548,7 @@ function bindEvents() {
   $("cancelExpenseEditBtn").addEventListener("click", clearExpenseForm);
 
   $("runReportBtn").addEventListener("click", runReport);
+  bindReportJalaliCalendar();
   ["reportPeriod", "reportFrom", "reportTo", "reportDriver", "reportVehicle"].forEach(id => {
     $(id)?.addEventListener("change", runReport);
   });
