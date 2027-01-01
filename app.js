@@ -1435,17 +1435,22 @@ function getPeriodDates(period) {
     return { start: tehranDayStart(weekStart), end: tehranDayEnd(todayTehran) };
   } else if (period === "month" || period === "year") {
     const current = jalaliParts(now);
-    start.setHours(0, 0, 0, 0);
+    // Walk backward by Tehran calendar dates, then use an explicit Tehran
+    // midnight boundary so the phone's local timezone cannot shift the range.
+    let cursor = todayTehran;
+    let firstMatchingDay = todayTehran;
     for (let i = 0; i < 370; i++) {
-      const previous = new Date(start);
-      previous.setDate(previous.getDate() - 1);
-      const parts = jalaliParts(previous);
+      const [year, month, day] = cursor.split("-").map(Number);
+      const previousUtc = new Date(Date.UTC(year, month - 1, day - 1));
+      cursor = `${previousUtc.getUTCFullYear()}-${String(previousUtc.getUTCMonth() + 1).padStart(2, "0")}-${String(previousUtc.getUTCDate()).padStart(2, "0")}`;
+      const parts = jalaliParts(tehranDayStart(cursor));
       const samePeriod = period === "month"
         ? parts.year === current.year && parts.month === current.month
         : parts.year === current.year;
       if (!samePeriod) break;
-      start.setTime(previous.getTime());
+      firstMatchingDay = cursor;
     }
+    return { start: tehranDayStart(firstMatchingDay), end: tehranDayEnd(todayTehran) };
   } else if (period === "custom") {
     const from = $("reportFrom").value;
     const to = $("reportTo").value;
