@@ -182,16 +182,13 @@
         <option value="">انتخاب وسیله</option>
       </select>
 
-      <label>سرویس‌های فعال این شیفت</label>
       <select id="shiftService" multiple hidden aria-hidden="true" tabindex="-1"></select>
-      <div id="shiftServiceCheckboxes" class="shift-service-checklist" aria-describedby="shiftServiceHelp"></div>
-      <p id="shiftServiceHelp" class="muted">برای هر شیفت، هر سرویس‌هایی را که در همان شیفت انجام می‌دهی تیک بزن. فقط درآمد سرویس‌های تیک‌خورده برای ثبت نمایش داده می‌شود. برای موتور هم اسنپ، تپسی، پیک و سرویس‌های دلخواه قابل افزودن است.</p>
 
       <details class="service-manager">
         <summary>تنظیم و مدیریت سرویس‌های کاری</summary>
         <div class="service-manager-content">
         <h3>مدیریت سرویس‌های کاری</h3>
-        <p class="muted">این بخش فقط مشخص می‌کند چه سرویس‌هایی در فهرست انتخابی قابل نمایش باشند. تیک‌های «سرویس‌های فعال این شیفت» بالاتر، سرویس‌های همان شیفت را مشخص می‌کنند. می‌توانی در یک شیفت چند سرویس را هم‌زمان تیک بزنی؛ در قسمت درآمد فقط فیلدهای همان سرویس‌ها نمایش داده می‌شود.</p>
+        <p class="muted">فقط از همین فهرست سرویس‌های مورد استفاده را تیک بزن. کادر درآمد هر سرویس که تیک می‌خورد، در بخش «ثبت مجموع درآمد روزانه» نمایش داده می‌شود؛ با برداشتن تیک، کادر آن سرویس مخفی می‌شود. برای فعال‌کردن چند سرویس، چند گزینه را هم‌زمان تیک بزن.</p>
         <label for="serviceCatalogType">فهرست مربوط به</label>
         <select id="serviceCatalogType">
           <option value="car">ماشین</option>
