@@ -75,7 +75,7 @@ const today = () => {
 
 function jalaliDateText(value) {
   if (!value) return "";
-  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
     ? new Date(String(value) + "T12:00:00+03:30")
     : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -92,7 +92,7 @@ function gregorianDateFromJalali(value) {
     .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .trim();
   if (!normalized) return "";
-  const match = normalized.match(/^(\\d{4})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{1,2})$/);
+  const match = normalized.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
   if (!match) return null;
   const wanted = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
   if (wanted.month < 1 || wanted.month > 12 || wanted.day < 1 || wanted.day > 31) return null;
