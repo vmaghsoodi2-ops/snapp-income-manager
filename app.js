@@ -266,6 +266,23 @@ function defaultServiceCatalog() {
   );
 }
 
+function canonicalServiceId(id, name = "", type = "car") {
+  const key = String(id || "").toLowerCase();
+  const label = String(name || "").replace(/[\u200c\s]/g, "");
+  if (type === "motorcycle") {
+    if (/snapp_motor|اسنپموتوری/.test(key + label)) return "snapp_motor";
+    if (/tapsi_motor|تپسی‌?موتوری/.test(key + label)) return "tapsi_motor";
+    if (/delivery|پیکموتوری|پیک/.test(key + label)) return "delivery";
+    return id;
+  }
+  if (/^snapp$|snapp_car|اسنپ/.test(key + label)) return "snapp";
+  if (/^tapsi$|tapsi_car|تپسی/.test(key + label)) return "tapsi";
+  if (/^intercity$|inter_city|passenger|بین.?راه|خارج.?شهر/.test(key + label)) return "intercity";
+  if (/^taxi$|taxi_city|تاکسی/.test(key + label)) return "taxi";
+  if (/^personal$|شخصی|سایر/.test(key + label)) return "personal";
+  return id;
+}
+
 function getServiceCatalog() {
   if (!Array.isArray(db.settings.serviceCatalog)) {
     db.settings.serviceCatalog = defaultServiceCatalog();
@@ -282,6 +299,10 @@ function getServiceCatalog() {
       }
     }
   }
+  // Normalize service IDs saved by older releases so their income fields match.
+  db.settings.serviceCatalog.forEach(item => {
+    item.id = canonicalServiceId(item.id, item.name, item.type || "car");
+  });
   return db.settings.serviceCatalog;
 }
 
@@ -1094,8 +1115,14 @@ function updateDailyIncomeServiceFields() {
 
   // Live selection: immediately reflect check/uncheck while preparing a shift.
   Array.from($("shiftService")?.selectedOptions || []).forEach(option => {
-    if (option.value) used.add(option.value);
+    if (option.value) {
+      const item = getServiceCatalog().find(service => service.id === option.value);
+      used.add(canonicalServiceId(option.value, item?.name || option.textContent || "", item?.type || "car"));
+    }
   });
+  // Also read the currently enabled catalog directly, avoiding stale hidden-select values.
+  const activeType = getVehicle($("shiftVehicle")?.value)?.type || $("shiftVehicleType")?.value || "car";
+  getEnabledServices(activeType).forEach(item => used.add(canonicalServiceId(item.id, item.name, item.type)));
 
   // Keep services from already completed shifts for the selected driver/date,
   // so income from earlier shifts that day can still be entered at day's end.
@@ -1104,7 +1131,10 @@ function updateDailyIncomeServiceFields() {
     shiftPersianDate(shift.start) === date
   ).forEach(shift => {
     const services = Array.isArray(shift.service) ? shift.service : [shift.service].filter(Boolean);
-    services.forEach(id => used.add(id));
+    services.forEach(id => {
+      const catalogItem = getServiceCatalog().find(item => item.id === id);
+      used.add(canonicalServiceId(id, catalogItem?.name || shift.serviceName || "", shift.vehicleType || "car"));
+    });
   });
 
   // Only the income fields with a matching service ID are shown.
@@ -2203,7 +2233,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "1.8.7";
+const APP_VERSION = "1.8.8";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
