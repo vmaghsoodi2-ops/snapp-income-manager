@@ -1407,6 +1407,30 @@ function jalaliParts(date) {
   return { year: get("year"), month: get("month"), day: get("day") };
 }
 
+function parseJalaliReportDate(value) {
+  const normalized = String(value || "")
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .trim();
+  if (!normalized) return null;
+  const match = normalized.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+  if (!match) return null;
+  const wanted = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  if (wanted.month < 1 || wanted.month > 12 || wanted.day < 1 || wanted.day > 31) return null;
+
+  const first = Date.UTC(wanted.year + 621, 0, 1);
+  const last = Date.UTC(wanted.year + 623, 0, 1);
+  for (let stamp = first; stamp < last; stamp += 86400000) {
+    const candidate = new Date(stamp + 9 * 3600000);
+    const parts = jalaliParts(candidate);
+    if (parts.year === wanted.year && parts.month === wanted.month && parts.day === wanted.day) {
+      const gregorian = new Date(stamp);
+      return `${gregorian.getUTCFullYear()}-${String(gregorian.getUTCMonth() + 1).padStart(2, "0")}-${String(gregorian.getUTCDate()).padStart(2, "0")}`;
+    }
+  }
+  return null;
+}
+
 function getPeriodDates(period) {
   const now = new Date();
   const end = new Date(now);
@@ -1452,9 +1476,15 @@ function getPeriodDates(period) {
     }
     return { start: tehranDayStart(firstMatchingDay), end: tehranDayEnd(todayTehran) };
   } else if (period === "custom") {
-    const from = $("reportFrom").value;
-    const to = $("reportTo").value;
+    const fromText = $("reportFrom").value;
+    const toText = $("reportTo").value;
+    const from = fromText ? parseJalaliReportDate(fromText) : "";
+    const to = toText ? parseJalaliReportDate(toText) : "";
 
+    if ((fromText && !from) || (toText && !to)) {
+      showMessage("تاریخ را شمسی و به شکل ۱۴۰۵/۱۰/۱۲ وارد کنید.");
+      return { start: new Date(1), end: new Date(0) };
+    }
     if (from && to && from > to) {
       showMessage("تاریخ شروع بازه نباید بعد از تاریخ پایان باشد.");
       return { start: new Date(1), end: new Date(0) };
