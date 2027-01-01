@@ -2469,22 +2469,49 @@ function bindEvents() {
               copy.type = "button";
               copy.className = "secondary-btn";
               copy.textContent = "کپی رمز برای ارسال";
+              const legacyCopyPassword = () => {
+                const helper = document.createElement("textarea");
+                helper.value = passwordInput.value;
+                helper.setAttribute("readonly", "");
+                helper.style.cssText = "position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;font-size:16px;";
+                document.body.appendChild(helper);
+                helper.focus();
+                helper.select();
+                helper.setSelectionRange(0, helper.value.length);
+                let copied = false;
+                try { copied = document.execCommand("copy"); } catch (_) {}
+                helper.remove();
+                return copied;
+              };
               copy.addEventListener("click", async () => {
+                const value = passwordInput.value;
+                if (!value) {
+                  showMessage("رمزی برای کپی وجود ندارد؛ لطفاً دوباره رمز بسازید.");
+                  return;
+                }
+                let copied = false;
+                try {
+                  if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(value);
+                    copied = true;
+                  }
+                } catch (_) {}
+                if (!copied) copied = legacyCopyPassword();
+                if (copied) {
+                  copy.textContent = "کپی شد";
+                  showMessage("رمز در حافظه کپی شد؛ در پیام صمد جای‌گذاری کنید.");
+                } else {
+                  passwordInput.focus();
+                  passwordInput.select();
+                  passwordInput.setSelectionRange(0, value.length);
+                  copy.textContent = "متن انتخاب شد";
+                  showMessage("کپی خودکار گوشی اجازه داده نشد؛ روی متن انتخاب‌شده نگه دارید و «کپی» را بزنید.");
+                }
+              });
+              passwordInput.addEventListener("click", () => {
                 passwordInput.focus();
                 passwordInput.select();
                 passwordInput.setSelectionRange(0, passwordInput.value.length);
-                try {
-                  if (navigator.clipboard && window.isSecureContext) {
-                    await navigator.clipboard.writeText(passwordInput.value);
-                  } else if (!document.execCommand("copy")) {
-                    throw new Error("copy unavailable");
-                  }
-                  copy.textContent = "رمز کپی شد";
-                  showMessage("رمز کپی شد؛ حالا آن را در پیام صمد جای‌گذاری کنید.");
-                } catch (_) {
-                  copy.textContent = "متن انتخاب شد؛ کپی کنید";
-                  showMessage("رمز انتخاب شده است؛ از منوی گوشی «کپی» را بزنید.");
-                }
               });
               const share = document.createElement("button");
               share.type = "button";
