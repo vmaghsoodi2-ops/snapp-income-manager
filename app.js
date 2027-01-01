@@ -2155,7 +2155,7 @@ async function renderAdminReferralReport() {
       return '<div class="payment-item"><strong>'+escapeHTML(x.referred?.full_name||"راننده معرفی‌شده")+'</strong>'+
         '<p>معرف: '+escapeHTML(x.referrer?.full_name||"نامشخص")+' | کد: '+escapeHTML(x.code||"")+'</p>'+
         '<p>شماره راننده معرفی‌شده: '+escapeHTML(x.referred?.phone||"ثبت نشده")+' | وضعیت: '+status+'</p>'+
-        (x.created_at?'<p>تاریخ ثبت: '+escapeHTML(new Date(x.created_at).toLocaleString("fa-IR"))+'</p>':'')+
+        (x.created_at?'<p>تاریخ ثبت: '+escapeHTML(new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"long",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(x.created_at)))+'</p>':'')+
         '</div>';
     }).join(""):'<p class="empty-state">هنوز معرفی‌ای ثبت نشده است.</p>';
     target.innerHTML='<p><b>معرفی موفق: '+money(totalPaid)+'</b> | در انتظار تأیید پرداخت: '+money(totalPending)+'</p>'+
@@ -2391,7 +2391,7 @@ function importBackup() {
 }
 
 /* به‌روزرسانی آنلاین برنامه */
-const APP_VERSION = "2.0.5";
+const APP_VERSION = "2.0.6";
 
 function compareAppVersions(a, b) {
   const aa = String(a || "0").split(".").map(Number);
