@@ -1502,6 +1502,7 @@ function renderReportJalaliCalendar() {
 }
 
 function openReportJalaliCalendar(inputId) {
+  $("reportPeriod").value = "custom";
   reportCalendarTarget = inputId;
   const input = $(inputId);
   const existing = input?.value ? gregorianDateFromJalali(input.value) : "";
