@@ -23,6 +23,9 @@ const number = value => {
 const money = value =>
   Math.round(number(value)).toLocaleString("fa-IR");
 
+const formatKm = value =>
+  number(value).toLocaleString("fa-IR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 function formatMoneyInput(input) {
   if (!input) return;
   const raw = String(input.value || "");
@@ -1483,25 +1486,12 @@ function runReport() {
   $("reportExpense").textContent = money(totalExpense);
   $("reportDepreciation").textContent = money(depreciation);
   $("reportProfit").textContent = money(profit);
-  $("reportKm").textContent = money(km);
+  $("reportKm").textContent = formatKm(km);
   $("reportShifts").textContent = money(shifts.length);
 
-  const sourceTotals = dailyRows.reduce((totals, row) => {
-    const source = row.sourceAmounts || {};
-    Object.keys(totals).forEach(key => { totals[key] += number(source[key]); });
-    return totals;
-  }, {snapp:0,tapsi:0,intercity:0,taxi:0,snapp_motor:0,tapsi_motor:0,delivery:0,motorcycle:0,other:0});
   $("reportDetails").innerHTML = `
     <p>هزینه‌های ثبت‌شده در شیفت: ${money(shiftCosts)} تومان</p>
     <p>هزینه‌های جداگانه: ${money(extraCosts)} تومان</p>
-    <p>درآمد اسنپ خودرو: ${money(sourceTotals.snapp)} تومان</p>
-    <p>درآمد تپسی خودرو: ${money(sourceTotals.tapsi)} تومان</p>
-    <p>درآمد مسافر بین‌راهی: ${money(sourceTotals.intercity)} تومان</p>
-    <p>درآمد تاکسی شهری: ${money(sourceTotals.taxi)} تومان</p>
-    <p>درآمد اسنپ موتوری: ${money(sourceTotals.snapp_motor)} تومان</p>
-    <p>درآمد تپسی موتوری: ${money(sourceTotals.tapsi_motor)} تومان</p>
-    <p>درآمد پیک موتوری: ${money(sourceTotals.delivery + sourceTotals.motorcycle)} تومان</p>
-    <p>سایر درآمدها: ${money(sourceTotals.other)} تومان</p>
   `;
 }
 
@@ -1538,7 +1528,7 @@ function renderHome() {
   if ($("todayDepreciation")) $("todayDepreciation").textContent = money(depreciation);
   $("todayProfit").textContent =
     money(income - shiftCosts - extraCosts - depreciation);
-  $("todayKm").textContent = money(km);
+  $("todayKm").textContent = formatKm(km);
 
   $("todayDate").textContent = formatDate(new Date());
 
