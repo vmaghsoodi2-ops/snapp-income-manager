@@ -242,7 +242,7 @@
       <select id="dailyIncomeVehicle"><option value="">همه وسایل</option></select>
       <label for="dailyIncomeDate">تاریخ</label>
       <input id="dailyIncomeDate" type="date">
-      <p class="muted">تیک سرویس را فقط در بخش «سرویس‌های فعال این شیفت» بزن. در این قسمت، کادر درآمد همان سرویس به‌صورت خودکار ظاهر می‌شود؛ با برداشتن تیک، کادر آن سرویس مخفی می‌شود. سرویس‌های شیفت‌های تمام‌شده همان روز نیز برای ثبت جمع درآمد روز باقی می‌مانند.</p>
+      <p class="muted">سرویس‌های فعال را از بخش «تنظیم و مدیریت سرویس‌های کاری» انتخاب کن. کادر درآمد هر سرویس فعال در همین قسمت نمایش داده می‌شود؛ سرویس‌های استفاده‌شده در شیفت‌های تمام‌شده امروز نیز باقی می‌مانند.</p>
       <div class="daily-income-service-field" data-income-service="snapp" hidden>
       <label for="dailyIncomeSnapp">درآمد اسنپ خودرو (تومان)</label>
       <input id="dailyIncomeSnapp" type="text" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="اسنپ خودرو">
@@ -669,7 +669,7 @@
     </div>
     <div class="panel">
       <h3>به‌روزرسانی برنامه</h3>
-      <p>نسخه فعلی: <strong id="currentVersion">۱.۸.۷</strong></p>
+      <p>نسخه فعلی: <strong id="currentVersion">۱.۸.۸</strong></p>
       <p>نسخه جدید: <strong id="newVersion">بررسی نشده</strong></p>
       <div id="updateNotes">هنوز اطلاعات به‌روزرسانی ثبت نشده است.</div>
       <button id="checkUpdateBtn" class="secondary-btn">بررسی نسخه جدید</button>
@@ -688,7 +688,7 @@
 </main>
 
 <footer class="app-footer">
-  <p>حساب و کتاب راننده | نسخه ۱.۸.۷</p>
+  <p>حساب و کتاب راننده | نسخه ۱.۸.۸</p>
 </footer>
 
 <div id="appMessage" class="app-message" role="status"></div>
@@ -713,7 +713,7 @@
     console.warn("Supabase SDK unavailable from both CDNs", error);
   }
   await loadScript("./auth.js?v=27");
-  await loadScript("./app.js?v=34");
+  await loadScript("./app.js?v=35");
 })();
 </script>
 
